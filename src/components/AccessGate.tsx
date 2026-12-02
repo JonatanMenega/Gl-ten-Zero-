@@ -62,17 +62,6 @@ export default function AccessGate({ children }: Props) {
           options: { data: { full_name: name.trim() } },
         });
         if (authError) throw authError;
-        if (data.user) {
-          const { error: profileError } = await supabase.from("profiles").upsert({
-            id: data.user.id,
-            display_name: name.trim(),
-            latitude_approx: Math.round(location.latitude * 100) / 100,
-            longitude_approx: Math.round(location.longitude * 100) / 100,
-            location_accuracy_m: Math.round(location.accuracy),
-            location_consent_at: new Date().toISOString(),
-          });
-          if (profileError) throw profileError;
-        }
         setMessage(data.session ? "Conta criada. Bem-vindo ao Glúten Zero!" : "Conta criada. Confirme seu e-mail para entrar.");
       } else {
         const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
@@ -114,6 +103,6 @@ export default function AccessGate({ children }: Props) {
   </GateShell>;
 }
 
-function GateShell({ children }: { children: React.ReactNode }) {
+function GateShell({ children }: { children: ReactNode }) {
   return <main className="gate-page"><section className="gate-card">{children}</section><footer className="gate-footer">Glúten Zero · Informação clara. Escolhas conscientes.</footer></main>;
 }
