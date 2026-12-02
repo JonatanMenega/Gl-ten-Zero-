@@ -1,3 +1,4 @@
+import AccessGate from "./components/AccessGate";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2,
@@ -118,8 +119,6 @@ function MarketplaceApp() {
   </div>;
 }
 
-
-import AccessGate from "./components/AccessGate";
 export default function App() {
   return <AccessGate><MarketplaceApp /></AccessGate>;
 }
