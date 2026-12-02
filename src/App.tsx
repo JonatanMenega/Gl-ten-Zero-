@@ -1,141 +1,119 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowRight,
-  Bookmark,
-  CheckCircle2,
-  ChevronDown,
-  CircleHelp,
-  Heart,
-  MapPin,
-  Search,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
-  WheatOff,
+  ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, ChevronDown,
+  CircleHelp, Clock3, Filter, Heart, Info, MapPin, Menu, Plus, Search,
+  ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Store, WheatOff, X
 } from "lucide-react";
 
+type Category = "Todos" | "Padaria" | "Massas" | "Snacks" | "Mercearia" | "Congelados";
 type Offer = {
-  id: number;
-  name: string;
-  brand: string;
-  category: string;
-  price: number;
-  oldPrice?: number;
-  store: string;
-  distance: string;
-  tag: string;
-  color: string;
-  initials: string;
+  id: string; name: string; brand: string; category: Exclude<Category,"Todos">;
+  price: number; previousPrice?: number; store: string; city: string;
+  updatedAt: string; verification: "unverified" | "label_checked" | "manufacturer_confirmed";
+  description: string; imageTone: string; initials: string; demo?: boolean;
 };
 
-const offers: Offer[] = [
-  { id: 1, name: "Pão de queijo tradicional", brand: "Sabor da Serra", category: "Padaria", price: 12.90, oldPrice: 16.50, store: "Mercado Central", distance: "1,2 km", tag: "Oferta da semana", color: "peach", initials: "PQ" },
-  { id: 2, name: "Macarrão de arroz", brand: "Leve Vida", category: "Massas", price: 7.49, oldPrice: 9.90, store: "Super Mais", distance: "2,4 km", tag: "−24%", color: "sage", initials: "MR" },
-  { id: 3, name: "Biscoito de polvilho", brand: "Casa Mineira", category: "Snacks", price: 5.99, oldPrice: 7.50, store: "Mercado Central", distance: "1,2 km", tag: "Preço especial", color: "cream", initials: "BP" },
+const demoOffers: Offer[] = [
+  {id:"demo-1",name:"Pão de queijo tradicional",brand:"Sabor da Serra",category:"Padaria",price:12.9,previousPrice:16.5,store:"Mercado Central",city:"Canoas, RS",updatedAt:"02/12/2026",verification:"unverified",description:"Exemplo de cadastro para demonstrar a experiência de ofertas.",imageTone:"peach",initials:"PQ",demo:true},
+  {id:"demo-2",name:"Macarrão de arroz",brand:"Leve Vida",category:"Massas",price:7.49,previousPrice:9.9,store:"Super Mais",city:"Canoas, RS",updatedAt:"02/12/2026",verification:"unverified",description:"Exemplo de cadastro para demonstrar a experiência de ofertas.",imageTone:"sage",initials:"MR",demo:true},
+  {id:"demo-3",name:"Biscoito de polvilho",brand:"Casa Mineira",category:"Snacks",price:5.99,previousPrice:7.5,store:"Mercado Central",city:"Canoas, RS",updatedAt:"02/12/2026",verification:"unverified",description:"Exemplo de cadastro para demonstrar a experiência de ofertas.",imageTone:"cream",initials:"BP",demo:true},
+  {id:"demo-4",name:"Farinha de arroz",brand:"Raiz Natural",category:"Mercearia",price:8.9,previousPrice:10.9,store:"Empório do Bairro",city:"Canoas, RS",updatedAt:"02/12/2026",verification:"unverified",description:"Exemplo de cadastro para demonstrar a experiência de ofertas.",imageTone:"lavender",initials:"FA",demo:true},
+  {id:"demo-5",name:"Pão multigrãos sem glúten",brand:"Leve Vida",category:"Padaria",price:18.9,store:"Super Mais",city:"Canoas, RS",updatedAt:"02/12/2026",verification:"unverified",description:"Exemplo de cadastro para demonstrar a experiência de ofertas.",imageTone:"sand",initials:"PM",demo:true},
+  {id:"demo-6",name:"Pizza de muçarela",brand:"Pronto & Bom",category:"Congelados",price:21.9,previousPrice:26.9,store:"Empório do Bairro",city:"Canoas, RS",updatedAt:"02/12/2026",verification:"unverified",description:"Exemplo de cadastro para demonstrar a experiência de ofertas.",imageTone:"rose",initials:"PZ",demo:true}
 ];
-
-const categories = ["Todos", "Padaria", "Massas", "Snacks", "Mercearia"];
-
-function money(value: number) {
-  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
+const categories: Category[] = ["Todos","Padaria","Massas","Snacks","Mercearia","Congelados"];
+const storage = {
+  read<T>(key:string,fallback:T):T {
+    try { const value=localStorage.getItem(key); return value ? JSON.parse(value) as T : fallback; }
+    catch { return fallback; }
+  },
+  write<T>(key:string,value:T) { try { localStorage.setItem(key,JSON.stringify(value)); } catch { /* storage unavailable */ } }
+};
+const money=(value:number)=>value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const verificationLabel=(status:Offer["verification"])=>status==="manufacturer_confirmed"?"Fabricante confirmou":status==="label_checked"?"Rótulo conferido":"Não verificado";
 
 export default function App() {
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("Todos");
-  const [saved, setSaved] = useState<number[]>([]);
-  const [showInfo, setShowInfo] = useState(false);
+  const [offers,setOffers]=useState<Offer[]>(()=>storage.read("gz:offers",demoOffers));
+  const [saved,setSaved]=useState<string[]>(()=>storage.read("gz:saved",[]));
+  const [search,setSearch]=useState("");
+  const [category,setCategory]=useState<Category>("Todos");
+  const [onlySaved,setOnlySaved]=useState(false);
+  const [sort,setSort]=useState("relevance");
+  const [selected,setSelected]=useState<Offer|null>(null);
+  const [showSubmit,setShowSubmit]=useState(false);
+  const [showInfo,setShowInfo]=useState(false);
+  const [mobileMenu,setMobileMenu]=useState(false);
+  const [notice,setNotice]=useState("");
+  const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria"});
 
-  const visibleOffers = useMemo(() => offers.filter((offer) => {
-    const matchesSearch = `${offer.name} ${offer.brand} ${offer.store}`.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = category === "Todos" || offer.category === category;
-    return matchesSearch && matchesCategory;
-  }), [search, category]);
+  useEffect(()=>storage.write("gz:offers",offers),[offers]);
+  useEffect(()=>storage.write("gz:saved",saved),[saved]);
 
-  function toggleSaved(id: number) {
-    setSaved((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+  const visibleOffers=useMemo(()=>{
+    const q=search.trim().toLocaleLowerCase("pt-BR");
+    const filtered=offers.filter(o=>(category==="Todos"||o.category===category)&&(!onlySaved||saved.includes(o.id))&&(!q||[o.name,o.brand,o.store,o.category].join(" ").toLocaleLowerCase("pt-BR").includes(q)));
+    if(sort==="price-asc") filtered.sort((a,b)=>a.price-b.price);
+    if(sort==="price-desc") filtered.sort((a,b)=>b.price-a.price);
+    if(sort==="discount") filtered.sort((a,b)=>(b.previousPrice?1-b.price/b.previousPrice:0)-(a.previousPrice?1-a.price/a.previousPrice:0));
+    return filtered;
+  },[offers,search,category,onlySaved,saved,sort]);
+
+  function toggleSaved(id:string) { setSaved(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]); }
+  function submitOffer(event:React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const price=Number(form.price.replace(",","."));
+    if(!form.name.trim()||!form.store.trim()||!Number.isFinite(price)||price<=0) return;
+    const item:Offer={id:`local-${Date.now()}`,name:form.name.trim(),brand:form.brand.trim()||"Marca não informada",category:form.category as Offer["category"],price,store:form.store.trim(),city:"Local não informado",updatedAt:new Date().toLocaleDateString("pt-BR"),verification:"unverified",description:"Oferta enviada neste dispositivo. Ainda não foi publicada nem verificada pela equipe.",imageTone:"sage",initials:form.name.trim().slice(0,2).toUpperCase()};
+    setOffers(current=>[item,...current]); setForm({name:"",brand:"",store:"",price:"",category:"Padaria"}); setShowSubmit(false); setOnlySaved(false); setCategory("Todos"); setSearch(""); setNotice("Oferta salva apenas neste dispositivo e marcada como não verificada.");
+    window.setTimeout(()=>setNotice(""),6000);
   }
 
-  return (
-    <div className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="#" aria-label="Glúten Zero início">
-          <span className="brand-mark"><WheatOff size={22} /></span>
-          <span>glúten<span className="brand-light">zero</span></span>
-        </a>
-        <nav className="desktop-nav" aria-label="Navegação principal">
-          <a className="active" href="#ofertas">Ofertas</a>
-          <a href="#como-funciona">Como funciona</a>
-          <button className="nav-location" type="button"><MapPin size={15} /> Canoas, RS <ChevronDown size={14} /></button>
-        </nav>
-        <button className="saved-button" type="button" onClick={() => setCategory("Todos")}>
-          <Bookmark size={17} /> <span>Salvos</span><b>{saved.length}</b>
-        </button>
-      </header>
+  return <div className="app-shell">
+    <header className="topbar">
+      <a className="brand" href="#inicio" aria-label="Glúten Zero início"><span className="brand-mark"><WheatOff size={21}/></span><span>glúten<span className="brand-light">zero</span></span></a>
+      <nav className={mobileMenu?"desktop-nav open":"desktop-nav"} aria-label="Navegação principal">
+        <a className="active" href="#ofertas" onClick={()=>setMobileMenu(false)}>Ofertas</a>
+        <a href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
+        <span className="nav-location"><MapPin size={15}/> Região de Canoas, RS</span>
+      </nav>
+      <div className="top-actions">
+        <button className={onlySaved?"saved-button active":"saved-button"} type="button" onClick={()=>{setOnlySaved(!onlySaved);setCategory("Todos");}} aria-pressed={onlySaved}><Bookmark size={16}/><span>Salvos</span><b>{saved.length}</b></button>
+        <button className="mobile-menu" type="button" aria-label="Abrir menu" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button>
+      </div>
+    </header>
 
-      <main>
-        <section className="hero">
-          <div className="hero-copy">
-            <div className="eyebrow"><Sparkles size={14} /> COMER BEM PODE SER MAIS FÁCIL</div>
-            <h1>Mais ofertas.<br /><em>Menos preocupação.</em></h1>
-            <p>Encontre produtos sem glúten, compare preços e aproveite ofertas perto de você.</p>
-            <a className="hero-link" href="#ofertas">Explorar ofertas <ArrowRight size={17} /></a>
-            <div className="trust-line"><ShieldCheck size={16} /> Informação clara para escolhas mais conscientes.</div>
-          </div>
-          <div className="hero-art" aria-hidden="true">
-            <div className="art-circle circle-one" />
-            <div className="art-circle circle-two" />
-            <div className="food-card"><span className="food-sun">✳</span><span className="food-bread">🥖</span><span className="food-label">SEM<br />GLÚTEN</span></div>
-            <div className="floating-note"><CheckCircle2 size={17} /> Mais praticidade no dia a dia</div>
-          </div>
-        </section>
+    <main id="inicio">
+      <section className="hero">
+        <div className="hero-copy">
+          <div className="eyebrow"><Sparkles size={14}/> LIBERDADE PARA ESCOLHER MELHOR</div>
+          <h1>Encontrar produtos<br/><em>sem glúten ficou fácil.</em></h1>
+          <p>Descubra opções, acompanhe preços e encontre oportunidades em um só lugar.</p>
+          <a className="hero-link" href="#ofertas">Encontrar ofertas <ArrowRight size={17}/></a>
+          <div className="trust-line"><ShieldCheck size={16}/> Informação transparente para escolhas conscientes.</div>
+        </div>
+        <div className="hero-art" aria-hidden="true"><div className="art-circle circle-one"/><div className="art-circle circle-two"/><div className="food-card"><span className="food-sun">✳</span><span className="food-bread">🥖</span><span className="food-label">ESCOLHAS<br/>CONSCIENTES</span></div><div className="floating-note"><CheckCircle2 size={17}/> Mais praticidade no dia a dia</div></div>
+      </section>
 
-        <section className="search-panel" id="ofertas">
-          <div className="search-heading">
-            <div><span className="section-kicker">SEU PRÓXIMO ACHADO</span><h2>Ofertas em destaque</h2></div>
-            <span className="updated-note"><span className="live-dot" /> Demonstração do aplicativo</span>
-          </div>
-          <label className="search-box">
-            <Search size={20} />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Busque por produto, marca ou mercado..." />
-            <button type="button" aria-label="Filtros"><SlidersHorizontal size={18} /></button>
-          </label>
-          <div className="category-row" aria-label="Filtrar por categoria">
-            {categories.map((item) => <button key={item} type="button" className={category === item ? "category-chip selected" : "category-chip"} onClick={() => setCategory(item)}>{item}</button>)}
-          </div>
+      {notice&&<div className="notice" role="status"><Info size={17}/>{notice}<button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={16}/></button></div>}
 
-          <div className="results-heading"><h3>Encontramos boas oportunidades</h3><span>{visibleOffers.length} produtos</span></div>
-          {visibleOffers.length ? (
-            <div className="offer-grid">
-              {visibleOffers.map((offer) => (
-                <article className="offer-card" key={offer.id}>
-                  <div className={`product-visual ${offer.color}`}>
-                    <span className="product-initials">{offer.initials}</span>
-                    <span className="offer-tag">{offer.tag}</span>
-                    <button className={saved.includes(offer.id) ? "heart-button saved" : "heart-button"} type="button" aria-label={saved.includes(offer.id) ? "Remover dos salvos" : "Salvar oferta"} onClick={() => toggleSaved(offer.id)}><Heart size={18} fill={saved.includes(offer.id) ? "currentColor" : "none"} /></button>
-                  </div>
-                  <div className="offer-info">
-                    <span className="product-brand">{offer.brand}</span>
-                    <h4>{offer.name}</h4>
-                    <div className="price-line"><strong>{money(offer.price)}</strong>{offer.oldPrice && <del>{money(offer.oldPrice)}</del>}</div>
-                    <div className="store-line"><MapPin size={14} /> {offer.store} <span>· {offer.distance}</span></div>
-                    <div className="gluten-note"><ShieldCheck size={14} /> Cadastro demonstrativo — confirme o rótulo.</div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : <div className="empty-state"><Search size={24} /><strong>Nenhum produto encontrado</strong><span>Tente outro termo ou selecione outra categoria.</span></div>}
-        </section>
+      <section className="search-panel" id="ofertas">
+        <div className="search-heading"><div><span className="section-kicker">DESCUBRA O QUE ESTÁ PERTO</span><h2>Ofertas e produtos</h2></div><span className="demo-pill"><span className="live-dot"/> Ambiente de demonstração</span></div>
+        <label className="search-box"><Search size={20}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Busque produto, marca ou mercado..." aria-label="Buscar produto, marca ou mercado"/>{search&&<button type="button" aria-label="Limpar busca" onClick={()=>setSearch("")}><X size={17}/></button>}</label>
+        <div className="toolbar"><div className="category-row" aria-label="Filtrar por categoria">{categories.map(item=><button key={item} type="button" className={category===item?"category-chip selected":"category-chip"} onClick={()=>setCategory(item)}>{item}</button>)}</div><label className="sort-control"><ArrowDownUp size={15}/><span>Ordenar:</span><select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Ordenar ofertas"><option value="relevance">Relevância</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option><option value="discount">Maior desconto</option></select></label></div>
+        <div className="results-heading"><div><h3>{onlySaved?"Sua lista de favoritos":"Explore as oportunidades"}</h3><span>{visibleOffers.length} {visibleOffers.length===1?"item encontrado":"itens encontrados"}</span></div><button className="add-offer" type="button" onClick={()=>setShowSubmit(true)}><Plus size={16}/> Sugerir oferta</button></div>
+        {visibleOffers.length?<div className="offer-grid">{visibleOffers.map(offer=><article className="offer-card" key={offer.id}>
+          <button className={saved.includes(offer.id)?"heart-button saved":"heart-button"} type="button" aria-label={saved.includes(offer.id)?"Remover dos favoritos":"Salvar nos favoritos"} aria-pressed={saved.includes(offer.id)} onClick={()=>toggleSaved(offer.id)}><Heart size={18} fill={saved.includes(offer.id)?"currentColor":"none"}/></button>
+          <button className="product-visual-button" type="button" onClick={()=>setSelected(offer)} aria-label={`Ver detalhes de ${offer.name}`}><div className={`product-visual ${offer.imageTone}`}><span className="product-initials">{offer.initials}</span>{offer.previousPrice&&<span className="offer-tag">Oferta</span>}</div></button>
+          <div className="offer-info"><span className="product-brand">{offer.brand}</span><button className="product-title" type="button" onClick={()=>setSelected(offer)}>{offer.name}</button><div className="price-line"><strong>{money(offer.price)}</strong>{offer.previousPrice&&<del>{money(offer.previousPrice)}</del>}</div><div className="store-line"><Store size={14}/>{offer.store}<span>· {offer.city}</span></div><div className="verification-note"><ShieldAlert size={14}/><span>{verificationLabel(offer.verification)}</span></div><button className="details-link" type="button" onClick={()=>setSelected(offer)}>Ver detalhes <ArrowRight size={14}/></button></div>
+        </article>)}</div>:<div className="empty-state"><Search size={26}/><strong>Nenhum produto encontrado</strong><span>Altere a busca ou os filtros para ver outros itens.</span><button type="button" onClick={()=>{setSearch("");setCategory("Todos");setOnlySaved(false);}}>Limpar filtros</button></div>}
+      </section>
 
-        <section className="info-strip" id="como-funciona">
-          <div className="info-icon"><ShieldCheck size={23} /></div>
-          <div><h3>Informação em primeiro lugar</h3><p>As ofertas desta primeira versão são demonstrativas. A confirmação de que um produto é sem glúten deve ser feita no rótulo e com o fabricante.</p></div>
-          <button type="button" onClick={() => setShowInfo(!showInfo)} aria-expanded={showInfo}><CircleHelp size={18} /> Saiba mais</button>
-          {showInfo && <p className="extra-info">O aplicativo não substitui a leitura da embalagem nem orientação profissional. Produtos e preços reais serão adicionados quando conectarmos uma fonte de dados confiável.</p>}
-        </section>
-      </main>
+      <section className="safety-panel" id="como-funciona"><div className="safety-icon"><ShieldCheck size={24}/></div><div className="safety-copy"><h3>Segurança vem antes do preço</h3><p>Um produto só deve ser considerado adequado após conferir as informações da embalagem e do fabricante. Preços e itens demonstrativos não representam ofertas reais.</p></div><button type="button" onClick={()=>setShowInfo(!showInfo)} aria-expanded={showInfo}><CircleHelp size={17}/> Entenda</button>{showInfo&&<div className="safety-extra">O Glúten Zero não presume que um alimento é livre de glúten pelo nome, categoria ou aparência. Cada informação deverá indicar sua fonte, data e nível de verificação. Em caso de dúvida, não considere o produto seguro apenas com base neste aplicativo.</div>}</section>
+    </main>
+    <footer><a className="brand footer-brand" href="#inicio"><span className="brand-mark"><WheatOff size={18}/></span><span>glúten<span className="brand-light">zero</span></span></a><span>Informação clara. Escolhas conscientes.</span><span>© {new Date().getFullYear()} Glúten Zero</span></footer>
 
-      <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><WheatOff size={18} /></span><span>glúten<span className="brand-light">zero</span></span></a><span>Escolhas mais simples, todos os dias.</span><span>© 2026 Glúten Zero</span></footer>
-    </div>
-  );
+    {selected&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" type="button" onClick={()=>setSelected(null)} aria-label="Fechar"><X/></button><span className="section-kicker">DETALHES DO PRODUTO</span><h2 id="detail-title">{selected.name}</h2><p className="modal-brand">{selected.brand} · {selected.category}</p><div className="modal-price">{money(selected.price)} {selected.previousPrice&&<del>{money(selected.previousPrice)}</del>}</div><div className="modal-meta"><span><Store size={15}/>{selected.store}</span><span><MapPin size={15}/>{selected.city}</span><span><Clock3 size={15}/>Atualizado em {selected.updatedAt}</span></div><div className="verification-box"><ShieldAlert size={19}/><div><strong>Status: {verificationLabel(selected.verification)}</strong><p>{selected.description} Este cadastro não comprova ausência de glúten.</p></div></div><p className="modal-disclaimer">Antes de consumir, confira a lista de ingredientes, os alertas de alergênicos e a declaração sobre glúten na embalagem. Em caso de dúvida, consulte o fabricante.</p><button className="primary-action" type="button" onClick={()=>toggleSaved(selected.id)}>{saved.includes(selected.id)?<Check size={17}/>:<Bookmark size={17}/>} {saved.includes(selected.id)?"Salvo nos favoritos":"Salvar nos favoritos"}</button></section></div>}
+
+    {showSubmit&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setShowSubmit(false);}}><section className="modal submit-modal" role="dialog" aria-modal="true" aria-labelledby="submit-title"><button className="modal-close" type="button" onClick={()=>setShowSubmit(false)} aria-label="Fechar"><X/></button><span className="section-kicker">AJUDE A COMUNIDADE</span><h2 id="submit-title">Sugerir uma oferta</h2><p className="modal-brand">O envio ficará salvo somente neste dispositivo nesta versão de demonstração.</p><form onSubmit={submitOffer} className="offer-form"><label>Nome do produto<input required maxLength={90} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Ex.: Biscoito de arroz"/></label><label>Marca<input maxLength={60} value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})} placeholder="Nome da marca"/></label><label>Mercado ou loja<input required maxLength={80} value={form.store} onChange={e=>setForm({...form,store:e.target.value})} placeholder="Onde encontrou?"/></label><div className="form-row"><label>Preço (R$)<input required inputMode="decimal" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="0,00"/></label><label>Categoria<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{categories.filter(x=>x!=="Todos").map(x=><option key={x}>{x}</option>)}</select></label></div><div className="form-warning"><ShieldAlert size={16}/> A oferta será marcada como não verificada. Não use este cadastro como confirmação de que o produto é seguro para consumo.</div><button className="primary-action" type="submit"><Plus size={17}/> Salvar sugestão local</button></form></section></div>}
+  </div>;
 }
