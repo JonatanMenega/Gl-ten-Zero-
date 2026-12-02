@@ -83,7 +83,7 @@ function MarketplaceApp() {
       <nav className={mobileMenu?"desktop-nav open":"desktop-nav"} aria-label="Navegação principal">
         <a className="active" href="#ofertas" onClick={()=>setMobileMenu(false)}>Ofertas</a>
         <a href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
-        <span className="nav-location"><MapPin size={15}/> Região de Canoas, RS</span>
+        <span className="nav-location"><MapPin size={15}/> Sua região autorizada</span>
       </nav>
       <div className="top-actions">
         <button className={onlySaved?"saved-button active":"saved-button"} type="button" onClick={()=>{setOnlySaved(!onlySaved);setCategory("Todos");}} aria-pressed={onlySaved}><Bookmark size={16}/><span>Salvos</span><b>{saved.length}</b></button>
