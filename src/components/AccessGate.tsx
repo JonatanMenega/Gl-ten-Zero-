@@ -5,7 +5,7 @@ import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import { requestUserLocation, type UserLocality } from "../lib/location";
 import type { Session } from "@supabase/supabase-js";
 
-type Props = { children: ReactNode };
+type Props = { children: (userId: string) => ReactNode };
 
 export default function AccessGate({ children }: Props) {
   const [session, setSession] = useState<Session | null>(null);
@@ -72,7 +72,7 @@ export default function AccessGate({ children }: Props) {
   }
 
   if (loading) return <GateShell><LoaderCircle className="gate-spin" />Carregando sua sessão…</GateShell>;
-  if (session && location) return <>{children}</>;
+  if (session && location) return <>{children(session.user.id)}</>;
   return <GateShell>
     <div className="gate-logo"><span>GZ</span><strong>glúten<span>zero</span></strong></div>
     <div className="gate-step"><span className="step-number">01</span><span>Localização</span><i/><span className={location ? "step-done" : ""}>02 Conta</span></div>
