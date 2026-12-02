@@ -1,8 +1,9 @@
 import AccessGate from "./components/AccessGate";
 import { searchOpenFoodFacts, type OpenFoodFactsProduct } from "./lib/openFoodFacts";
+import { supabase } from "./lib/supabase";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2,
+  ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, LogOut,
   CircleHelp, Clock3, Heart, Info, MapPin, Menu, Plus, Search,
   ShieldAlert, ShieldCheck, Sparkles, Store, WheatOff, X
 } from "lucide-react";
@@ -26,12 +27,12 @@ const storage = {
 const money=(value:number)=>value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const verificationLabel=(status:Offer["verification"])=>status==="manufacturer_confirmed"?"Fabricante confirmou":status==="label_checked"?"Rótulo conferido":"Não verificado";
 
-function MarketplaceApp() {
-  const [offers,setOffers]=useState<Offer[]>(()=>storage.read("gz:offers",[]));
+function MarketplaceApp({userId}:{userId:string}) {
+  const [offers,setOffers]=useState<Offer[]>(()=>storage.read("gz:offers:"+userId,[]));
   const [catalogProducts,setCatalogProducts]=useState<OpenFoodFactsProduct[]>([]);
   const [catalogLoading,setCatalogLoading]=useState(false);
   const [catalogError,setCatalogError]=useState("");
-  const [saved,setSaved]=useState<string[]>(()=>storage.read("gz:saved",[]));
+  const [saved,setSaved]=useState<string[]>(()=>storage.read("gz:saved:"+userId,[]));
   const [search,setSearch]=useState("");
   const [category,setCategory]=useState<Category>("Todos");
   const [onlySaved,setOnlySaved]=useState(false);
@@ -43,7 +44,7 @@ function MarketplaceApp() {
   const [notice,setNotice]=useState("");
   const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria"});
 
-  useEffect(()=>storage.write("gz:offers",offers),[offers]);
+  useEffect(()=>storage.write("gz:offers:"+userId,offers),[offers]);
   useEffect(() => {
     const term = search.trim();
     if (term.length < 3) { setCatalogProducts([]); setCatalogError(""); setCatalogLoading(false); return; }
@@ -56,7 +57,7 @@ function MarketplaceApp() {
     }, 650);
     return () => { window.clearTimeout(timeout); controller.abort(); };
   }, [search]);
-  useEffect(()=>storage.write("gz:saved",saved),[saved]);
+  useEffect(()=>storage.write("gz:saved:"+userId,saved),[saved]);
 
   const visibleOffers=useMemo(()=>{
     const q=search.trim().toLocaleLowerCase("pt-BR");
@@ -87,7 +88,7 @@ function MarketplaceApp() {
       </nav>
       <div className="top-actions">
         <button className={onlySaved?"saved-button active":"saved-button"} type="button" onClick={()=>{setOnlySaved(!onlySaved);setCategory("Todos");}} aria-pressed={onlySaved}><Bookmark size={16}/><span>Salvos</span><b>{saved.length}</b></button>
-        <button className="mobile-menu" type="button" aria-label="Abrir menu" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button>
+        <button className="account-exit" type="button" onClick={()=>{void supabase?.auth.signOut();}} aria-label="Sair da conta" title="Sair da conta"><LogOut size={16}/></button><button className="mobile-menu" type="button" aria-label="Abrir menu" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button>
       </div>
     </header>
 
@@ -131,5 +132,5 @@ function MarketplaceApp() {
 }
 
 export default function App() {
-  return <AccessGate><MarketplaceApp /></AccessGate>;
+  return <AccessGate>{userId=><MarketplaceApp userId={userId}/>}</AccessGate>;
 }
