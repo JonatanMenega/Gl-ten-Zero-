@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, ChevronDown,
-  CircleHelp, Clock3, Filter, Heart, Info, MapPin, Menu, Plus, Search,
-  ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Store, WheatOff, X
+  ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2,
+  CircleHelp, Clock3, Heart, Info, MapPin, Menu, Plus, Search,
+  ShieldAlert, ShieldCheck, Sparkles, Store, WheatOff, X
 } from "lucide-react";
 
 type Category = "Todos" | "Padaria" | "Massas" | "Snacks" | "Mercearia" | "Congelados";
