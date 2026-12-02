@@ -1,10 +1,11 @@
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { CheckCircle2, LoaderCircle, LockKeyhole, MapPin, ShieldCheck, UserRound } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import { requestUserLocation, type UserLocality } from "../lib/location";
 import type { Session } from "@supabase/supabase-js";
 
-type Props = { children: React.ReactNode };
+type Props = { children: ReactNode };
 
 export default function AccessGate({ children }: Props) {
   const [session, setSession] = useState<Session | null>(null);
@@ -28,6 +29,20 @@ export default function AccessGate({ children }: Props) {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => data.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!supabase || !session || !location) return;
+    void supabase.from("profiles").upsert({
+      id: session.user.id,
+      display_name: String(session.user.user_metadata?.full_name ?? ""),
+      latitude_approx: Math.round(location.latitude * 100) / 100,
+      longitude_approx: Math.round(location.longitude * 100) / 100,
+      location_accuracy_m: Math.round(location.accuracy),
+      location_consent_at: new Date().toISOString(),
+    }).then(({ error: profileError }) => {
+      if (profileError) setError("Não foi possível salvar sua região no perfil: " + profileError.message);
+    });
+  }, [session, location]);
 
   async function locate() {
     setError(""); setLocating(true);
