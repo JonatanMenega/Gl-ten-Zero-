@@ -32,7 +32,7 @@ const storage = {
 const money=(value:number)=>value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const verificationLabel=(status:Offer["verification"])=>status==="manufacturer_confirmed"?"Fabricante confirmou":status==="label_checked"?"Rótulo conferido":"Não verificado";
 
-export default function App() {
+function MarketplaceApp() {
   const [offers,setOffers]=useState<Offer[]>(()=>storage.read("gz:offers",demoOffers));
   const [saved,setSaved]=useState<string[]>(()=>storage.read("gz:saved",[]));
   const [search,setSearch]=useState("");
@@ -116,4 +116,10 @@ export default function App() {
 
     {showSubmit&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setShowSubmit(false);}}><section className="modal submit-modal" role="dialog" aria-modal="true" aria-labelledby="submit-title"><button className="modal-close" type="button" onClick={()=>setShowSubmit(false)} aria-label="Fechar"><X/></button><span className="section-kicker">AJUDE A COMUNIDADE</span><h2 id="submit-title">Sugerir uma oferta</h2><p className="modal-brand">O envio ficará salvo somente neste dispositivo nesta versão de demonstração.</p><form onSubmit={submitOffer} className="offer-form"><label>Nome do produto<input required maxLength={90} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Ex.: Biscoito de arroz"/></label><label>Marca<input maxLength={60} value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})} placeholder="Nome da marca"/></label><label>Mercado ou loja<input required maxLength={80} value={form.store} onChange={e=>setForm({...form,store:e.target.value})} placeholder="Onde encontrou?"/></label><div className="form-row"><label>Preço (R$)<input required inputMode="decimal" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="0,00"/></label><label>Categoria<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{categories.filter(x=>x!=="Todos").map(x=><option key={x}>{x}</option>)}</select></label></div><div className="form-warning"><ShieldAlert size={16}/> A oferta será marcada como não verificada. Não use este cadastro como confirmação de que o produto é seguro para consumo.</div><button className="primary-action" type="submit"><Plus size={17}/> Salvar sugestão local</button></form></section></div>}
   </div>;
+}
+
+
+import AccessGate from "./components/AccessGate";
+export default function App() {
+  return <AccessGate><MarketplaceApp /></AccessGate>;
 }
