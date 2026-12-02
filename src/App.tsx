@@ -1,4 +1,5 @@
 import AccessGate from "./components/AccessGate";
+import { searchOpenFoodFacts, type OpenFoodFactsProduct } from "./lib/openFoodFacts";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2,
@@ -34,7 +35,10 @@ const money=(value:number)=>value.toLocaleString("pt-BR",{style:"currency",curre
 const verificationLabel=(status:Offer["verification"])=>status==="manufacturer_confirmed"?"Fabricante confirmou":status==="label_checked"?"Rótulo conferido":"Não verificado";
 
 function MarketplaceApp() {
-  const [offers,setOffers]=useState<Offer[]>(()=>storage.read("gz:offers",demoOffers));
+  const [offers,setOffers]=useState<Offer[]>(()=>storage.read("gz:offers",[]));
+  const [catalogProducts,setCatalogProducts]=useState<OpenFoodFactsProduct[]>([]);
+  const [catalogLoading,setCatalogLoading]=useState(false);
+  const [catalogError,setCatalogError]=useState("");
   const [saved,setSaved]=useState<string[]>(()=>storage.read("gz:saved",[]));
   const [search,setSearch]=useState("");
   const [category,setCategory]=useState<Category>("Todos");
@@ -48,6 +52,18 @@ function MarketplaceApp() {
   const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria"});
 
   useEffect(()=>storage.write("gz:offers",offers),[offers]);
+  useEffect(() => {
+    const term = search.trim();
+    if (term.length < 3) { setCatalogProducts([]); setCatalogError(""); setCatalogLoading(false); return; }
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      setCatalogLoading(true); setCatalogError("");
+      try { setCatalogProducts(await searchOpenFoodFacts(term, controller.signal)); }
+      catch (error) { if (!controller.signal.aborted) setCatalogError(error instanceof Error ? error.message : "Falha na consulta ao catálogo público."); }
+      finally { if (!controller.signal.aborted) setCatalogLoading(false); }
+    }, 650);
+    return () => { window.clearTimeout(timeout); controller.abort(); };
+  }, [search]);
   useEffect(()=>storage.write("gz:saved",saved),[saved]);
 
   const visibleOffers=useMemo(()=>{
@@ -98,10 +114,12 @@ function MarketplaceApp() {
       {notice&&<div className="notice" role="status"><Info size={17}/>{notice}<button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={16}/></button></div>}
 
       <section className="search-panel" id="ofertas">
-        <div className="search-heading"><div><span className="section-kicker">DESCUBRA O QUE ESTÁ PERTO</span><h2>Ofertas e produtos</h2></div><span className="demo-pill"><span className="live-dot"/> Ambiente de demonstração</span></div>
+        <div className="search-heading"><div><span className="section-kicker">DESCUBRA O QUE ESTÁ PERTO</span><h2>Ofertas e produtos</h2></div><span className="demo-pill"><span className="live-dot"/> Catálogo público + ofertas locais</span></div>
         <label className="search-box"><Search size={20}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Busque produto, marca ou mercado..." aria-label="Buscar produto, marca ou mercado"/>{search&&<button type="button" aria-label="Limpar busca" onClick={()=>setSearch("")}><X size={17}/></button>}</label>
         <div className="toolbar"><div className="category-row" aria-label="Filtrar por categoria">{categories.map(item=><button key={item} type="button" className={category===item?"category-chip selected":"category-chip"} onClick={()=>setCategory(item)}>{item}</button>)}</div><label className="sort-control"><ArrowDownUp size={15}/><span>Ordenar:</span><select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Ordenar ofertas"><option value="relevance">Relevância</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option><option value="discount">Maior desconto</option></select></label></div>
         <div className="results-heading"><div><h3>{onlySaved?"Sua lista de favoritos":"Explore as oportunidades"}</h3><span>{visibleOffers.length} {visibleOffers.length===1?"item encontrado":"itens encontrados"}</span></div><button className="add-offer" type="button" onClick={()=>setShowSubmit(true)}><Plus size={16}/> Sugerir oferta</button></div>
+        {catalogLoading&&<p className="catalog-status" role="status">Consultando catálogo público…</p>}
+        {catalogError&&<p className="catalog-error" role="alert">{catalogError}</p>}
         {visibleOffers.length?<div className="offer-grid">{visibleOffers.map(offer=><article className="offer-card" key={offer.id}>
           <button className={saved.includes(offer.id)?"heart-button saved":"heart-button"} type="button" aria-label={saved.includes(offer.id)?"Remover dos favoritos":"Salvar nos favoritos"} aria-pressed={saved.includes(offer.id)} onClick={()=>toggleSaved(offer.id)}><Heart size={18} fill={saved.includes(offer.id)?"currentColor":"none"}/></button>
           <button className="product-visual-button" type="button" onClick={()=>setSelected(offer)} aria-label={`Ver detalhes de ${offer.name}`}><div className={`product-visual ${offer.imageTone}`}><span className="product-initials">{offer.initials}</span>{offer.previousPrice&&<span className="offer-tag">Oferta</span>}</div></button>
@@ -115,7 +133,7 @@ function MarketplaceApp() {
 
     {selected&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" type="button" onClick={()=>setSelected(null)} aria-label="Fechar"><X/></button><span className="section-kicker">DETALHES DO PRODUTO</span><h2 id="detail-title">{selected.name}</h2><p className="modal-brand">{selected.brand} · {selected.category}</p><div className="modal-price">{money(selected.price)} {selected.previousPrice&&<del>{money(selected.previousPrice)}</del>}</div><div className="modal-meta"><span><Store size={15}/>{selected.store}</span><span><MapPin size={15}/>{selected.city}</span><span><Clock3 size={15}/>Atualizado em {selected.updatedAt}</span></div><div className="verification-box"><ShieldAlert size={19}/><div><strong>Status: {verificationLabel(selected.verification)}</strong><p>{selected.description} Este cadastro não comprova ausência de glúten.</p></div></div><p className="modal-disclaimer">Antes de consumir, confira a lista de ingredientes, os alertas de alergênicos e a declaração sobre glúten na embalagem. Em caso de dúvida, consulte o fabricante.</p><button className="primary-action" type="button" onClick={()=>toggleSaved(selected.id)}>{saved.includes(selected.id)?<Check size={17}/>:<Bookmark size={17}/>} {saved.includes(selected.id)?"Salvo nos favoritos":"Salvar nos favoritos"}</button></section></div>}
 
-    {showSubmit&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setShowSubmit(false);}}><section className="modal submit-modal" role="dialog" aria-modal="true" aria-labelledby="submit-title"><button className="modal-close" type="button" onClick={()=>setShowSubmit(false)} aria-label="Fechar"><X/></button><span className="section-kicker">AJUDE A COMUNIDADE</span><h2 id="submit-title">Sugerir uma oferta</h2><p className="modal-brand">O envio ficará salvo somente neste dispositivo nesta versão de demonstração.</p><form onSubmit={submitOffer} className="offer-form"><label>Nome do produto<input required maxLength={90} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Ex.: Biscoito de arroz"/></label><label>Marca<input maxLength={60} value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})} placeholder="Nome da marca"/></label><label>Mercado ou loja<input required maxLength={80} value={form.store} onChange={e=>setForm({...form,store:e.target.value})} placeholder="Onde encontrou?"/></label><div className="form-row"><label>Preço (R$)<input required inputMode="decimal" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="0,00"/></label><label>Categoria<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{categories.filter(x=>x!=="Todos").map(x=><option key={x}>{x}</option>)}</select></label></div><div className="form-warning"><ShieldAlert size={16}/> A oferta será marcada como não verificada. Não use este cadastro como confirmação de que o produto é seguro para consumo.</div><button className="primary-action" type="submit"><Plus size={17}/> Salvar sugestão local</button></form></section></div>}
+    {showSubmit&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setShowSubmit(false);}}><section className="modal submit-modal" role="dialog" aria-modal="true" aria-labelledby="submit-title"><button className="modal-close" type="button" onClick={()=>setShowSubmit(false)} aria-label="Fechar"><X/></button><span className="section-kicker">AJUDE A COMUNIDADE</span><h2 id="submit-title">Sugerir uma oferta</h2><p className="modal-brand">O envio ficará salvo somente neste dispositivo. Ainda não será publicado como oferta regional.</p><form onSubmit={submitOffer} className="offer-form"><label>Nome do produto<input required maxLength={90} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Ex.: Biscoito de arroz"/></label><label>Marca<input maxLength={60} value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})} placeholder="Nome da marca"/></label><label>Mercado ou loja<input required maxLength={80} value={form.store} onChange={e=>setForm({...form,store:e.target.value})} placeholder="Onde encontrou?"/></label><div className="form-row"><label>Preço (R$)<input required inputMode="decimal" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="0,00"/></label><label>Categoria<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{categories.filter(x=>x!=="Todos").map(x=><option key={x}>{x}</option>)}</select></label></div><div className="form-warning"><ShieldAlert size={16}/> A oferta será marcada como não verificada. Não use este cadastro como confirmação de que o produto é seguro para consumo.</div><button className="primary-action" type="submit"><Plus size={17}/> Salvar sugestão neste dispositivo</button></form></section></div>}
   </div>;
 }
 
