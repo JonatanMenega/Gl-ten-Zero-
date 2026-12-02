@@ -102,8 +102,38 @@ create policy "profiles_update_own" on public.profiles for update to authenticat
 
 -- The shared catalogue is available only to signed-in users. Personal data remains isolated by owner policies below.
 create policy "products_read_authenticated" on public.products for select to authenticated using (true);
-create policy "stores_read_authenticated" on public.stores for select to authenticated using (true);
-create policy "prices_read_authenticated" on public.price_observations for select to authenticated using (true);
+create policy "stores_read_own_region" on public.stores for select to authenticated
+using (
+  exists (
+    select 1 from public.profiles profile
+    where profile.id = (select auth.uid())
+      and profile.latitude_approx is not null
+      and profile.longitude_approx is not null
+      and public.stores.location is not null
+      and extensions.st_dwithin(
+        public.stores.location,
+        extensions.st_setsrid(extensions.st_makepoint(profile.longitude_approx, profile.latitude_approx),4326)::extensions.geography,
+        75000
+      )
+  )
+);
+create policy "prices_read_own_region" on public.price_observations for select to authenticated
+using (
+  exists (
+    select 1
+    from public.stores store
+    join public.profiles profile on profile.id = (select auth.uid())
+    where store.id = public.price_observations.store_id
+      and profile.latitude_approx is not null
+      and profile.longitude_approx is not null
+      and store.location is not null
+      and extensions.st_dwithin(
+        store.location,
+        extensions.st_setsrid(extensions.st_makepoint(profile.longitude_approx, profile.latitude_approx),4326)::extensions.geography,
+        75000
+      )
+  )
+);
 
 create policy "favorites_read_own" on public.user_favorites for select to authenticated using ((select auth.uid()) = user_id);
 create policy "favorites_insert_own" on public.user_favorites for insert to authenticated with check ((select auth.uid()) = user_id);
