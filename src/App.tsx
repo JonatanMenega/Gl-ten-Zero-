@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, ChevronDown,
   CircleHelp, Clock3, Filter, Heart, Info, MapPin, Menu, Plus, Search,
@@ -59,7 +59,7 @@ export default function App() {
   },[offers,search,category,onlySaved,saved,sort]);
 
   function toggleSaved(id:string) { setSaved(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]); }
-  function submitOffer(event:React.FormEvent<HTMLFormElement>) {
+  function submitOffer(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const price=Number(form.price.replace(",","."));
     if(!form.name.trim()||!form.store.trim()||!Number.isFinite(price)||price<=0) return;
