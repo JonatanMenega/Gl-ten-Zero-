@@ -1,0 +1,104 @@
+import { FormEvent, useEffect, useState } from "react";
+import { CheckCircle2, LoaderCircle, LockKeyhole, MapPin, ShieldCheck, UserRound } from "lucide-react";
+import { isSupabaseConfigured, supabase } from "../lib/supabase";
+import { requestUserLocation, type UserLocality } from "../lib/location";
+import type { Session } from "@supabase/supabase-js";
+
+type Props = { children: React.ReactNode };
+
+export default function AccessGate({ children }: Props) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [location, setLocation] = useState<UserLocality | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [error, setError] = useState("");
+  const [mode, setMode] = useState<"signup" | "login">("signup");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!supabase) { setLoading(false); return; }
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setLoading(false);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  async function locate() {
+    setError(""); setLocating(true);
+    try { setLocation(await requestUserLocation()); }
+    catch (e) { setError(e instanceof Error ? e.message : "Falha ao obter localização."); }
+    finally { setLocating(false); }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !location) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      if (mode === "signup") {
+        const { data, error: authError } = await supabase.auth.signUp({
+          email, password,
+          options: { data: { full_name: name.trim() } },
+        });
+        if (authError) throw authError;
+        if (data.user) {
+          const { error: profileError } = await supabase.from("profiles").upsert({
+            id: data.user.id,
+            display_name: name.trim(),
+            latitude_approx: Math.round(location.latitude * 100) / 100,
+            longitude_approx: Math.round(location.longitude * 100) / 100,
+            location_accuracy_m: Math.round(location.accuracy),
+            location_consent_at: new Date().toISOString(),
+          });
+          if (profileError) throw profileError;
+        }
+        setMessage(data.session ? "Conta criada. Bem-vindo ao Glúten Zero!" : "Conta criada. Confirme seu e-mail para entrar.");
+      } else {
+        const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+        if (authError) throw authError;
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível concluir o cadastro."); }
+    finally { setBusy(false); }
+  }
+
+  if (loading) return <GateShell><LoaderCircle className="gate-spin" />Carregando sua sessão…</GateShell>;
+  if (session) return <>{children}</>;
+  return <GateShell>
+    <div className="gate-logo"><span>GZ</span><strong>glúten<span>zero</span></strong></div>
+    <div className="gate-step"><span className="step-number">01</span><span>Localização</span><i/><span className={location ? "step-done" : ""}>02 Conta</span></div>
+    {!location ? <>
+      <div className="gate-icon"><MapPin size={27}/></div>
+      <h1>Ofertas perto de você.</h1>
+      <p className="gate-description">Para encontrar preços e promoções da sua região, precisamos da sua localização. Ela será usada para filtrar lojas próximas.</p>
+      <ul className="gate-points"><li><CheckCircle2/> Busca de ofertas na sua região</li><li><ShieldCheck/> Sua posição exata não será armazenada</li><li><LockKeyhole/> Seus dados pessoais ficam protegidos por conta</li></ul>
+      <button className="gate-primary" onClick={locate} disabled={locating}>{locating ? <LoaderCircle className="gate-spin"/> : <MapPin/>}{locating ? "Obtendo localização…" : "Permitir localização e continuar"}</button>
+      {error && <p className="gate-error" role="alert">{error}</p>}
+      <small className="gate-privacy">A localização aproximada será associada ao seu perfil. O ponto exato é usado apenas durante a consulta de proximidade.</small>
+    </> : <>
+      <div className="gate-icon"><UserRound size={27}/></div>
+      <h1>{mode === "signup" ? "Crie sua conta." : "Que bom ter você de volta."}</h1>
+      <p className="gate-description">Sua região foi autorizada. Agora crie seu acesso individual para salvar favoritos e consultar ofertas locais.</p>
+      {!isSupabaseConfigured ? <div className="gate-config"><LockKeyhole/><div><strong>Conexão segura em configuração</strong><p>O projeto Supabase ainda precisa ser vinculado. A tela de cadastro já está preparada, mas nenhuma conta será simulada ou armazenada localmente.</p></div></div> :
+      <form className="gate-form" onSubmit={submit}>
+        {mode === "signup" && <label>Seu nome<input required maxLength={80} value={name} onChange={e=>setName(e.target.value)} autoComplete="name" placeholder="Como podemos chamar você?"/></label>}
+        <label>E-mail<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" placeholder="voce@email.com"/></label>
+        <label>Senha<input required type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode==="signup"?"new-password":"current-password"} placeholder="Mínimo de 8 caracteres"/></label>
+        <button className="gate-primary" disabled={busy}>{busy?<LoaderCircle className="gate-spin"/>:<LockKeyhole/>}{busy?"Aguarde…":mode==="signup"?"Criar minha conta":"Entrar"}</button>
+      </form>}
+      {message && <p className="gate-success" role="status">{message}</p>}
+      {error && <p className="gate-error" role="alert">{error}</p>}
+      {isSupabaseConfigured && <button className="gate-switch" onClick={()=>{setMode(mode==="signup"?"login":"signup");setError("");setMessage("");}}>{mode==="signup"?"Já tenho uma conta — entrar":"Ainda não tenho conta — cadastrar"}</button>}
+      <button className="gate-back" onClick={()=>setLocation(null)}>Voltar à etapa de localização</button>
+    </>}
+  </GateShell>;
+}
+
+function GateShell({ children }: { children: React.ReactNode }) {
+  return <main className="gate-page"><section className="gate-card">{children}</section><footer className="gate-footer">Glúten Zero · Informação clara. Escolhas conscientes.</footer></main>;
+}
