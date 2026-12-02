@@ -72,7 +72,7 @@ export default function AccessGate({ children }: Props) {
   }
 
   if (loading) return <GateShell><LoaderCircle className="gate-spin" />Carregando sua sessão…</GateShell>;
-  if (session) return <>{children}</>;
+  if (session && location) return <>{children}</>;
   return <GateShell>
     <div className="gate-logo"><span>GZ</span><strong>glúten<span>zero</span></strong></div>
     <div className="gate-step"><span className="step-number">01</span><span>Localização</span><i/><span className={location ? "step-done" : ""}>02 Conta</span></div>
