@@ -3,11 +3,13 @@ import { searchOpenFoodFacts, type OpenFoodFactsProduct } from "./lib/openFoodFa
 import { supabase } from "./lib/supabase";
 import RecipesPage from "./components/RecipesPage";
 import ProductImage from "./components/ProductImage";
+import ProductShare, { type ShareProduct } from "./components/ProductShare";
+import ShareLanding from "./components/ShareLanding";
 import CommunityPage from "./components/CommunityPage";
 import AdminPage from "./components/AdminPage";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, LogOut,
+  ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, LogOut, Share2,
   CircleHelp, Clock3, Heart, Info, MapPin, Menu, Plus, Search,
   ShieldAlert, ShieldCheck, Sparkles, Store, X
 } from "lucide-react";
@@ -49,6 +51,7 @@ function MarketplaceApp({userId}:{userId:string}) {
   const [onlySaved,setOnlySaved]=useState(false);
   const [sort,setSort]=useState("relevance");
   const [selected,setSelected]=useState<Offer|null>(null);
+  const [shareProduct,setShareProduct]=useState<ShareProduct|null>(null);
   const [showSubmit,setShowSubmit]=useState(false);
   const [showInfo,setShowInfo]=useState(false);
   const [mobileMenu,setMobileMenu]=useState(false);
@@ -158,7 +161,7 @@ function MarketplaceApp({userId}:{userId:string}) {
           {!databaseLoading&&!databaseError&&databaseProducts.filter(p=>{const q=search.trim().toLocaleLowerCase("pt-BR");return (category==="Todos"||p.category===category)&&(company==="Todas as empresas"||databasePrices.some(row=>row.products?.[0]?.id===p.id&&(row.stores?.[0]?.chain||row.stores?.[0]?.name)===company))&&(!q||[p.name,p.brand||"",p.quantity||"",p.category||"",...databasePrices.filter(row=>row.products?.[0]?.id===p.id).map(row=>row.stores?.[0]?.name||"")].join(" ").toLocaleLowerCase("pt-BR").includes(q));}).map(product=><article className="catalog-item" key={product.id}>
             <ProductImage name={product.name} brand={product.brand} barcode={product.barcode} imageUrl={product.image_url}/>
             <div className="catalog-copy"><strong>{product.name}</strong><span>{product.brand||"Marca não informada"}{product.quantity?" · "+product.quantity:""} · {product.category||"Categoria pendente"}</span><small>Glúten: {glutenLabel(product.gluten_evidence)}{product.product_description?" · "+product.product_description:""} · {productPriceSummary(product.id)}{product.ingredients?" · Ingredientes: "+product.ingredients:""}{product.allergens?" · Alérgenos: "+product.allergens:""}{product.traces?" · Pode conter/traços: "+product.traces:""}</small></div>
-            <a href={product.source_url||"#"} target="_blank" rel="noreferrer">{product.source==="ofertasuper_canoas"?"Ver fonte: OfertaSuper":product.source==="atacadao_folheto_dez2026"?"Ver fonte: Atacadão":"Ver fonte"}</a>
+            <div className="catalog-item-actions"><a href={product.source_url||"#"} target="_blank" rel="noreferrer">{product.source==="ofertasuper_canoas"?"Ver fonte: OfertaSuper":product.source==="atacadao_folheto_dez2026"?"Ver fonte: Atacadão":"Ver fonte"}</a><button className="product-share-button" type="button" onClick={()=>setShareProduct({id:product.id,name:product.name,brand:product.brand,quantity:product.quantity,image_url:product.image_url,gluten_evidence:product.gluten_evidence})}><Share2 size={15}/> Compartilhar</button></div>
           </article>)}
           {!databaseLoading&&!databaseError&&databaseProducts.length===0&&<p className="community-empty">O catálogo ainda não possui produtos cadastrados.</p>}
         </section>
@@ -189,10 +192,12 @@ function MarketplaceApp({userId}:{userId:string}) {
 
     {selected&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" type="button" onClick={()=>setSelected(null)} aria-label="Fechar"><X/></button><span className="section-kicker">DETALHES DO PRODUTO</span><h2 id="detail-title">{selected.name}</h2><p className="modal-brand">{selected.brand} · {selected.category}</p><div className="modal-price">{money(selected.price)} {selected.previousPrice&&<del>{money(selected.previousPrice)}</del>}</div><div className="modal-meta"><span><Store size={15}/>{selected.store}</span><span><MapPin size={15}/>{selected.city}</span><span><Clock3 size={15}/>Atualizado em {selected.updatedAt}</span></div><div className="verification-box"><ShieldAlert size={19}/><div><strong>Status: {verificationLabel(selected.verification)}</strong><p>{selected.description} Este cadastro não comprova ausência de glúten.</p></div></div><p className="modal-disclaimer">Antes de consumir, confira a lista de ingredientes, os alertas de alergênicos e a declaração sobre glúten na embalagem. Em caso de dúvida, consulte o fabricante.</p><button className="primary-action" type="button" onClick={()=>toggleSaved(selected.id)}>{saved.includes(selected.id)?<Check size={17}/>:<Bookmark size={17}/>} {saved.includes(selected.id)?"Salvo nos favoritos":"Salvar nos favoritos"}</button></section></div>}
 
+    {shareProduct&&<ProductShare product={shareProduct} onClose={()=>setShareProduct(null)}/>}
     {showSubmit&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setShowSubmit(false);}}><section className="modal submit-modal" role="dialog" aria-modal="true" aria-labelledby="submit-title"><button className="modal-close" type="button" onClick={()=>setShowSubmit(false)} aria-label="Fechar"><X/></button><span className="section-kicker">AJUDE A COMUNIDADE</span><h2 id="submit-title">Sugerir uma oferta</h2><p className="modal-brand">O envio ficará salvo somente neste dispositivo. Ainda não será publicado como oferta regional.</p><form onSubmit={submitOffer} className="offer-form"><label>Nome do produto<input required maxLength={90} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Ex.: Biscoito de arroz"/></label><label>Marca<input maxLength={60} value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})} placeholder="Nome da marca"/></label><label>Mercado ou loja<input required maxLength={80} value={form.store} onChange={e=>setForm({...form,store:e.target.value})} placeholder="Onde encontrou?"/></label><div className="form-row"><label>Preço (R$)<input required inputMode="decimal" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="0,00"/></label><label>Categoria<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{categories.filter(x=>x!=="Todos").map(x=><option key={x}>{x}</option>)}</select></label></div><div className="form-warning"><ShieldAlert size={16}/> A oferta será marcada como não verificada. Não use este cadastro como confirmação de que o produto é seguro para consumo.</div><button className="primary-action" type="submit"><Plus size={17}/> Salvar sugestão neste dispositivo</button></form></section></div>}
   </div>;
 }
 
 export default function App() {
+  if (new URLSearchParams(window.location.search).has("sharedProduct")) return <ShareLanding/>;
   return <AccessGate>{userId=><MarketplaceApp userId={userId}/>}</AccessGate>;
 }
