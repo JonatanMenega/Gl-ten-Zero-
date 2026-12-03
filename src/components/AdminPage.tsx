@@ -37,9 +37,10 @@ export default function AdminPage({ onAdminChange }: Props) {
   const [message, setMessage] = useState("");
 
   const loadQueue = useCallback(async () => {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     setLoading(true);
-    const { data, error } = await supabase.rpc("get_moderation_queue");
+    const { data, error } = await client.rpc("get_moderation_queue");
     if (error) {
       setMessage(error.message);
       setRows([]);
@@ -50,7 +51,7 @@ export default function AdminPage({ onAdminChange }: Props) {
     const hydrated = await Promise.all(base.map(async (item) => {
       const path = item.photo_urls?.[0];
       if (!path) return item;
-      const { data: signed } = await supabase.storage.from("community-products").createSignedUrl(path, 900);
+      const { data: signed } = await client.storage.from("community-products").createSignedUrl(path, 900);
       return { ...item, photoUrl: signed?.signedUrl };
     }));
     setRows(hydrated);
