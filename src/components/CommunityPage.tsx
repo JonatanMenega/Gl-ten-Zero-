@@ -3,7 +3,7 @@ import { Camera, CheckCircle2, ImagePlus, MapPin, PackagePlus, ScanBarcode, Sear
 import { supabase } from "../lib/supabase";
 
 type ProductLookup={product_name?:string;brands?:string;quantity?:string;ingredients_text?:string;allergens?:string;image_url?:string};
-type CommunityItem={submission_id:string;barcode:string;product_name:string;brand:string|null;quantity:string|null;gluten_claim:string;store_name:string|null;city:string|null;state:string|null;price:number|null;observed_at:string|null;price_status:string|null;photo_urls:string[]|null};
+type CommunityItem={submission_id:string;barcode:string;product_name:string;brand:string|null;quantity:string|null;gluten_claim:string;store_name:string|null;city:string|null;state:string|null;price:number|null;observed_at:string|null;price_status:string|null;photo_urls:string[]|null;photoUrl?:string};
 type Detector={detect:(source:HTMLVideoElement)=>Promise<{rawValue:string}[]>};
 type Props={userId:string};
 const glutenOptions=[{value:"unknown",label:"Não sei / preciso conferir"},{value:"label_says_gluten_free",label:"Rótulo informa NÃO CONTÉM GLÚTEN"},{value:"contains_gluten",label:"Contém glúten"},{value:"may_contain",label:"Pode conter / alerta de traços"}];
@@ -42,7 +42,14 @@ export default function CommunityPage({userId}:Props){
   if(!supabase){setMessage("Banco de dados indisponível. Configure o Supabase para consultar a comunidade.");return;}
   const {data,error}=await supabase.rpc("get_community_products",{p_city:city.trim()||null,p_state:state||"RS",p_search:term.trim()||null});
   if(error){setMessage("Não foi possível carregar os produtos da comunidade: "+error.message);return;}
-  setItems((data||[]) as CommunityItem[]);
+  const rows=(data||[]) as CommunityItem[];
+  const withPhotos=await Promise.all(rows.map(async row=>{
+   const path=row.photo_urls?.[0];
+   if(!path)return row;
+   const {data:photoData}=await supabase.storage.from("community-products").createSignedUrl(path,3600);
+   return {...row,photoUrl:photoData?.signedUrl};
+  }));
+  setItems(withPhotos);
  }
  useEffect(()=>{void loadCommunity("");},[city,state]);
  async function submit(){
@@ -85,7 +92,7 @@ export default function CommunityPage({userId}:Props){
    <aside className="community-side"><div className="community-side-title"><Store size={19}/><div><h3>Produtos compartilhados</h3><p>Contribuições aprovadas na comunidade</p></div></div>
     <div className="community-field"><label>Buscar produto ou código</label><div className="community-code-row"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nome ou código"/><button type="button" onClick={()=>void loadCommunity()}><Search size={14}/></button></div></div>
     <button className="community-refresh" type="button" onClick={()=>void loadCommunity()}>Atualizar lista da comunidade</button>
-    {items.length?items.map(item=><article className="community-item" key={item.submission_id}><strong>{item.product_name}</strong><span>{item.brand||"Marca não informada"} · {item.barcode}</span>{item.gluten_claim==="label_says_gluten_free"&&<small>Rótulo informado como sem glúten — confira a embalagem</small>}{item.price!==null&&<><b>{money(Number(item.price))}</b><span>{item.store_name} · {item.city}/{item.state}</span><small>Observado em {item.observed_at?new Date(item.observed_at).toLocaleDateString("pt-BR"):"data não informada"} · preço sujeito a alteração</small></>}</article>):<p className="community-empty">Ainda não há contribuições aprovadas para esta busca e cidade. Seja a primeira pessoa a colaborar!</p>}
+    {items.length?items.map(item=><article className="community-item" key={item.submission_id}>{item.photoUrl&&<img className="community-item-photo" src={item.photoUrl} alt={"Foto de "+item.product_name} loading="lazy"/>}<strong>{item.product_name}</strong><span>{item.brand||"Marca não informada"} · {item.barcode}</span>{item.gluten_claim==="label_says_gluten_free"&&<small>Rótulo informado como sem glúten — confira a embalagem</small>}{item.price!==null&&<><b>{money(Number(item.price))}</b><span>{item.store_name} · {item.city}/{item.state}</span><small>Observado em {item.observed_at?new Date(item.observed_at).toLocaleDateString("pt-BR"):"data não informada"} · preço sujeito a alteração</small></>}</article>):<p className="community-empty">Ainda não há contribuições aprovadas para esta busca e cidade. Seja a primeira pessoa a colaborar!</p>}
    </aside>
   </div>
  </section>
