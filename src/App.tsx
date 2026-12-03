@@ -36,7 +36,7 @@ function MarketplaceApp({userId}:{userId:string}) {
   const [databaseProducts,setDatabaseProducts]=useState<Array<{id:string;name:string;brand:string|null;quantity:string|null;source:string;source_url:string|null;gluten_evidence:string}>>([]);
   const [databaseLoading,setDatabaseLoading]=useState(true);
   const [databaseError,setDatabaseError]=useState("");
-  const [databasePrices,setDatabasePrices]=useState<Array<{id:string;price:number;observed_at:string;valid_until:string|null;source_url:string|null;products:{name:string;brand:string|null;quantity:string|null;gluten_evidence:string}|null;stores:{name:string;city:string;state:string}|null}>>([]);
+  const [databasePrices,setDatabasePrices]=useState<Array<{id:string;price:number;observed_at:string;valid_until:string|null;source_url:string|null;products:{name:string;brand:string|null;quantity:string|null;gluten_evidence:string}[];stores:{name:string;city:string;state:string}[]}>>([]);
   const [priceLoading,setPriceLoading]=useState(true);
   const [catalogLoading,setCatalogLoading]=useState(false);
   const [catalogError,setCatalogError]=useState("");
@@ -139,9 +139,9 @@ function MarketplaceApp({userId}:{userId:string}) {
         <section className="catalog-results" aria-label="Ofertas com preço verificado">
           <div className="catalog-heading"><h3>Preços de encartes e lojas</h3><span>Somente preços com fonte e validade informadas</span></div>
           {priceLoading&&<p className="catalog-status">Consultando preços…</p>}
-          {!priceLoading&&databasePrices.filter(row=>{const p=row.products;const q=search.trim().toLocaleLowerCase("pt-BR");return p&&(!q||[p.name,p.brand||"",row.stores?.name||""].join(" ").toLocaleLowerCase("pt-BR").includes(q));}).map(row=><article className="catalog-item" key={row.id}>
+          {!priceLoading&&databasePrices.filter(row=>{const p=row.products?.[0];const store=row.stores?.[0];const q=search.trim().toLocaleLowerCase("pt-BR");return p&&(!q||[p.name,p.brand||"",store?.name||""].join(" ").toLocaleLowerCase("pt-BR").includes(q));}).map(row=><article className="catalog-item" key={row.id}>
             <div className="catalog-thumb"><span>R$</span></div>
-            <div className="catalog-copy"><strong>{row.products?.name||"Produto"}</strong><span>{row.products?.brand||"Marca não identificada"} · {row.stores?.name||"Loja"} — {row.stores?.city||"Região não informada"}/{row.stores?.state||"RS"}</span><small>Preço {money(Number(row.price))} · válido até {row.valid_until?new Date(row.valid_until+"T12:00:00").toLocaleDateString("pt-BR"):"data não informada"} · glúten: {row.products?.gluten_evidence==="label_claim_found"?"alegação de rótulo cadastrada":row.products?.gluten_evidence==="manufacturer_confirmed"?"fabricante confirmou":"não confirmado pelo Glúten Zero"}</small></div>
+            <div className="catalog-copy"><strong>{row.products?.[0]?.name||"Produto"}</strong><span>{row.products?.[0]?.brand||"Marca não identificada"} · {row.stores?.[0]?.name||"Loja"} — {row.stores?.[0]?.city||"Região não informada"}/{row.stores?.[0]?.state||"RS"}</span><small>Preço {money(Number(row.price))} · válido até {row.valid_until?new Date(row.valid_until+"T12:00:00").toLocaleDateString("pt-BR"):"data não informada"} · glúten: {row.products?.[0]?.gluten_evidence==="label_claim_found"?"alegação de rótulo cadastrada":row.products?.[0]?.gluten_evidence==="manufacturer_confirmed"?"fabricante confirmou":"não confirmado pelo Glúten Zero"}</small></div>
             {row.source_url&&<a href={row.source_url} target="_blank" rel="noreferrer">Ver encarte</a>}
           </article>)}
           {!priceLoading&&databasePrices.length===0&&<p className="community-empty">Ainda não há preços verificados e vigentes cadastrados.</p>}
