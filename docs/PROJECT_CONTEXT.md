@@ -100,13 +100,16 @@ Já trabalhados: verificação de administrador por `is_app_admin`, fila de mode
 
 ### Aplicação principal
 - `src/App.tsx` integra páginas, catálogo, filtros, lista e ofertas.
+- `src/components/ProductImage.tsx` tenta resolver fotos reais por EAN exato primeiro e, se não houver resultado, por nome/marca com correspondência mínima; não deve substituir embalagem por imagem genérica.
+- `src/lib/openFoodFacts.ts` consulta Open Food Facts e inclui lookup de produto por código de barras.
+- `src/styles.css` recebeu aumento de tamanhos de texto nos filtros, resultados, descrições, navegação, formulários e informações de segurança; miniaturas de embalagem maiores.
 - Filtros de categoria e empresa foram adicionados.
 - Empresas/lojas exibidas nos filtros derivam das ofertas/preços disponíveis; rever se for necessário um diretório independente de varejistas.
 
 ## 5. Dados e banco — estado conhecido, sujeito a nova consulta
 
 Em verificação anterior:
-- 14 produtos;
+- 14 produtos; após pesquisa em dezembro de 2026 foram adicionados 4 itens com código EAN e foto real de embalagem, totalizando 18 produtos cadastrados (confirmar novamente em consulta futura);
 - 2 lojas;
 - 1 observação de preço;
 - nenhuma Supabase Edge Function implantada.
@@ -161,7 +164,19 @@ Migrações conhecidas até a última revisão:
 
 As funções privilegiadas foram movidas para schema privado e políticas RLS foram consolidadas em migrações anteriores. Uma verificação de segurança anterior apontou alerta sobre proteção contra senhas vazadas; revalidar no Supabase Security Advisor antes de afirmar que todos os alertas foram resolvidos.
 
-## 9. Próximas tarefas prioritárias
+## 9. Atualização do catálogo e tipografia — dezembro de 2026
+
+Foram adicionados ao Supabase quatro produtos encontrados em páginas de fabricantes/varejistas e com imagens reais de embalagens correspondentes:
+- Belive Bisnaguinha Tradicional 200 g — EAN 7898380412390.
+- Aminna Biscoito SG com Chocolate 100 g — EAN 7898344320433.
+- Aminna Biscoito SG Pão de Mel 100 g — EAN 7898344320679.
+- Urbano Macarrão de Arroz Espaguete 500 g — EAN 7896038313198.
+
+Os quatro permanecem com `label_claim_found`: a fonte publicada declara ausência de glúten, mas o rótulo físico/lote ainda deve ser conferido. Imagens são links de páginas de varejo com embalagem correspondente; validar disponibilidade dos URLs no runtime. Fontes: páginas oficiais Aminna e páginas de produto de Zona Sul, Casa Santa Luzia e Festval.
+
+A resolução automática de imagem foi ajustada para consultar EAN exato antes de usar busca aproximada por nome/marca. A tipografia foi ampliada em catálogo, descrições, navegação e formulários, com ajustes específicos para celular. O aumento ainda precisa de revisão visual em aparelhos reais.
+
+## 10. Próximas tarefas prioritárias
 
 1. **Validar scanner em aparelho real:** Android/Chrome, HTTPS, permissão concedida, câmera traseira, leitura real de EAN, troca/fechamento da câmera e fallback manual.
 2. **Corrigir cobertura de imagens do catálogo:** auditar produtos sem imagem; consultar por EAN primeiro; validar nome/marca/embalagem; não usar imagem genérica como foto do produto; registrar fonte e resultado.
@@ -171,7 +186,7 @@ As funções privilegiadas foram movidas para schema privado e políticas RLS fo
 6. **Rever banco e classificação de glúten:** manter produtos pendentes até evidência adequada; não transformar alegação de terceiros em verificação de rótulo.
 7. **Verificar Security Advisor e políticas RLS** após alterações.
 
-## 10. Como continuar o trabalho
+## 11. Como continuar o trabalho
 
 - Antes de editar, buscar a versão atual dos arquivos no GitHub e conferir o contexto; não fazer substituições cegas.
 - Após alterações, executar CI/build, acompanhar o deployment Vercel e consultar logs/erros.
