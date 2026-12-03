@@ -2,6 +2,7 @@ import AccessGate from "./components/AccessGate";
 import { searchOpenFoodFacts, type OpenFoodFactsProduct } from "./lib/openFoodFacts";
 import { supabase } from "./lib/supabase";
 import RecipesPage from "./components/RecipesPage";
+import ProductImage from "./components/ProductImage";
 import CommunityPage from "./components/CommunityPage";
 import AdminPage from "./components/AdminPage";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -155,7 +156,7 @@ function MarketplaceApp({userId}:{userId:string}) {
           {databaseLoading&&<p className="catalog-status">Carregando catálogo do banco…</p>}
           {databaseError&&<p className="catalog-error" role="alert">{databaseError}</p>}
           {!databaseLoading&&!databaseError&&databaseProducts.filter(p=>{const q=search.trim().toLocaleLowerCase("pt-BR");return (category==="Todos"||p.category===category)&&(company==="Todas as empresas"||databasePrices.some(row=>row.products?.[0]?.id===p.id&&(row.stores?.[0]?.chain||row.stores?.[0]?.name)===company))&&(!q||[p.name,p.brand||"",p.quantity||"",p.category||"",...databasePrices.filter(row=>row.products?.[0]?.id===p.id).map(row=>row.stores?.[0]?.name||"")].join(" ").toLocaleLowerCase("pt-BR").includes(q));}).map(product=><article className="catalog-item" key={product.id}>
-            <div className="catalog-thumb">{product.image_url?<img src={product.image_url} alt={`Embalagem de ${product.name}`} loading="lazy"/>:<span>{(product.name||"P").slice(0,1).toUpperCase()}</span>}</div>
+            <ProductImage name={product.name} brand={product.brand} imageUrl={product.image_url}/>
             <div className="catalog-copy"><strong>{product.name}</strong><span>{product.brand||"Marca não informada"}{product.quantity?" · "+product.quantity:""} · {product.category||"Categoria pendente"}</span><small>Glúten: {glutenLabel(product.gluten_evidence)}{product.product_description?" · "+product.product_description:""} · {productPriceSummary(product.id)}{product.ingredients?" · Ingredientes: "+product.ingredients:""}{product.allergens?" · Alérgenos: "+product.allergens:""}{product.traces?" · Pode conter/traços: "+product.traces:""}</small></div>
             <a href={product.source_url||"#"} target="_blank" rel="noreferrer">{product.source==="ofertasuper_canoas"?"Ver fonte: OfertaSuper":product.source==="atacadao_folheto_dez2026"?"Ver fonte: Atacadão":"Ver fonte"}</a>
           </article>)}
