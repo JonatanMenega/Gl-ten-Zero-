@@ -39,6 +39,7 @@ export default function CommunityPage({userId}:Props){
  useEffect(()=>()=>{if(scanTimer.current)window.clearInterval(scanTimer.current);streamRef.current?.getTracks().forEach(t=>t.stop());},[]);
  useEffect(()=>{if(!photo){setPreview("");return;}const url=URL.createObjectURL(photo);setPreview(url);return()=>URL.revokeObjectURL(url);},[photo]);
  async function loadCommunity(term=search){
+  if(!city.trim()){setItems([]);setMessage("Informe sua cidade para consultar apenas contribuições da sua região.");return;}
   if(!supabase){setMessage("Banco de dados indisponível. Configure o Supabase para consultar a comunidade.");return;}
   const {data,error}=await supabase.rpc("get_community_products",{p_city:city.trim()||null,p_state:state||"RS",p_search:term.trim()||null});
   if(error){setMessage("Não foi possível carregar os produtos da comunidade: "+error.message);return;}
@@ -51,7 +52,7 @@ export default function CommunityPage({userId}:Props){
   }));
   setItems(withPhotos);
  }
- useEffect(()=>{void loadCommunity("");},[city,state]);
+ useEffect(()=>{if(city.trim())void loadCommunity("");else setItems([]);},[city,state]);
  async function submit(){
   if(!supabase){setMessage("Supabase não configurado. O cadastro não foi enviado.");return;}
   if(barcode.replace(/\D/g,"").length<8||name.trim().length<2){setMessage("Informe um código de barras válido e o nome do produto.");return;}
@@ -64,7 +65,7 @@ export default function CommunityPage({userId}:Props){
     const {error:uploadError}=await supabase.storage.from("community-products").upload(path,photo,{contentType:photo.type,upsert:false});if(uploadError)throw uploadError;photoPaths.push(path);
    }
    const pos=await new Promise<{lat:number|null;lng:number|null}>(resolve=>{if(!navigator.geolocation){resolve({lat:null,lng:null});return;}navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude}),()=>resolve({lat:null,lng:null}),{timeout:5000,maximumAge:300000});});
-   const {error}=await supabase.rpc("submit_community_product",{p_barcode:barcode,p_name:name,p_brand:brand||null,p_quantity:quantity||null,p_ingredients:ingredients||null,p_allergens:allergens||null,p_gluten_claim:gluten,p_photo_urls:photoPaths,p_store_name:store||null,p_store_address:address||null,p_city:city||null,p_state:state||"RS",p_lat:pos.lat,p_lng:pos.lng,p_price:price?Number(price.replace(",",".")):null});
+   const {error}=await supabase.rpc("submit_community_product",{p_barcode:barcode,p_name:name,p_brand:brand||null,p_quantity:quantity||null,p_ingredients:ingredients||null,p_allergens:allergens||null,p_gluten_claim:gluten,p_photo_urls:photoPaths,p_store_name:store||null,p_store_address:address||null,p_city:city||null,p_state:state||"RS",p_lat:pos.lat===null?null:Math.round(pos.lat*100)/100,p_lng:pos.lng===null?null:Math.round(pos.lng*100)/100,p_price:price?Number(price.replace(",",".")):null});
    if(error)throw error;setMessage("Contribuição enviada para revisão. Depois de aprovada, aparecerá para a comunidade.");setBarcode("");setName("");setBrand("");setQuantity("");setIngredients("");setAllergens("");setGluten("unknown");setStore("");setAddress("");setPrice("");setPhoto(null);await loadCommunity("");
   }catch(e){setMessage(e instanceof Error?e.message:"Não foi possível enviar a contribuição.");}
   finally{setBusy(false);}
@@ -92,7 +93,7 @@ export default function CommunityPage({userId}:Props){
    <aside className="community-side"><div className="community-side-title"><Store size={19}/><div><h3>Produtos compartilhados</h3><p>Contribuições aprovadas na comunidade</p></div></div>
     <div className="community-field"><label>Buscar produto ou código</label><div className="community-code-row"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nome ou código"/><button type="button" onClick={()=>void loadCommunity()}><Search size={14}/></button></div></div>
     <button className="community-refresh" type="button" onClick={()=>void loadCommunity()}>Atualizar lista da comunidade</button>
-    {items.length?items.map(item=><article className="community-item" key={item.submission_id}>{item.photoUrl&&<img className="community-item-photo" src={item.photoUrl} alt={"Foto de "+item.product_name} loading="lazy"/>}<strong>{item.product_name}</strong><span>{item.brand||"Marca não informada"} · {item.barcode}</span>{item.gluten_claim==="label_says_gluten_free"&&<small>Rótulo informado como sem glúten — confira a embalagem</small>}{item.price!==null&&<><b>{money(Number(item.price))}</b><span>{item.store_name} · {item.city}/{item.state}</span><small>Observado em {item.observed_at?new Date(item.observed_at).toLocaleDateString("pt-BR"):"data não informada"} · preço sujeito a alteração</small></>}</article>):<p className="community-empty">Ainda não há contribuições aprovadas para esta busca e cidade. Seja a primeira pessoa a colaborar!</p>}
+    {items.length?items.map(item=><article className="community-item" key={item.submission_id}>{item.photoUrl&&<img className="community-item-photo" src={item.photoUrl} alt={"Foto de "+item.product_name} loading="lazy"/>}<strong>{item.product_name}</strong><span>{item.brand||"Marca não informada"} · {item.barcode}</span>{item.gluten_claim==="label_says_gluten_free"&&<small>Rótulo informado como sem glúten — confira a embalagem</small>}{item.price!==null&&<><b>{money(Number(item.price))}</b><span>{item.store_name} · {item.city}/{item.state}</span><small>Observado em {item.observed_at?new Date(item.observed_at).toLocaleDateString("pt-BR"):"data não informada"} · preço sujeito a alteração</small></>}</article>):<p className="community-empty">Informe sua cidade e pesquise para ver contribuições aprovadas da região. Seja a primeira pessoa a colaborar!</p>}
    </aside>
   </div>
  </section>
