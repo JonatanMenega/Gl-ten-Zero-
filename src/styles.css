@@ -14,3 +14,70 @@ main{padding:0 7.2%}.hero{min-height:375px;margin-top:34px;border-radius:22px;ba
 .account-exit{width:36px;height:36px;display:grid;place-items:center;border:1px solid #e5ebe2;border-radius:50%;background:#fff;color:#59715d}.account-exit:hover{background:#f0f5ed;color:#176b4a}
 
 .company-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-18px 0 28px;padding:12px 14px;background:#fff;border:1px solid #e8eee5;border-radius:10px}.company-filter>span{font-size:10px;font-weight:800;color:#607565;margin-right:4px}.company-filter .category-chip{background:#f8faf6}.company-filter .category-chip.selected{background:#e6f0e4;border-color:#d5e5d2;color:#216344}@media(max-width:620px){.company-filter{margin:-12px 0 22px;padding:10px;gap:6px}.company-filter>span{width:100%}}
+
+
+/* Typography and product-photo accessibility pass */
+.desktop-nav{font-size:15px}
+.nav-location{font-size:13px}
+.saved-button{font-size:14px}
+.eyebrow,.section-kicker{font-size:11px}
+.hero-copy>p{font-size:16px}
+.trust-line{font-size:12px}
+.search-heading h2{font-size:32px}
+.demo-pill{font-size:12px}
+.search-box input{font-size:15px}
+.category-chip{font-size:12px}
+.sort-control,.sort-control select{font-size:12px}
+.results-heading h3{font-size:18px}
+.results-heading span{font-size:12px}
+.add-offer{font-size:12px}
+.catalog-results{padding:20px}
+.catalog-heading h3{font-size:17px}
+.catalog-heading span{font-size:12px}
+.catalog-thumb{width:76px;height:76px;flex-basis:76px;background:#fff}
+.catalog-copy strong{font-size:15px;line-height:1.35}
+.catalog-copy span{font-size:13px;line-height:1.4}
+.catalog-copy small{font-size:12px;line-height:1.5}
+.catalog-item>a{font-size:13px}
+.product-brand{font-size:11px}
+.product-title{font-size:16px;line-height:1.4}
+.price-line strong{font-size:22px}
+.store-line{font-size:12px}
+.verification-note{font-size:11px;line-height:1.45}
+.details-link{font-size:12px}
+.safety-copy h3{font-size:16px}
+.safety-copy p{font-size:13px;line-height:1.7}
+.safety-panel>button{font-size:13px}
+.modal-brand,.modal-meta span,.modal-disclaimer{font-size:13px}
+.verification-box strong{font-size:13px}
+.verification-box p{font-size:12px;line-height:1.6}
+.offer-form label{font-size:13px}
+.offer-form input,.offer-form select{font-size:15px}
+.form-warning{font-size:12px;line-height:1.6}
+@media(max-width:620px){
+  .hero h1{font-size:38px}
+  .hero-copy>p{font-size:14px}
+  .trust-line{font-size:11px}
+  .search-heading h2{font-size:27px}
+  .demo-pill{font-size:10px}
+  .search-box input{font-size:14px}
+  .category-chip{font-size:11px}
+  .sort-control,.sort-control select{font-size:12px}
+  .results-heading h3{font-size:16px}
+  .results-heading span{font-size:11px}
+  .catalog-results{padding:14px}
+  .catalog-heading h3{font-size:16px}
+  .catalog-heading span{font-size:11px;line-height:1.5}
+  .catalog-thumb{width:68px;height:68px;flex-basis:68px}
+  .catalog-copy strong{font-size:14px}
+  .catalog-copy span{font-size:12px}
+  .catalog-copy small{font-size:11px}
+  .catalog-item>a{font-size:11px}
+  .product-title{font-size:14px}
+  .price-line strong{font-size:18px}
+  .store-line{font-size:11px}
+  .verification-note{font-size:10px}
+  .safety-copy h3{font-size:15px}
+  .safety-copy p{font-size:12px}
+  .modal-brand,.modal-meta span,.modal-disclaimer{font-size:12px}
+}
