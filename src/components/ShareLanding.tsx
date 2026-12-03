@@ -35,8 +35,8 @@ export default function ShareLanding() {
     let active=true;
     if (!id || !supabase) { setLoading(false); return; }
     supabase.from("products").select("id,name,brand,quantity,image_url,gluten_evidence,source_url,product_description,label_gluten_claim").eq("id",id).maybeSingle()
-      .then(({data}) => { if(active) setProduct(data as Product|null); })
-      .finally(() => { if(active) setLoading(false); });
+      .then(({data}) => { if(active) setProduct(data as Product|null); }, () => { if(active) setProduct(null); })
+      .then(() => { if(active) setLoading(false); });
     return () => { active=false; };
   },[id]);
 
