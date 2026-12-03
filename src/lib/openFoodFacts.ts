@@ -16,13 +16,26 @@ type SearchResponse = { products?: OpenFoodFactsProduct[]; count?: number };
 
 const API = "https://world.openfoodfacts.org";
 let lastSearchAt = 0;
+let searchQueue: Promise<void> = Promise.resolve();
+
+async function waitForSearchSlot() {
+  const previous = searchQueue;
+  let release!: () => void;
+  searchQueue = new Promise<void>((resolve) => { release = resolve; });
+  await previous;
+  try {
+    const wait = Math.max(0, 6000 - (Date.now() - lastSearchAt));
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    lastSearchAt = Date.now();
+  } finally {
+    release();
+  }
+}
 
 export async function searchOpenFoodFacts(term: string, signal?: AbortSignal) {
   const query = term.trim();
   if (query.length < 3) return [];
-  const wait = Math.max(0, 6000 - (Date.now() - lastSearchAt));
-  if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
-  lastSearchAt = Date.now();
+  await waitForSearchSlot();
   const params = new URLSearchParams({
     search_terms: query,
     search_simple: "1",
