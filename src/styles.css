@@ -83,3 +83,21 @@ main{padding:0 7.2%}.hero{min-height:375px;margin-top:34px;border-radius:22px;ba
 }
 
 .brand-image{display:block;width:154px;height:auto;max-height:48px;object-fit:contain}.footer-brand .brand-image{width:128px;max-height:40px}@media(max-width:620px){.brand-image{width:138px;max-height:43px}}
+
+
+/* Mobile-first readability pass: keep product data comfortable to scan */
+@media(max-width:620px){
+  .catalog-copy strong{font-size:15px;line-height:1.45}
+  .catalog-copy span{font-size:13px;line-height:1.5}
+  .catalog-copy small{font-size:12px;line-height:1.55}
+  .catalog-thumb{width:76px;height:76px;flex-basis:76px}
+  .product-title{font-size:15px;line-height:1.45}
+  .price-line strong{font-size:20px}
+  .store-line{font-size:12px}
+  .verification-note{font-size:11px}
+  .details-link{font-size:13px}
+  .search-box input{font-size:15px}
+  .category-chip{font-size:12px;padding:9px 12px}
+  .offer-form label{font-size:14px}
+  .offer-form input,.offer-form select{font-size:16px}
+}
