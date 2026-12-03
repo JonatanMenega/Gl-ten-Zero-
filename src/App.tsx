@@ -36,6 +36,8 @@ function MarketplaceApp({userId}:{userId:string}) {
   const [databaseProducts,setDatabaseProducts]=useState<Array<{id:string;name:string;brand:string|null;quantity:string|null;source:string;source_url:string|null;gluten_evidence:string}>>([]);
   const [databaseLoading,setDatabaseLoading]=useState(true);
   const [databaseError,setDatabaseError]=useState("");
+  const [databasePrices,setDatabasePrices]=useState<Array<{id:string;price:number;observed_at:string;valid_until:string|null;source_url:string|null;products:{name:string;brand:string|null;quantity:string|null;gluten_evidence:string}|null;stores:{name:string;city:string;state:string}|null}>>([]);
+  const [priceLoading,setPriceLoading]=useState(true);
   const [catalogLoading,setCatalogLoading]=useState(false);
   const [catalogError,setCatalogError]=useState("");
   const [saved,setSaved]=useState<string[]>(()=>storage.read("gz:saved:"+userId,[]));
@@ -66,6 +68,7 @@ function MarketplaceApp({userId}:{userId:string}) {
   }, [search]);
   useEffect(()=>storage.write("gz:saved:"+userId,saved),[saved]);
   useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active){setDatabaseError("Conexão com o banco indisponível.");setDatabaseLoading(false);}return;}const {data,error}=await client.from("products").select("id,name,brand,quantity,source,source_url,gluten_evidence").order("name");if(!active)return;if(error){setDatabaseError("Não foi possível carregar o catálogo do banco: "+error.message);}else{setDatabaseProducts((data||[]) as typeof databaseProducts);}setDatabaseLoading(false);})();return()=>{active=false;};},[]);
+  useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active)setPriceLoading(false);return;}const today=new Date().toISOString().slice(0,10);const {data,error}=await client.from("price_observations").select("id,price,observed_at,valid_until,source_url,products(name,brand,quantity,gluten_evidence),stores(name,city,state)").in("verification_status",["source_verified","receipt_verified","retailer_confirmed"]).or("valid_until.is.null,valid_until.gte."+today).order("observed_at",{ascending:false});if(!active)return;if(error){console.warn("Não foi possível carregar preços verificados:",error.message);}else{setDatabasePrices((data||[]) as typeof databasePrices);}setPriceLoading(false);})();return()=>{active=false;};},[]);
 
   const visibleOffers=useMemo(()=>{
     const q=search.trim().toLocaleLowerCase("pt-BR");
@@ -132,6 +135,16 @@ function MarketplaceApp({userId}:{userId:string}) {
             <a href={product.source_url||"#"} target="_blank" rel="noreferrer">{product.source==="ofertasuper_canoas"?"Fonte: OfertaSuper":product.source==="atacadao_folheto_dez2026"?"Fonte: Atacadão":"Ver fonte"}</a>
           </article>)}
           {!databaseLoading&&!databaseError&&databaseProducts.length===0&&<p className="community-empty">O catálogo ainda não possui produtos cadastrados.</p>}
+        </section>
+        <section className="catalog-results" aria-label="Ofertas com preço verificado">
+          <div className="catalog-heading"><h3>Preços de encartes e lojas</h3><span>Somente preços com fonte e validade informadas</span></div>
+          {priceLoading&&<p className="catalog-status">Consultando preços…</p>}
+          {!priceLoading&&databasePrices.filter(row=>{const p=row.products;const q=search.trim().toLocaleLowerCase("pt-BR");return p&&(!q||[p.name,p.brand||"",row.stores?.name||""].join(" ").toLocaleLowerCase("pt-BR").includes(q));}).map(row=><article className="catalog-item" key={row.id}>
+            <div className="catalog-thumb"><span>R$</span></div>
+            <div className="catalog-copy"><strong>{row.products?.name||"Produto"}</strong><span>{row.products?.brand||"Marca não identificada"} · {row.stores?.name||"Loja"} — {row.stores?.city||"Região não informada"}/{row.stores?.state||"RS"}</span><small>Preço {money(Number(row.price))} · válido até {row.valid_until?new Date(row.valid_until+"T12:00:00").toLocaleDateString("pt-BR"):"data não informada"} · glúten: {row.products?.gluten_evidence==="label_claim_found"?"alegação de rótulo cadastrada":row.products?.gluten_evidence==="manufacturer_confirmed"?"fabricante confirmou":"não confirmado pelo Glúten Zero"}</small></div>
+            {row.source_url&&<a href={row.source_url} target="_blank" rel="noreferrer">Ver encarte</a>}
+          </article>)}
+          {!priceLoading&&databasePrices.length===0&&<p className="community-empty">Ainda não há preços verificados e vigentes cadastrados.</p>}
         </section>
         {visibleOffers.length?<div className="offer-grid">{visibleOffers.map(offer=><article className="offer-card" key={offer.id}>
           <button className={saved.includes(offer.id)?"heart-button saved":"heart-button"} type="button" aria-label={saved.includes(offer.id)?"Remover dos favoritos":"Salvar nos favoritos"} aria-pressed={saved.includes(offer.id)} onClick={()=>toggleSaved(offer.id)}><Heart size={18} fill={saved.includes(offer.id)?"currentColor":"none"}/></button>
