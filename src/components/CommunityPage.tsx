@@ -40,14 +40,15 @@ export default function CommunityPage({userId}:Props){
  useEffect(()=>{if(!photo){setPreview("");return;}const url=URL.createObjectURL(photo);setPreview(url);return()=>URL.revokeObjectURL(url);},[photo]);
  async function loadCommunity(term=search){
   if(!city.trim()){setItems([]);setMessage("Informe sua cidade para consultar apenas contribuições da sua região.");return;}
-  if(!supabase){setMessage("Banco de dados indisponível. Configure o Supabase para consultar a comunidade.");return;}
-  const {data,error}=await supabase.rpc("get_community_products",{p_city:city.trim()||null,p_state:state||"RS",p_search:term.trim()||null});
+  const client=supabase;
+  if(!client){setMessage("Banco de dados indisponível. Configure o Supabase para consultar a comunidade.");return;}
+  const {data,error}=await client.rpc("get_community_products",{p_city:city.trim()||null,p_state:state||"RS",p_search:term.trim()||null});
   if(error){setMessage("Não foi possível carregar os produtos da comunidade: "+error.message);return;}
   const rows=(data||[]) as CommunityItem[];
   const withPhotos=await Promise.all(rows.map(async row=>{
    const path=row.photo_urls?.[0];
    if(!path)return row;
-   const {data:photoData}=await supabase.storage.from("community-products").createSignedUrl(path,3600);
+   const {data:photoData}=await client.storage.from("community-products").createSignedUrl(path,3600);
    return {...row,photoUrl:photoData?.signedUrl};
   }));
   setItems(withPhotos);
