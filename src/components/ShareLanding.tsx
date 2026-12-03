@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Download, ShieldCheck } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
+type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome:"accepted"|"dismissed"; platform:string }> };
 type Product = { id:string; name:string; brand:string|null; quantity:string|null; image_url:string|null; gluten_evidence:string; source_url:string|null; product_description:string|null; label_gluten_claim:string|null };
 const evidenceText = (value:string) => value === "manufacturer_confirmed" ? "Fabricante confirmou" : value === "label_claim_found" ? "Fonte informa alegação sem glúten — confira a embalagem" : value === "needs_review" ? "Informação em revisão" : "Informação ainda não confirmada";
 
@@ -10,6 +11,25 @@ export default function ShareLanding() {
   const [product,setProduct] = useState<Product|null>(null);
   const [loading,setLoading] = useState(true);
   const [slide,setSlide] = useState(0);
+  const [installPrompt,setInstallPrompt] = useState<BeforeInstallPromptEvent|null>(null);
+  const [installMessage,setInstallMessage] = useState("");
+
+  useEffect(() => {
+    const captureInstall = (event:Event) => { event.preventDefault(); setInstallPrompt(event as BeforeInstallPromptEvent); };
+    window.addEventListener("beforeinstallprompt",captureInstall);
+    return () => window.removeEventListener("beforeinstallprompt",captureInstall);
+  },[]);
+
+  async function installApp() {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      setInstallPrompt(null);
+      setInstallMessage(choice.outcome === "accepted" ? "Instalação iniciada. Siga as instruções do Android." : "Você pode instalar depois pelo menu do Chrome.");
+    } else {
+      setInstallMessage("No Android: abra o menu ⋮ do Chrome e escolha “Instalar app” ou “Adicionar à tela inicial”.");
+    }
+  }
 
   useEffect(() => {
     let active=true;
@@ -37,9 +57,11 @@ export default function ShareLanding() {
         {slide===1&&<div className="share-landing-evidence"><ShieldCheck size={17}/>{evidenceText(product.gluten_evidence)}. Confira sempre a embalagem e as informações do fabricante.</div>}
         {slide===2&&<div className="share-landing-benefits"><span>Produtos e marcas</span><span>Fontes e informações</span><span>Ofertas e preços</span></div>}
         <div className="share-carousel-controls"><button type="button" onClick={()=>setSlide(s=>(s+2)%3)} aria-label="Slide anterior"><ChevronLeft/></button><div>{slides.map((_,i)=><button key={i} className={slide===i?"active":""} type="button" onClick={()=>setSlide(i)} aria-label={`Ir para slide ${i+1}`}/>)}</div><button type="button" onClick={()=>setSlide(s=>(s+1)%3)} aria-label="Próximo slide"><ChevronRight/></button></div>
-        <a className="share-install-cta" href="/"><Download size={18}/> Conhecer e instalar o Glúten Zero <ArrowRight size={17}/></a>
+        <button className="share-install-cta" type="button" onClick={installApp}><Download size={18}/> Instalar o Glúten Zero <ArrowRight size={17}/></button>
+        {installMessage&&<p className="share-install-message" role="status">{installMessage}</p>}
         {product.source_url&&<a className="share-source-link" href={product.source_url} target="_blank" rel="noreferrer">Consultar fonte do produto</a>}
-      </div> : <div className="share-landing-product"><span className="section-kicker">GLÚTEN ZERO</span><h1>Descubra produtos com mais informação.</h1><p>O link do produto não está disponível, mas você pode conhecer o aplicativo.</p><a className="share-install-cta" href="/"><Download size={18}/> Conhecer o Glúten Zero <ArrowRight size={17}/></a></div>}
+      </div> : <div className="share-landing-product"><span className="section-kicker">GLÚTEN ZERO</span><h1>Descubra produtos com mais informação.</h1><p>O link do produto não está disponível, mas você pode conhecer o aplicativo.</p><button className="share-install-cta" type="button" onClick={installApp}><Download size={18}/> Instalar o Glúten Zero <ArrowRight size={17}/></button>
+      {installMessage&&<p className="share-install-message" role="status">{installMessage}</p>}</div>}
     </section>
     <footer className="share-landing-footer">O Glúten Zero não substitui a leitura do rótulo nem a confirmação do fabricante.</footer>
   </main>;
