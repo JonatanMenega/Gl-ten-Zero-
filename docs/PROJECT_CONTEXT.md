@@ -194,3 +194,21 @@ A resolução automática de imagem foi ajustada para consultar EAN exato antes 
 - Não declarar uma funcionalidade concluída apenas porque compilou.
 - Manter este documento atualizado com novos commits, decisões e pendências.
 - O objetivo do usuário é que o desenvolvimento avance de forma autônoma sempre que tecnicamente possível, com perguntas apenas quando houver bloqueio real (por exemplo, necessidade de credencial ou autorização de fonte externa).
+
+
+## 12. Expansão do catálogo e imagens — 2026-12-03
+
+Nova auditoria do banco encontrou 18 produtos antes desta rodada, com 7 URLs de imagem persistidas e 8 produtos com EAN. Foram incluídos 5 itens Jasmine com códigos EAN confirmados em catálogo comercial e páginas de distribuidores/varejistas:
+- Biscoito de Arroz Multigrãos 90 g — 7896283007477; imagem associada à página do distribuidor Centauro.
+- Biscoito de Arroz Original 90 g — 7896283007460; imagem associada à página de produto Jaú Serve.
+- Biscoito de Arroz Integral 90 g — 7896283007859.
+- Biscoito de Milho Original 130 g — 7896283007484.
+- Biscoito de Arroz Quinoa e Linhaça 90 g — 7896283007842.
+
+Os cinco têm evidência `label_claim_found`, não confirmação independente do rótulo físico. Fontes de identificação: Catálogo Jasmine distribuído pela Midwest, páginas Centauro, Jaú Serve, Caeté Distribuidora, Luupa e Planta Ação. Os três últimos itens não receberam URL fixa de imagem por falta de imagem direta validada; o frontend tenta buscar imagem no Open Food Facts somente pelo EAN exato.
+
+`src/components/ProductImage.tsx` foi endurecido: removeu a busca aproximada por nome/marca para impedir que uma embalagem de variante diferente seja mostrada como se fosse o produto cadastrado. Agora usa URL persistida do produto ou imagem retornada pela consulta do EAN exato; se não houver correspondência, mostra placeholder em vez de inventar associação.
+
+`src/styles.css` recebeu novo ajuste mobile: nomes, informações, preços, filtros e formulários com fonte maior e miniaturas ampliadas.
+
+Pendências: confirmar URLs de imagem em navegadores reais; validar a exibição em Android; testar scanner fisicamente; completar imagens dos três produtos Jasmine ainda sem URL fixa e continuar expansão com EAN e embalagem confirmados.
