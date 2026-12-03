@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, CheckCircle2, ImagePlus, MapPin, PackagePlus, ScanBarcode, Search, Store, X } from "lucide-react";
+import { Camera, ImagePlus, PackagePlus, ScanBarcode, Search, Store, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 type ProductLookup={product_name?:string;brands?:string;quantity?:string;ingredients_text?:string;allergens?:string;image_url?:string};
