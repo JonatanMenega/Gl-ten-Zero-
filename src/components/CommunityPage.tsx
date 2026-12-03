@@ -26,16 +26,70 @@ export default function CommunityPage({userId}:Props){
  async function stopCamera(){if(scanTimer.current)window.clearInterval(scanTimer.current);scanTimer.current=undefined;streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;setScanning(false);}
  async function startCamera(){
   setCameraError("");
+  if(!window.isSecureContext){
+   setCameraError("A câmera só funciona em uma conexão segura (HTTPS). Abra o aplicativo pelo endereço oficial.");
+   return;
+  }
+  if(!navigator.mediaDevices?.getUserMedia){
+   setCameraError("Este navegador não liberou acesso à câmera. Abra o app no Chrome atualizado e permita o uso da câmera.");
+   return;
+  }
   try{
-   const DetectorClass=(window as unknown as {BarcodeDetector?:new(options?:{formats:string[]})=>Detector}).BarcodeDetector;
-   if(!DetectorClass){setCameraError("Este navegador não oferece leitura automática de código de barras. Digite o número impresso abaixo do código.");return;}
    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
-   streamRef.current=stream;setScanning(true);
-   if(videoRef.current){videoRef.current.srcObject=stream;await videoRef.current.play();}
-   const detector=new DetectorClass({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]});
-   scanTimer.current=window.setInterval(async()=>{if(!videoRef.current||videoRef.current.readyState<2)return;try{const found=await detector.detect(videoRef.current);if(found[0]?.rawValue){const code=found[0].rawValue;await stopCamera();await lookup(code);}}catch{/* camera frames can be temporarily unreadable */}},350);
-  }catch{setCameraError("Não foi possível acessar a câmera. Verifique a permissão ou digite o código manualmente.");setScanning(false);}
+   streamRef.current=stream;
+   setScanning(true);
+  }catch(error){
+   const name=error instanceof DOMException?error.name:"";
+   if(name==="NotAllowedError"||name==="PermissionDeniedError"){
+    setCameraError("Permissão da câmera negada. Nas configurações do navegador, permita a câmera para este site e tente novamente.");
+   }else if(name==="NotFoundError"||name==="DevicesNotFoundError"){
+    setCameraError("Nenhuma câmera foi encontrada neste aparelho.");
+   }else if(name==="NotReadableError"||name==="TrackStartError"){
+    setCameraError("A câmera está sendo usada por outro aplicativo. Feche esse aplicativo e tente novamente.");
+   }else{
+    setCameraError("Não foi possível iniciar a câmera. Confira as permissões do navegador ou digite o código manualmente.");
+   }
+   setScanning(false);
+  }
  }
+ useEffect(()=>{
+  if(!scanning)return;
+  const video=videoRef.current;
+  const stream=streamRef.current;
+  if(!video||!stream)return;
+  let active=true;
+  video.srcObject=stream;
+  void video.play().then(()=>{
+   if(!active)return;
+   const DetectorClass=(window as unknown as {BarcodeDetector?:new(options?:{formats:string[]})=>Detector}).BarcodeDetector;
+   if(!DetectorClass){
+    setCameraError("Câmera aberta. Este navegador não tem leitor automático de código de barras; digite os números abaixo do código para pesquisar.");
+    return;
+   }
+   let detecting=false;
+   const detector=new DetectorClass({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]});
+   scanTimer.current=window.setInterval(async()=>{
+    if(!active||detecting||video.readyState<2)return;
+    detecting=true;
+    try{
+     const found=await detector.detect(video);
+     if(active&&found[0]?.rawValue){
+      const code=found[0].rawValue;
+      await stopCamera();
+      await lookup(code);
+     }
+    }catch{/* frames temporarily unreadable */}
+    finally{detecting=false;}
+   },350);
+  }).catch(()=>{
+   if(active)setCameraError("A câmera foi iniciada, mas o vídeo não abriu. Confira a permissão e tente novamente.");
+  });
+  return()=>{
+   active=false;
+   if(scanTimer.current)window.clearInterval(scanTimer.current);
+   scanTimer.current=undefined;
+  };
+ },[scanning]);
  useEffect(()=>()=>{if(scanTimer.current)window.clearInterval(scanTimer.current);streamRef.current?.getTracks().forEach(t=>t.stop());},[]);
  useEffect(()=>{if(!photo){setPreview("");return;}const url=URL.createObjectURL(photo);setPreview(url);return()=>URL.revokeObjectURL(url);},[photo]);
  async function loadCommunity(term=search){
