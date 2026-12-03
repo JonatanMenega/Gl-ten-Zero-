@@ -2,6 +2,7 @@ import AccessGate from "./components/AccessGate";
 import { searchOpenFoodFacts, type OpenFoodFactsProduct } from "./lib/openFoodFacts";
 import { supabase } from "./lib/supabase";
 import RecipesPage from "./components/RecipesPage";
+import CommunityPage from "./components/CommunityPage";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, LogOut,
@@ -84,7 +85,7 @@ function MarketplaceApp({userId}:{userId:string}) {
       <a className="brand" href="#inicio" aria-label="Glúten Zero início"><span className="brand-mark"><WheatOff size={21}/></span><span>glúten<span className="brand-light">zero</span></span></a>
       <nav className={mobileMenu?"desktop-nav open":"desktop-nav"} aria-label="Navegação principal">
         <a className="active" href="#ofertas" onClick={()=>setMobileMenu(false)}>Ofertas</a>
-        <a href="#receitas" onClick={()=>setMobileMenu(false)}>Receitas</a><a href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
+        <a href="#receitas" onClick={()=>setMobileMenu(false)}>Receitas</a><a href="#comunidade" onClick={()=>setMobileMenu(false)}>Comunidade</a><a href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
         <span className="nav-location"><MapPin size={15}/> Sua região autorizada</span>
       </nav>
       <div className="top-actions">
@@ -123,6 +124,7 @@ function MarketplaceApp({userId}:{userId:string}) {
       </section>
 
       <RecipesPage userId={userId}/>
+      <CommunityPage userId={userId}/>
 
       <section className="safety-panel" id="como-funciona"><div className="safety-icon"><ShieldCheck size={24}/></div><div className="safety-copy"><h3>Segurança vem antes do preço</h3><p>Um produto só deve ser considerado adequado após conferir as informações da embalagem e do fabricante. Preços e itens demonstrativos não representam ofertas reais.</p></div><button type="button" onClick={()=>setShowInfo(!showInfo)} aria-expanded={showInfo}><CircleHelp size={17}/> Entenda</button>{showInfo&&<div className="safety-extra">O Glúten Zero não presume que um alimento é livre de glúten pelo nome, categoria ou aparência. Cada informação deverá indicar sua fonte, data e nível de verificação. Em caso de dúvida, não considere o produto seguro apenas com base neste aplicativo.</div>}</section>
     </main>
