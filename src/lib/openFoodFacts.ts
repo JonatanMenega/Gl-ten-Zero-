@@ -67,8 +67,8 @@ export function assessGlutenEvidence(product: OpenFoodFactsProduct) {
 
 
 export async function lookupOpenFoodFactsBarcode(barcode: string, signal?: AbortSignal) {
-  const code = barcode.replace(/\\D/g, "");
-  if (!/^\\d{8,14}$/.test(code)) return null;
+  const code = barcode.replace(/\D/g, "");
+  if (!/^\d{8,14}$/.test(code)) return null;
   const fields = "code,product_name,brands,quantity,image_front_url,image_front_small_url,ingredients_text,allergens,traces,labels_tags,ingredients_analysis_tags,last_modified_t";
   const response = await fetch(`${API}/api/v2/product/${encodeURIComponent(code)}.json?fields=${encodeURIComponent(fields)}`, {
     signal,
