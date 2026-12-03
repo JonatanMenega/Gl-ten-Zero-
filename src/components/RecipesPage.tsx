@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Bookmark, Check, Clock3, Plus, Search, ShoppingBasket, Utensils, WheatOff } from "lucide-react";
+import { Bookmark, Check, Clock3, Search, ShoppingBasket, Utensils, WheatOff } from "lucide-react";
 
 type Recipe = {
   id:string; title:string; category:"Café da manhã"|"Almoço"|"Jantar"|"Lanches";
