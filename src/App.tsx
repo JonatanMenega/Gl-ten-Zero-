@@ -33,6 +33,9 @@ const verificationLabel=(status:Offer["verification"])=>status==="manufacturer_c
 function MarketplaceApp({userId}:{userId:string}) {
   const [offers,setOffers]=useState<Offer[]>(()=>storage.read("gz:offers:"+userId,[]));
   const [catalogProducts,setCatalogProducts]=useState<OpenFoodFactsProduct[]>([]);
+  const [databaseProducts,setDatabaseProducts]=useState<Array<{id:string;name:string;brand:string|null;quantity:string|null;source:string;source_url:string|null;gluten_evidence:string}>>([]);
+  const [databaseLoading,setDatabaseLoading]=useState(true);
+  const [databaseError,setDatabaseError]=useState("");
   const [catalogLoading,setCatalogLoading]=useState(false);
   const [catalogError,setCatalogError]=useState("");
   const [saved,setSaved]=useState<string[]>(()=>storage.read("gz:saved:"+userId,[]));
@@ -62,6 +65,7 @@ function MarketplaceApp({userId}:{userId:string}) {
     return () => { window.clearTimeout(timeout); controller.abort(); };
   }, [search]);
   useEffect(()=>storage.write("gz:saved:"+userId,saved),[saved]);
+  useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active){setDatabaseError("Conexão com o banco indisponível.");setDatabaseLoading(false);}return;}const {data,error}=await client.from("products").select("id,name,brand,quantity,source,source_url,gluten_evidence").order("name");if(!active)return;if(error){setDatabaseError("Não foi possível carregar o catálogo do banco: "+error.message);}else{setDatabaseProducts((data||[]) as typeof databaseProducts);}setDatabaseLoading(false);})();return()=>{active=false;};},[]);
 
   const visibleOffers=useMemo(()=>{
     const q=search.trim().toLocaleLowerCase("pt-BR");
@@ -118,6 +122,17 @@ function MarketplaceApp({userId}:{userId:string}) {
         {catalogLoading&&<p className="catalog-status" role="status">Consultando catálogo público…</p>}
         {catalogError&&<p className="catalog-error" role="alert">{catalogError}</p>}
         {catalogProducts.length>0&&<section className="catalog-results" aria-label="Resultados do catálogo público"><div className="catalog-heading"><h3>Produtos no catálogo aberto</h3><span>Open Food Facts · dados comunitários, não ofertas verificadas</span></div><div className="catalog-list">{catalogProducts.map(product=><article className="catalog-item" key={product.code}><div className="catalog-thumb">{product.image_front_small_url?<img src={product.image_front_small_url} alt="" loading="lazy"/>:<span>{(product.product_name||"P").slice(0,1).toUpperCase()}</span>}</div><div className="catalog-copy"><strong>{product.product_name||"Produto sem nome"}</strong><span>{product.brands||"Marca não informada"}{product.quantity?" · "+product.quantity:""}</span><small>{product.ingredients_text?"Ingredientes cadastrados na fonte":"Ingredientes não informados na base"} · Situação do glúten não confirmada pelo app</small></div><a href={"https://world.openfoodfacts.org/product/"+encodeURIComponent(product.code)} target="_blank" rel="noreferrer">Ver fonte</a></article>)}</div></section>}
+        <section className="catalog-results" aria-label="Catálogo de produtos cadastrados no banco">
+          <div className="catalog-heading"><h3>Produtos cadastrados no Glúten Zero</h3><span>Base própria · fontes identificadas · glúten ainda não confirmado</span></div>
+          {databaseLoading&&<p className="catalog-status">Carregando catálogo do banco…</p>}
+          {databaseError&&<p className="catalog-error" role="alert">{databaseError}</p>}
+          {!databaseLoading&&!databaseError&&databaseProducts.filter(p=>{const q=search.trim().toLocaleLowerCase("pt-BR");return !q||[p.name,p.brand||"",p.quantity||""].join(" ").toLocaleLowerCase("pt-BR").includes(q);}).map(product=><article className="catalog-item" key={product.id}>
+            <div className="catalog-thumb"><span>{(product.name||"P").slice(0,1).toUpperCase()}</span></div>
+            <div className="catalog-copy"><strong>{product.name}</strong><span>{product.brand||"Marca não informada"}{product.quantity?" · "+product.quantity:""}</span><small>Glúten: não verificado · Sem preço cadastrado</small></div>
+            <a href={product.source_url||"#"} target="_blank" rel="noreferrer">{product.source==="ofertasuper_canoas"?"Fonte: OfertaSuper":product.source==="atacadao_folheto_dez2026"?"Fonte: Atacadão":"Ver fonte"}</a>
+          </article>)}
+          {!databaseLoading&&!databaseError&&databaseProducts.length===0&&<p className="community-empty">O catálogo ainda não possui produtos cadastrados.</p>}
+        </section>
         {visibleOffers.length?<div className="offer-grid">{visibleOffers.map(offer=><article className="offer-card" key={offer.id}>
           <button className={saved.includes(offer.id)?"heart-button saved":"heart-button"} type="button" aria-label={saved.includes(offer.id)?"Remover dos favoritos":"Salvar nos favoritos"} aria-pressed={saved.includes(offer.id)} onClick={()=>toggleSaved(offer.id)}><Heart size={18} fill={saved.includes(offer.id)?"currentColor":"none"}/></button>
           <button className="product-visual-button" type="button" onClick={()=>setSelected(offer)} aria-label={`Ver detalhes de ${offer.name}`}><div className={`product-visual ${offer.imageTone}`}><span className="product-initials">{offer.initials}</span>{offer.previousPrice&&<span className="offer-tag">Oferta</span>}</div></button>
