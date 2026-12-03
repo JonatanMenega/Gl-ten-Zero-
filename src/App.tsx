@@ -34,7 +34,7 @@ const glutenLabel=(status:string)=>status==="certified_gluten_free"?"Selo/declar
 function MarketplaceApp({userId}:{userId:string}) {
   const [offers,setOffers]=useState<Offer[]>(()=>storage.read("gz:offers:"+userId,[]));
   const [catalogProducts,setCatalogProducts]=useState<OpenFoodFactsProduct[]>([]);
-  const [databaseProducts,setDatabaseProducts]=useState<Array<{id:string;name:string;brand:string|null;quantity:string|null;image_url:string|null;source:string;source_url:string|null;gluten_evidence:string;category:string|null;package_amount:number|null;package_unit:string|null;product_description:string|null;label_gluten_claim:string|null}>>([]);
+  const [databaseProducts,setDatabaseProducts]=useState<Array<{id:string;name:string;brand:string|null;quantity:string|null;image_url:string|null;source:string;source_url:string|null;gluten_evidence:string;category:string|null;package_amount:number|null;package_unit:string|null;product_description:string|null;label_gluten_claim:string|null;ingredients:string|null;allergens:string|null;traces:string|null}>>([]);
   const [databaseLoading,setDatabaseLoading]=useState(true);
   const [databaseError,setDatabaseError]=useState("");
   const [databasePrices,setDatabasePrices]=useState<Array<{id:string;price:number;observed_at:string;valid_until:string|null;source_url:string|null;price_basis:string;price_condition:string|null;price_per_kg:number|null;price_per_liter:number|null;products:{id:string;name:string;brand:string|null;quantity:string|null;gluten_evidence:string;category:string|null;package_amount:number|null;package_unit:string|null}[];stores:{name:string;city:string;state:string}[]}>>([]);
@@ -52,7 +52,7 @@ function MarketplaceApp({userId}:{userId:string}) {
   const [mobileMenu,setMobileMenu]=useState(false);
   const [isAdmin,setIsAdmin]=useState(false);
   const [notice,setNotice]=useState("");
-  const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria"});
+  const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria e biscoitos"});
 
   useEffect(()=>storage.write("gz:offers:"+userId,offers),[offers]);
   useEffect(() => {
@@ -68,8 +68,22 @@ function MarketplaceApp({userId}:{userId:string}) {
     return () => { window.clearTimeout(timeout); controller.abort(); };
   }, [search]);
   useEffect(()=>storage.write("gz:saved:"+userId,saved),[saved]);
-  useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active){setDatabaseError("Conexão com o banco indisponível.");setDatabaseLoading(false);}return;}const {data,error}=await client.from("products").select("id,name,brand,quantity,image_url,source,source_url,gluten_evidence,category,package_amount,package_unit,product_description,label_gluten_claim").order("name");if(!active)return;if(error){setDatabaseError("Não foi possível carregar o catálogo do banco: "+error.message);}else{setDatabaseProducts((data||[]) as typeof databaseProducts);}setDatabaseLoading(false);})();return()=>{active=false;};},[]);
+  useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active){setDatabaseError("Conexão com o banco indisponível.");setDatabaseLoading(false);}return;}const {data,error}=await client.from("products").select("id,name,brand,quantity,image_url,source,source_url,gluten_evidence,category,package_amount,package_unit,product_description,label_gluten_claim,ingredients,allergens,traces").order("name");if(!active)return;if(error){setDatabaseError("Não foi possível carregar o catálogo do banco: "+error.message);}else{setDatabaseProducts((data||[]) as typeof databaseProducts);}setDatabaseLoading(false);})();return()=>{active=false;};},[]);
   useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active)setPriceLoading(false);return;}const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const {data,error}=await client.from("price_observations").select("id,price,observed_at,valid_until,source_url,price_basis,price_condition,price_per_kg,price_per_liter,products(id,name,brand,quantity,gluten_evidence,category,package_amount,package_unit),stores(name,city,state)").in("verification_status",["source_verified","receipt_verified","retailer_confirmed"]).or("valid_until.is.null,valid_until.gte."+today).order("observed_at",{ascending:false});if(!active)return;if(error){console.warn("Não foi possível carregar preços verificados:",error.message);}else{setDatabasePrices((data||[]) as typeof databasePrices);}setPriceLoading(false);})();return()=>{active=false;};},[]);
+
+  const unitPriceSummary=(row:typeof databasePrices[number])=>{
+    const product=row.products?.[0];
+    if(row.price_per_kg) return ` · ${money(Number(row.price_per_kg))}/kg`;
+    if(row.price_per_liter) return ` · ${money(Number(row.price_per_liter))}/L`;
+    const amount=Number(product?.package_amount);
+    const unit=(product?.package_unit||"").toLowerCase();
+    if(!amount||!Number.isFinite(amount)) return "";
+    if(unit==="g") return ` · ${money(Number(row.price)*1000/amount)}/kg`;
+    if(unit==="kg") return ` · ${money(Number(row.price)/amount)}/kg`;
+    if(unit==="ml") return ` · ${money(Number(row.price)*1000/amount)}/L`;
+    if(["l","litro","litros"].includes(unit)) return ` · ${money(Number(row.price)/amount)}/L`;
+    return "";
+  };
 
   const productPriceSummary=(productId:string)=>{
     const matches=databasePrices.filter(row=>row.products?.[0]?.id===productId);
@@ -94,7 +108,7 @@ function MarketplaceApp({userId}:{userId:string}) {
     const price=Number(form.price.replace(",","."));
     if(!form.name.trim()||!form.store.trim()||!Number.isFinite(price)||price<=0) return;
     const item:Offer={id:`local-${Date.now()}`,name:form.name.trim(),brand:form.brand.trim()||"Marca não informada",category:form.category as Offer["category"],price,store:form.store.trim(),city:"Local não informado",updatedAt:new Date().toLocaleDateString("pt-BR"),verification:"unverified",description:"Oferta enviada neste dispositivo. Ainda não foi publicada nem verificada pela equipe.",imageTone:"sage",initials:form.name.trim().slice(0,2).toUpperCase()};
-    setOffers(current=>[item,...current]); setForm({name:"",brand:"",store:"",price:"",category:"Padaria"}); setShowSubmit(false); setOnlySaved(false); setCategory("Todos"); setSearch(""); setNotice("Oferta salva apenas neste dispositivo e marcada como não verificada.");
+    setOffers(current=>[item,...current]); setForm({name:"",brand:"",store:"",price:"",category:"Padaria e biscoitos"}); setShowSubmit(false); setOnlySaved(false); setCategory("Todos"); setSearch(""); setNotice("Oferta salva apenas neste dispositivo e marcada como não verificada.");
     window.setTimeout(()=>setNotice(""),6000);
   }
 
@@ -140,7 +154,7 @@ function MarketplaceApp({userId}:{userId:string}) {
           {databaseError&&<p className="catalog-error" role="alert">{databaseError}</p>}
           {!databaseLoading&&!databaseError&&databaseProducts.filter(p=>{const q=search.trim().toLocaleLowerCase("pt-BR");return (category==="Todos"||p.category===category)&&(!q||[p.name,p.brand||"",p.quantity||"",p.category||""].join(" ").toLocaleLowerCase("pt-BR").includes(q));}).map(product=><article className="catalog-item" key={product.id}>
             <div className="catalog-thumb">{product.image_url?<img src={product.image_url} alt={`Embalagem de ${product.name}`} loading="lazy"/>:<span>{(product.name||"P").slice(0,1).toUpperCase()}</span>}</div>
-            <div className="catalog-copy"><strong>{product.name}</strong><span>{product.brand||"Marca não informada"}{product.quantity?" · "+product.quantity:""} · {product.category||"Categoria pendente"}</span><small>Glúten: {glutenLabel(product.gluten_evidence)}{product.product_description?" · "+product.product_description:""} · {productPriceSummary(product.id)}</small></div>
+            <div className="catalog-copy"><strong>{product.name}</strong><span>{product.brand||"Marca não informada"}{product.quantity?" · "+product.quantity:""} · {product.category||"Categoria pendente"}</span><small>Glúten: {glutenLabel(product.gluten_evidence)}{product.product_description?" · "+product.product_description:""} · {productPriceSummary(product.id)}{product.ingredients?" · Ingredientes: "+product.ingredients:""}{product.allergens?" · Alérgenos: "+product.allergens:""}{product.traces?" · Pode conter/traços: "+product.traces:""}</small></div>
             <a href={product.source_url||"#"} target="_blank" rel="noreferrer">{product.source==="ofertasuper_canoas"?"Ver fonte: OfertaSuper":product.source==="atacadao_folheto_dez2026"?"Ver fonte: Atacadão":"Ver fonte"}</a>
           </article>)}
           {!databaseLoading&&!databaseError&&databaseProducts.length===0&&<p className="community-empty">O catálogo ainda não possui produtos cadastrados.</p>}
@@ -150,7 +164,7 @@ function MarketplaceApp({userId}:{userId:string}) {
           {priceLoading&&<p className="catalog-status">Consultando preços…</p>}
           {!priceLoading&&databasePrices.filter(row=>{const p=row.products?.[0];const store=row.stores?.[0];const q=search.trim().toLocaleLowerCase("pt-BR");return p&&(category==="Todos"||p.category===category)&&(!q||[p.name,p.brand||"",p.category||"",store?.name||""].join(" ").toLocaleLowerCase("pt-BR").includes(q));}).map(row=><article className="catalog-item" key={row.id}>
             <div className="catalog-thumb"><span>R$</span></div>
-            <div className="catalog-copy"><strong>{row.products?.[0]?.name||"Produto"}</strong><span>{row.products?.[0]?.brand||"Marca não identificada"} · {row.products?.[0]?.quantity||"Quantidade não informada"} · {row.products?.[0]?.category||"Categoria pendente"} · {row.stores?.[0]?.name||"Loja"} — {row.stores?.[0]?.city||"Região não informada"}/{row.stores?.[0]?.state||"RS"}</span><small>Preço {money(Number(row.price))}{row.price_per_kg? " · "+money(Number(row.price_per_kg))+"/kg":""}{row.price_per_liter?" · "+money(Number(row.price_per_liter))+"/L":""} · observado em {new Date(row.observed_at).toLocaleDateString("pt-BR")} · válido até {row.valid_until?new Date(row.valid_until+"T12:00:00").toLocaleDateString("pt-BR"):"não informado"}{row.price_condition?" · "+row.price_condition:""} · glúten: {glutenLabel(row.products?.[0]?.gluten_evidence||"unknown")}</small></div>
+            <div className="catalog-copy"><strong>{row.products?.[0]?.name||"Produto"}</strong><span>{row.products?.[0]?.brand||"Marca não identificada"} · {row.products?.[0]?.quantity||"Quantidade não informada"} · {row.products?.[0]?.category||"Categoria pendente"} · {row.stores?.[0]?.name||"Loja"} — {row.stores?.[0]?.city||"Região não informada"}/{row.stores?.[0]?.state||"RS"}</span><small>Preço {money(Number(row.price))}{unitPriceSummary(row)} · observado em {new Date(row.observed_at).toLocaleDateString("pt-BR")} · válido até {row.valid_until?new Date(row.valid_until+"T12:00:00").toLocaleDateString("pt-BR"):"não informado"}{row.price_condition?" · "+row.price_condition:""} · glúten: {glutenLabel(row.products?.[0]?.gluten_evidence||"unknown")}</small></div>
             {row.source_url&&<a href={row.source_url} target="_blank" rel="noreferrer">Ver encarte</a>}
           </article>)}
           {!priceLoading&&databasePrices.length===0&&<p className="community-empty">Ainda não há preços verificados e vigentes cadastrados.</p>}
