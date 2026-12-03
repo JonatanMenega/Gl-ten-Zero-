@@ -1,11 +1,21 @@
 {
+  "id": "/",
   "name": "Glúten Zero",
   "short_name": "Glúten Zero",
   "description": "Produtos, preços e ofertas com informação transparente.",
   "lang": "pt-BR",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#f4f7f1",
-  "theme_color": "#176b4a",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "orientation": "portrait",
+  "background_color": "#f5f9ed",
+  "theme_color": "#075b35",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

@@ -81,3 +81,5 @@ main{padding:0 7.2%}.hero{min-height:375px;margin-top:34px;border-radius:22px;ba
   .safety-copy p{font-size:12px}
   .modal-brand,.modal-meta span,.modal-disclaimer{font-size:12px}
 }
+
+.brand-image{display:block;width:154px;height:auto;max-height:48px;object-fit:contain}.footer-brand .brand-image{width:128px;max-height:40px}@media(max-width:620px){.brand-image{width:138px;max-height:43px}}
