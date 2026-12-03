@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { searchOpenFoodFacts } from "../lib/openFoodFacts";
+import { lookupOpenFoodFactsBarcode, searchOpenFoodFacts } from "../lib/openFoodFacts";
 
-type Props = { name: string; brand: string | null; imageUrl: string | null };
+type Props = { name: string; brand: string | null; barcode: string | null; imageUrl: string | null };
 
 const normalize = (value: string) =>
   value.normalize("NFD")
@@ -19,7 +19,7 @@ function relevance(candidate: { product_name?: string; brands?: string }, name: 
   return { brandOk, score: tokens.length ? matched / tokens.length : 0 };
 }
 
-export default function ProductImage({ name, brand, imageUrl }: Props) {
+export default function ProductImage({ name, brand, barcode, imageUrl }: Props) {
   const [resolved, setResolved] = useState<string | null>(imageUrl);
   const [lookupDone, setLookupDone] = useState(false);
 
@@ -38,7 +38,7 @@ export default function ProductImage({ name, brand, imageUrl }: Props) {
         const results = await searchOpenFoodFacts([brand, name].filter(Boolean).join(" "), controller.signal);
         const match = results
           .map((item) => ({ item, ...relevance(item, name, brand) }))
-          .filter((entry) => entry.brandOk && entry.score >= 0.6 && entry.item.image_front_small_url)
+          .filter((entry) => entry.brandOk && entry.score >= 0.6 && (entry.item.image_front_url || entry.item.image_front_small_url))
           .sort((a, b) => b.score - a.score)[0];
 
         if (active && match?.item.image_front_small_url) {
