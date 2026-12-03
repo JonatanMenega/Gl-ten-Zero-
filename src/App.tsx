@@ -1,6 +1,7 @@
 import AccessGate from "./components/AccessGate";
 import { searchOpenFoodFacts, type OpenFoodFactsProduct } from "./lib/openFoodFacts";
 import { supabase } from "./lib/supabase";
+import RecipesPage from "./components/RecipesPage";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, LogOut,
@@ -83,7 +84,7 @@ function MarketplaceApp({userId}:{userId:string}) {
       <a className="brand" href="#inicio" aria-label="Glúten Zero início"><span className="brand-mark"><WheatOff size={21}/></span><span>glúten<span className="brand-light">zero</span></span></a>
       <nav className={mobileMenu?"desktop-nav open":"desktop-nav"} aria-label="Navegação principal">
         <a className="active" href="#ofertas" onClick={()=>setMobileMenu(false)}>Ofertas</a>
-        <a href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
+        <a href="#receitas" onClick={()=>setMobileMenu(false)}>Receitas</a><a href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
         <span className="nav-location"><MapPin size={15}/> Sua região autorizada</span>
       </nav>
       <div className="top-actions">
@@ -120,6 +121,8 @@ function MarketplaceApp({userId}:{userId:string}) {
           <div className="offer-info"><span className="product-brand">{offer.brand}</span><button className="product-title" type="button" onClick={()=>setSelected(offer)}>{offer.name}</button><div className="price-line"><strong>{money(offer.price)}</strong>{offer.previousPrice&&<del>{money(offer.previousPrice)}</del>}</div><div className="store-line"><Store size={14}/>{offer.store}<span>· {offer.city}</span></div><div className="verification-note"><ShieldAlert size={14}/><span>{verificationLabel(offer.verification)}</span></div><button className="details-link" type="button" onClick={()=>setSelected(offer)}>Ver detalhes <ArrowRight size={14}/></button></div>
         </article>)}</div>:<div className="empty-state"><Search size={26}/><strong>Nenhum produto encontrado</strong><span>Altere a busca ou os filtros para ver outros itens.</span><button type="button" onClick={()=>{setSearch("");setCategory("Todos");setOnlySaved(false);}}>Limpar filtros</button></div>}
       </section>
+
+      <RecipesPage userId={userId}/>
 
       <section className="safety-panel" id="como-funciona"><div className="safety-icon"><ShieldCheck size={24}/></div><div className="safety-copy"><h3>Segurança vem antes do preço</h3><p>Um produto só deve ser considerado adequado após conferir as informações da embalagem e do fabricante. Preços e itens demonstrativos não representam ofertas reais.</p></div><button type="button" onClick={()=>setShowInfo(!showInfo)} aria-expanded={showInfo}><CircleHelp size={17}/> Entenda</button>{showInfo&&<div className="safety-extra">O Glúten Zero não presume que um alimento é livre de glúten pelo nome, categoria ou aparência. Cada informação deverá indicar sua fonte, data e nível de verificação. Em caso de dúvida, não considere o produto seguro apenas com base neste aplicativo.</div>}</section>
     </main>
