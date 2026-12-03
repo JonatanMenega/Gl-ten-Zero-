@@ -25,7 +25,7 @@ export default function ProductImage({name,brand,imageUrl}:Props){
     const match=results.map(item=>({item,...relevance(item,name,brand)}))
       .filter(x=>x.brandOk&&x.score>=0.6&&x.item.image_front_small_url)
       .sort((a,b)=>b.score-a.score)[0];
-    if(active&&match?.item.image_front_small_url)setResolved(match.item.image_front_small_url);
+    if(active&&match?.item.image_front_small_url)setResolved(match.item.image_front_small_url);\n    if(active)setLookupDone(true);
    }catch{/* imagem opcional: mantém o identificador visual */}
   })();
   return()=>{active=false;controller.abort();};
