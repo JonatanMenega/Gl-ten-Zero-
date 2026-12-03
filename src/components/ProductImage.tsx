@@ -31,5 +31,5 @@ export default function ProductImage({name,brand,imageUrl}:Props){
   })();
   return()=>{active=false;controller.abort();};
  },[resolved,lookupDone,name,brand]);
- return <div className="catalog-thumb">{resolved?<img src={resolved} alt={"Embalagem de " + name} loading="lazy" onError={()=>{setResolved(null);setLookupDone(false);}}/>:<span>{(name||"P").slice(0,1).toUpperCase()}</span>}</div>;
+ return <div className="catalog-thumb">{resolved?<img src={resolved} alt={"Embalagem de " + name} loading="lazy" onError={()=>{setResolved(null);setLookupDone(imageUrl?false:true);}}/>:<span>{(name||"P").slice(0,1).toUpperCase()}</span>}</div>;
 }
