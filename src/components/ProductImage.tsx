@@ -26,7 +26,7 @@ export default function ProductImage({ name, brand, barcode, imageUrl }: Props) 
   useEffect(() => {
     setResolved(imageUrl);
     setLookupDone(false);
-  }, [imageUrl, name, brand]);
+  }, [imageUrl, name, brand, barcode]);
 
   useEffect(() => {
     if (resolved || lookupDone) return;
@@ -35,14 +35,23 @@ export default function ProductImage({ name, brand, barcode, imageUrl }: Props) 
 
     (async () => {
       try {
+        // Exact EAN match always takes priority over fuzzy name search.
+        const exact = barcode ? await lookupOpenFoodFactsBarcode(barcode, controller.signal) : null;
+        const exactImage = exact?.image_front_url || exact?.image_front_small_url;
+        if (active && exactImage) {
+          setResolved(exactImage);
+          setLookupDone(true);
+          return;
+        }
+
         const results = await searchOpenFoodFacts([brand, name].filter(Boolean).join(" "), controller.signal);
         const match = results
           .map((item) => ({ item, ...relevance(item, name, brand) }))
           .filter((entry) => entry.brandOk && entry.score >= 0.6 && (entry.item.image_front_url || entry.item.image_front_small_url))
           .sort((a, b) => b.score - a.score)[0];
 
-        if (active && match?.item.image_front_small_url) {
-          setResolved(match.item.image_front_small_url);
+        if (active && match) {
+          setResolved(match.item.image_front_url || match.item.image_front_small_url || null);
         }
         if (active) setLookupDone(true);
       } catch {
@@ -54,22 +63,17 @@ export default function ProductImage({ name, brand, barcode, imageUrl }: Props) 
       active = false;
       controller.abort();
     };
-  }, [resolved, lookupDone, name, brand]);
+  }, [resolved, lookupDone, name, brand, barcode]);
 
   function handleImageError() {
     setResolved(null);
-    setLookupDone(imageUrl ? false : true);
+    setLookupDone(false);
   }
 
   return (
     <div className="catalog-thumb">
       {resolved ? (
-        <img
-          src={resolved}
-          alt="Imagem do produto"
-          loading="lazy"
-          onError={handleImageError}
-        />
+        <img src={resolved} alt={`Embalagem de ${name}`} loading="lazy" onError={handleImageError} />
       ) : (
         <span>{(name || "P").slice(0, 1).toUpperCase()}</span>
       )}
