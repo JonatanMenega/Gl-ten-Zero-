@@ -33,7 +33,7 @@ const verificationLabel=(status:Offer["verification"])=>status==="manufacturer_c
 function MarketplaceApp({userId}:{userId:string}) {
   const [offers,setOffers]=useState<Offer[]>(()=>storage.read("gz:offers:"+userId,[]));
   const [catalogProducts,setCatalogProducts]=useState<OpenFoodFactsProduct[]>([]);
-  const [databaseProducts,setDatabaseProducts]=useState<Array<{id:string;name:string;brand:string|null;quantity:string|null;source:string;source_url:string|null;gluten_evidence:string}>>([]);
+  const [databaseProducts,setDatabaseProducts]=useState<Array<{id:string;name:string;brand:string|null;quantity:string|null;image_url:string|null;source:string;source_url:string|null;gluten_evidence:string}>>([]);
   const [databaseLoading,setDatabaseLoading]=useState(true);
   const [databaseError,setDatabaseError]=useState("");
   const [databasePrices,setDatabasePrices]=useState<Array<{id:string;price:number;observed_at:string;valid_until:string|null;source_url:string|null;products:{name:string;brand:string|null;quantity:string|null;gluten_evidence:string}[];stores:{name:string;city:string;state:string}[]}>>([]);
@@ -67,7 +67,7 @@ function MarketplaceApp({userId}:{userId:string}) {
     return () => { window.clearTimeout(timeout); controller.abort(); };
   }, [search]);
   useEffect(()=>storage.write("gz:saved:"+userId,saved),[saved]);
-  useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active){setDatabaseError("Conexão com o banco indisponível.");setDatabaseLoading(false);}return;}const {data,error}=await client.from("products").select("id,name,brand,quantity,source,source_url,gluten_evidence").order("name");if(!active)return;if(error){setDatabaseError("Não foi possível carregar o catálogo do banco: "+error.message);}else{setDatabaseProducts((data||[]) as typeof databaseProducts);}setDatabaseLoading(false);})();return()=>{active=false;};},[]);
+  useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active){setDatabaseError("Conexão com o banco indisponível.");setDatabaseLoading(false);}return;}const {data,error}=await client.from("products").select("id,name,brand,quantity,image_url,source,source_url,gluten_evidence").order("name");if(!active)return;if(error){setDatabaseError("Não foi possível carregar o catálogo do banco: "+error.message);}else{setDatabaseProducts((data||[]) as typeof databaseProducts);}setDatabaseLoading(false);})();return()=>{active=false;};},[]);
   useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active)setPriceLoading(false);return;}const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const {data,error}=await client.from("price_observations").select("id,price,observed_at,valid_until,source_url,products(name,brand,quantity,gluten_evidence),stores(name,city,state)").in("verification_status",["source_verified","receipt_verified","retailer_confirmed"]).or("valid_until.is.null,valid_until.gte."+today).order("observed_at",{ascending:false});if(!active)return;if(error){console.warn("Não foi possível carregar preços verificados:",error.message);}else{setDatabasePrices((data||[]) as typeof databasePrices);}setPriceLoading(false);})();return()=>{active=false;};},[]);
 
   const visibleOffers=useMemo(()=>{
@@ -130,7 +130,7 @@ function MarketplaceApp({userId}:{userId:string}) {
           {databaseLoading&&<p className="catalog-status">Carregando catálogo do banco…</p>}
           {databaseError&&<p className="catalog-error" role="alert">{databaseError}</p>}
           {!databaseLoading&&!databaseError&&databaseProducts.filter(p=>{const q=search.trim().toLocaleLowerCase("pt-BR");return !q||[p.name,p.brand||"",p.quantity||""].join(" ").toLocaleLowerCase("pt-BR").includes(q);}).map(product=><article className="catalog-item" key={product.id}>
-            <div className="catalog-thumb"><span>{(product.name||"P").slice(0,1).toUpperCase()}</span></div>
+            <div className="catalog-thumb">{product.image_url?<img src={product.image_url} alt={`Embalagem de ${product.name}`} loading="lazy"/>:<span>{(product.name||"P").slice(0,1).toUpperCase()}</span>}</div>
             <div className="catalog-copy"><strong>{product.name}</strong><span>{product.brand||"Marca não informada"}{product.quantity?" · "+product.quantity:""}</span><small>Glúten: não verificado · Sem preço cadastrado</small></div>
             <a href={product.source_url||"#"} target="_blank" rel="noreferrer">{product.source==="ofertasuper_canoas"?"Fonte: OfertaSuper":product.source==="atacadao_folheto_dez2026"?"Fonte: Atacadão":"Ver fonte"}</a>
           </article>)}
