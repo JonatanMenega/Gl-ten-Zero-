@@ -4,6 +4,7 @@ export type OpenFoodFactsProduct = {
   brands?: string;
   quantity?: string;
   image_front_small_url?: string;
+  image_front_url?: string;
   ingredients_text?: string;
   allergens?: string;
   traces?: string;
@@ -42,7 +43,7 @@ export async function searchOpenFoodFacts(term: string, signal?: AbortSignal) {
     action: "process",
     json: "1",
     page_size: "20",
-    fields: "code,product_name,brands,quantity,image_front_small_url,ingredients_text,allergens,traces,labels_tags,ingredients_analysis_tags,last_modified_t",
+    fields: "code,product_name,brands,quantity,image_front_url,image_front_small_url,ingredients_text,allergens,traces,labels_tags,ingredients_analysis_tags,last_modified_t",
   });
   const response = await fetch(`${API}/cgi/search.pl?${params}`, {
     signal,
@@ -62,4 +63,18 @@ export function assessGlutenEvidence(product: OpenFoodFactsProduct) {
   if (containsGlutenSignal) return "needs_review" as const;
   if (explicitGlutenFree) return "label_claim_found" as const;
   return "unknown" as const;
+}
+
+
+export async function lookupOpenFoodFactsBarcode(barcode: string, signal?: AbortSignal) {
+  const code = barcode.replace(/\\D/g, "");
+  if (!/^\\d{8,14}$/.test(code)) return null;
+  const fields = "code,product_name,brands,quantity,image_front_url,image_front_small_url,ingredients_text,allergens,traces,labels_tags,ingredients_analysis_tags,last_modified_t";
+  const response = await fetch(`${API}/api/v2/product/${encodeURIComponent(code)}.json?fields=${encodeURIComponent(fields)}`, {
+    signal,
+    headers: { "User-Agent": "GlutenZero/0.2 (responsible product discovery)" },
+  });
+  if (!response.ok) return null;
+  const data = await response.json() as { status?: number; product?: OpenFoodFactsProduct };
+  return data.status === 1 && data.product ? data.product : null;
 }
