@@ -14,6 +14,7 @@ import DirectoryPage from "./components/DirectoryPage";
 import ReviewsPage from "./components/ReviewsPage";
 import CommunityExperiencePage from "./components/CommunityExperiencePage";
 import SocialHomePage from "./components/SocialHomePage";
+import type { UserLocality } from "./lib/location";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownUp, ArrowRight, Bookmark, Check, LogOut, Share2,
@@ -41,7 +42,7 @@ const money=(value:number)=>value.toLocaleString("pt-BR",{style:"currency",curre
 const verificationLabel=(status:Offer["verification"])=>status==="manufacturer_confirmed"?"Fabricante confirmou":status==="label_checked"?"Rótulo conferido":"Não verificado";
 const glutenLabel=(status:string)=>status==="certified_gluten_free"?"Selo/declaração sem glúten conferida":status==="manufacturer_confirmed"?"Fabricante confirmou ausência de glúten":status==="label_claim_found"?"Fonte informa alegação sem glúten — conferir embalagem":status==="ingredients_no_gluten_detected"?"Sem ingrediente com glúten identificado — traços não confirmados":status==="needs_review"?"Precisa verificar ingredientes e traços":"Sem informação suficiente";
 
-function MarketplaceApp({userId}:{userId:string}) {
+function MarketplaceApp({userId,location}:{userId:string;location:UserLocality}) {
   const [offers,setOffers]=useState<Offer[]>(()=>storage.read("gz:offers:"+userId,[]));
   const [catalogProducts,setCatalogProducts]=useState<OpenFoodFactsProduct[]>([]);
   const [databaseProducts,setDatabaseProducts]=useState<Array<{id:string;barcode:string|null;name:string;brand:string|null;quantity:string|null;image_url:string|null;source:string;source_url:string|null;gluten_evidence:string;category:string|null;package_amount:number|null;package_unit:string|null;product_description:string|null;label_gluten_claim:string|null;ingredients:string|null;allergens:string|null;traces:string|null}>>([]);
@@ -95,7 +96,7 @@ function MarketplaceApp({userId}:{userId:string}) {
   }, [search]);
   useEffect(()=>storage.write("gz:saved:"+userId,saved),[saved]);
   useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active){setDatabaseError("Conexão com o banco indisponível.");setDatabaseLoading(false);}return;}const {data,error}=await client.from("products").select("id,barcode,name,brand,quantity,image_url,source,source_url,gluten_evidence,category,package_amount,package_unit,product_description,label_gluten_claim,ingredients,allergens,traces").order("name");if(!active)return;if(error){setDatabaseError("Não foi possível carregar o catálogo do banco: "+error.message);}else{setDatabaseProducts((data||[]) as typeof databaseProducts);}setDatabaseLoading(false);})();return()=>{active=false;};},[]);
-  useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active)setPriceLoading(false);return;}const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const freshnessCutoff=new Date(Date.now()-7*24*60*60*1000).toISOString();const {data,error}=await client.from("price_observations").select("id,price,observed_at,valid_until,source_url,price_basis,price_condition,price_per_kg,price_per_liter,products(id,name,brand,quantity,gluten_evidence,category,package_amount,package_unit),stores(name,chain,city,state)").in("verification_status",["source_verified","receipt_verified","retailer_confirmed"]).not("valid_until","is",null).gte("valid_until",today).gte("observed_at",freshnessCutoff).order("observed_at",{ascending:false});if(!active)return;if(error){console.warn("Não foi possível carregar preços verificados:",error.message);}else{setDatabasePrices((data||[]) as typeof databasePrices);}setPriceLoading(false);})();return()=>{active=false;};},[]);
+  useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active)setPriceLoading(false);return;}const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const freshnessCutoff=new Date(Date.now()-7*24*60*60*1000).toISOString();const {data:nearbyIds,error:nearbyError}=await client.rpc("nearby_store_ids",{p_lat:location.latitude,p_lng:location.longitude,p_radius_m:30000});if(!active)return;if(nearbyError){console.warn("Não foi possível localizar lojas próximas:",nearbyError.message);setDatabasePrices([]);setPriceLoading(false);return;}const storeIds=(nearbyIds||[]).map((row:{store_id:string})=>row.store_id);if(!storeIds.length){setDatabasePrices([]);setPriceLoading(false);return;}const {data,error}=await client.from("price_observations").select("id,price,observed_at,valid_until,source_url,price_basis,price_condition,price_per_kg,price_per_liter,products(id,name,brand,quantity,gluten_evidence,category,package_amount,package_unit),stores!inner(id,name,chain,city,state)").in("store_id",storeIds).in("verification_status",["source_verified","receipt_verified","retailer_confirmed"]).not("valid_until","is",null).gte("valid_until",today).gte("observed_at",freshnessCutoff).order("observed_at",{ascending:false});if(!active)return;if(error){console.warn("Não foi possível carregar preços verificados:",error.message);}else{setDatabasePrices((data||[]) as typeof databasePrices);}setPriceLoading(false);})();return()=>{active=false;};},[location.latitude,location.longitude]);
 
   const unitPriceSummary=(row:typeof databasePrices[number])=>{
     const product=row.products?.[0];
@@ -197,7 +198,7 @@ function MarketplaceApp({userId}:{userId:string}) {
       </section>
 
       </>}
-      {page==="onde-encontrar"&&<div className="page-sector sector-places"><DirectoryPage/></div>}
+      {page==="onde-encontrar"&&<div className="page-sector sector-places"><DirectoryPage location={location}/></div>}
       {page==="receitas"&&<div className="page-sector sector-recipes"><RecipesPage userId={userId}/></div>}
       {page==="contribuicoes"&&<div className="page-sector sector-community"><CommunityPage userId={userId}/></div>}
       {page==="avaliacoes"&&<div className="page-sector sector-reviews"><ReviewsPage userId={userId}/></div>}
@@ -218,5 +219,5 @@ function MarketplaceApp({userId}:{userId:string}) {
 export default function App() {
   if (new URLSearchParams(window.location.search).has("baixar")) return <DownloadLanding/>;
   if (new URLSearchParams(window.location.search).has("sharedProduct")) return <ShareLanding/>;
-  return <AccessGate>{userId=><MarketplaceApp userId={userId}/>}</AccessGate>;
+  return <AccessGate>{(userId,location)=><MarketplaceApp userId={userId} location={location}/>}</AccessGate>;
 }
