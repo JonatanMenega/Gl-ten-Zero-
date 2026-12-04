@@ -133,9 +133,9 @@ export default function DirectoryPage() {
           {place.website && <a href={place.website} target="_blank" rel="noreferrer"><Globe size={16}/>Site oficial</a>}
         </div>
         <div className="directory-actions">
-          <a className="directory-primary" href={mapRoute(place)} target="_blank" rel="noreferrer"><Navigation size={17}/> Como chegar</a>
-          <a className="directory-secondary" href={mapSearch(place)} target="_blank" rel="noreferrer"><MapPin size={16}/> Ver mapa</a>
-          <a className="directory-secondary" href={wazeRoute(place)} target="_blank" rel="noreferrer">Waze</a>
+          <a className="directory-primary" href={mapRoute(place)} onClick={()=>{void supabase?.rpc("track_analytics_event",{p_event_name:"store_open",p_page_name:"onde-encontrar",p_entity_type:"store",p_entity_id:place.id});}} target="_blank" rel="noreferrer"><Navigation size={17}/> Como chegar</a>
+          <a className="directory-secondary" href={mapSearch(place)} onClick={()=>{void supabase?.rpc("track_analytics_event",{p_event_name:"store_open",p_page_name:"onde-encontrar",p_entity_type:"store",p_entity_id:place.id});}} target="_blank" rel="noreferrer"><MapPin size={16}/> Ver mapa</a>
+          <a className="directory-secondary" href={wazeRoute(place)} onClick={()=>{void supabase?.rpc("track_analytics_event",{p_event_name:"store_open",p_page_name:"onde-encontrar",p_entity_type:"store",p_entity_id:place.id});}} target="_blank" rel="noreferrer">Waze</a>
         </div>
         <div className="directory-source">{place.image_source_url && place.image_source_name ? <>Foto: <a href={place.image_source_url} target="_blank" rel="noreferrer">{place.image_source_name} <ExternalLink size={12}/></a> · </> : null}Fonte: <a href={place.source_url} target="_blank" rel="noreferrer">{place.source_name} <ExternalLink size={12}/></a> · Consultado em {new Date(place.source_checked_at + "T12:00:00").toLocaleDateString("pt-BR")}</div>
       </article>)}
