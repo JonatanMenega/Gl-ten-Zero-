@@ -78,9 +78,14 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
   useEffect(()=>{
     let active=true;
     if(!supabase){setIsAdmin(false);return ()=>{active=false;};}
-    void supabase.rpc("is_app_admin")
-      .then(({data,error})=>{if(active)setIsAdmin(!error&&data===true);})
-      .catch(()=>{if(active)setIsAdmin(false);});
+    void (async()=>{
+      try {
+        const {data,error}=await supabase.rpc("is_app_admin");
+        if(active)setIsAdmin(!error&&data===true);
+      } catch {
+        if(active)setIsAdmin(false);
+      }
+    })();
     return ()=>{active=false;};
   },[userId]);
   const [notice,setNotice]=useState("");
