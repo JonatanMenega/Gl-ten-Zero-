@@ -38,7 +38,10 @@ export async function resolveUserRegion(location: UserLocality): Promise<Pick<Us
   endpoint.searchParams.set("latitude", String(location.latitude));
   endpoint.searchParams.set("longitude", String(location.longitude));
   endpoint.searchParams.set("localityLanguage", "pt");
-  const response = await fetch(endpoint.toString(), { headers: { Accept: "application/json" } });
+  const response = await fetch(endpoint.toString(), {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(5000),
+  });
   if (!response.ok) throw new Error("Não foi possível identificar a cidade da localização atual.");
   const data = await response.json() as { city?: string; locality?: string; localityInfo?: { administrative?: Array<{ name?: string; adminLevel?: number }> }; principalSubdivisionCode?: string; principalSubdivision?: string };
   const city = data.city || data.locality || "";
