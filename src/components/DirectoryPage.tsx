@@ -111,7 +111,9 @@ async function searchNearbyOSM(location:UserLocality):Promise<Establishment[]> {
   throw lastError instanceof Error ? lastError : new Error("Não foi possível consultar o mapa público.");
 }
 
-export default function DirectoryPage({ location }: { location: UserLocality }) {
+type CitySuggestion = { label:string; city:string; state:string; latitude:number; longitude:number; neighborhood?:string|null };
+
+export default function DirectoryPage({ location, onLocationChange }: { location: UserLocality; onLocationChange?: (location:UserLocality)=>void }) {
   const [currentLocation,setCurrentLocation]=useState<UserLocality>(location);
   const [refreshingLocation,setRefreshingLocation]=useState(false);
   const [locationReady,setLocationReady]=useState(false);
@@ -121,10 +123,46 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
   const [error,setError]=useState("");
   const [kind,setKind]=useState<"all"|"restaurants"|"markets"|"specialty">("all");
   const [search,setSearch]=useState("");
+  const [cityQuery,setCityQuery]=useState(location.city ? `${location.city}${location.state ? ", "+location.state : ""}` : "");
+  const [citySuggestions,setCitySuggestions]=useState<CitySuggestion[]>([]);
+  const [citySearching,setCitySearching]=useState(false);
+  const [cityDropdownOpen,setCityDropdownOpen]=useState(false);
   const [showOtherRegions,setShowOtherRegions]=useState(false);
   const [nearbyStatus,setNearbyStatus]=useState("Buscando locais próximos pela sua localização…");
 
-  useEffect(()=>{setCurrentLocation(location);},[location.latitude,location.longitude,location.city,location.state,location.neighborhood]);
+  useEffect(()=>{setCurrentLocation(location);setCityQuery(location.city ? `${location.city}${location.state ? ", "+location.state : ""}` : "");},[location.latitude,location.longitude,location.city,location.state,location.neighborhood]);
+
+  useEffect(()=>{
+    const term=cityQuery.trim();
+    if(term.length<2 || (currentLocation.city && term.toLocaleLowerCase("pt-BR")===`${currentLocation.city}${currentLocation.state?", "+currentLocation.state:""}`.toLocaleLowerCase("pt-BR"))){setCitySuggestions([]);setCitySearching(false);return;}
+    const controller=new AbortController();
+    const timer=window.setTimeout(async()=>{
+      setCitySearching(true);
+      try{
+        const url=new URL("https://photon.komoot.io/api/");
+        url.searchParams.set("q",term);url.searchParams.set("limit","7");url.searchParams.set("lang","pt");
+        const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:controller.signal});
+        if(!response.ok)throw new Error("Busca de cidades indisponível");
+        const data=await response.json() as {features?:Array<{geometry:{coordinates:[number,number]};properties:Record<string,string>}>};
+        const suggestions=(data.features||[]).map(feature=>{
+          const p=feature.properties, city=p.city||p.name||p.locality||p.county||"";
+          const state=p.state||"", country=p.country||"";
+          return {label:[city,state,country].filter(Boolean).join(", "),city,state,latitude:feature.geometry.coordinates[1],longitude:feature.geometry.coordinates[0],neighborhood:p.district||p.suburb||null};
+        }).filter(item=>item.city&&item.country?.toLocaleLowerCase("pt-BR")==="brasil"&&Number.isFinite(item.latitude)&&Number.isFinite(item.longitude));
+        const unique=suggestions.filter((item,index)=>suggestions.findIndex(other=>other.city===item.city&&other.state===item.state)===index);
+        if(!controller.signal.aborted){setCitySuggestions(unique);setCityDropdownOpen(true);}
+      }catch(error){if(!controller.signal.aborted){setCitySuggestions([]);}}
+      finally{if(!controller.signal.aborted)setCitySearching(false);}
+    },700);
+    return()=>{window.clearTimeout(timer);controller.abort();};
+  },[cityQuery]);
+
+  function chooseCity(city:CitySuggestion){
+    const next:UserLocality={latitude:city.latitude,longitude:city.longitude,accuracy:0,city:city.city,state:city.state||null,neighborhood:city.neighborhood||null};
+    setCurrentLocation(next);setLocationReady(true);setCityQuery(city.label);setCitySuggestions([]);setCityDropdownOpen(false);setShowOtherRegions(false);
+    setLocationMessage("Região selecionada. Atualizando comércios e produtos disponíveis nessa cidade.");
+    onLocationChange?.(next);
+  }
 
   // A localização do cadastro é apenas um ponto de partida. Ao abrir o diretório,
   // solicita uma posição GPS nova e só então inicia a busca automática de comércios.
@@ -136,7 +174,7 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
         const fresh=await requestUserLocation(true);
         let region:Pick<UserLocality,"city"|"state"|"neighborhood">={};
         try{region=await resolveUserRegion(fresh);}catch{/* busca por coordenadas segue disponível */}
-        if(active){setCurrentLocation({...fresh,...region});setLocationMessage("GPS atualizado para sua posição atual.");}
+        if(active){const next={...fresh,...region};setCurrentLocation(next);setCityQuery(next.city ? `${next.city}${next.state ? ", "+next.state : ""}` : "");onLocationChange?.(next);setLocationMessage("GPS atualizado para sua posição atual.");}
       }catch(e){
         if(active)setLocationMessage(e instanceof Error?e.message:"Não foi possível atualizar o GPS. A busca usará a última localização autorizada.");
       }finally{
@@ -152,8 +190,11 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
       const fresh=await requestUserLocation(true);
       let region:Pick<UserLocality,"city"|"state"|"neighborhood">={};
       try{region=await resolveUserRegion(fresh);}catch{/* coordenadas atuais ainda permitem busca por raio */}
-      setCurrentLocation({...fresh,...region});
+      const next={...fresh,...region};
+      setCurrentLocation(next);
+      setCityQuery(next.city ? `${next.city}${next.state ? ", "+next.state : ""}` : "");
       setLocationReady(true);
+      onLocationChange?.(next);
       setLocationMessage("Localização atualizada. Buscando estabelecimentos ao seu redor.");
     }catch(e){setLocationReady(true);setLocationMessage(e instanceof Error?e.message:"Não foi possível atualizar sua localização.");}
     finally{setRefreshingLocation(false);}
@@ -212,7 +253,7 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
   return <section className="directory-section" id="onde-encontrar">
     <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Onde encontrar</h2><p>Estabelecimentos próximos encontrados automaticamente pela sua localização.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
     <div className="directory-location-note"><MapPin size={15}/> {currentLocation.neighborhood?currentLocation.neighborhood+", ":""}{currentLocation.city||"Sua posição atual"}{currentLocation.state?"/"+currentLocation.state:""} · {nearbyStatus}</div>
-    <button type="button" className="directory-refresh-location" onClick={()=>void refreshCurrentLocation()} disabled={refreshingLocation}>{refreshingLocation?<LoaderCircle className="directory-spin"/>:<LocateFixed size={17}/>} {refreshingLocation?"Atualizando GPS…":"Atualizar minha localização"}</button>
+    <div className="directory-location-controls"><div className="directory-city-autocomplete"><label className="directory-city-search"><Search size={18}/><input value={cityQuery} onFocus={()=>{if(citySuggestions.length)setCityDropdownOpen(true);}} onChange={event=>{setCityQuery(event.target.value);setCityDropdownOpen(true);}} placeholder="Digite sua cidade ou bairro…" aria-label="Pesquisar cidade ou bairro"/><span>{citySearching?"Buscando…":"Cidade"}</span></label>{cityDropdownOpen&&citySuggestions.length>0&&<div className="directory-city-suggestions" role="listbox" aria-label="Sugestões de cidades">{citySuggestions.map((city,index)=><button type="button" role="option" key={`${city.city}-${city.state}-${index}`} onClick={()=>chooseCity(city)}><MapPin size={16}/><span><strong>{city.city}</strong><small>{[city.state, "Brasil"].filter(Boolean).join(" · ")}</small></span></button>)}</div>}{cityDropdownOpen&&cityQuery.trim().length>=2&&!citySearching&&citySuggestions.length===0&&<div className="directory-city-empty">Nenhuma cidade sugerida. Tente incluir o estado.</div>}</div><button type="button" className="directory-refresh-location" onClick={()=>void refreshCurrentLocation()} disabled={refreshingLocation} aria-label="Usar minha localização atual" title="Usar minha localização atual">{refreshingLocation?<LoaderCircle className="directory-spin"/>:<LocateFixed size={19}/>}<span>{refreshingLocation?"Localizando…":"Minha localização"}</span></button></div>
     {locationMessage&&<p className="directory-message" role="status">{locationMessage}</p>}
     <button type="button" className="directory-region-toggle" onClick={()=>setShowOtherRegions(v=>!v)}>{showOtherRegions?"Voltar aos locais próximos":"Ver estabelecimentos de outras regiões"}</button>
     <label className="directory-search"><Search size={19}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nome, bairro, cidade ou tipo" aria-label="Buscar estabelecimentos"/></label>
