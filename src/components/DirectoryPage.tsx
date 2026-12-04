@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Clock3, ExternalLink, Globe, MapPin, Navigation, Phone, Search, ShieldCheck, Store, Utensils, Wheat } from "lucide-react";
+import { Clock3, ExternalLink, Globe, LoaderCircle, LocateFixed, MapPin, Navigation, Phone, Search, ShieldCheck, Store, Utensils, Wheat } from "lucide-react";
+import { requestUserLocation, resolveUserRegion } from "../lib/location";
 import { supabase } from "../lib/supabase";
 
 type UserLocality = { latitude:number; longitude:number; accuracy:number; city?:string|null; state?:string|null; neighborhood?:string|null };
@@ -111,6 +112,9 @@ async function searchNearbyOSM(location:UserLocality):Promise<Establishment[]> {
 }
 
 export default function DirectoryPage({ location }: { location: UserLocality }) {
+  const [currentLocation,setCurrentLocation]=useState<UserLocality>(location);
+  const [refreshingLocation,setRefreshingLocation]=useState(false);
+  const [locationMessage,setLocationMessage]=useState("");
   const [items,setItems]=useState<Establishment[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -118,6 +122,20 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
   const [search,setSearch]=useState("");
   const [showOtherRegions,setShowOtherRegions]=useState(false);
   const [nearbyStatus,setNearbyStatus]=useState("Buscando locais próximos pela sua localização…");
+
+  useEffect(()=>{setCurrentLocation(location);},[location.latitude,location.longitude,location.city,location.state,location.neighborhood]);
+
+  async function refreshCurrentLocation(){
+    setRefreshingLocation(true);setLocationMessage("");setError("");
+    try{
+      const fresh=await requestUserLocation(true);
+      let region:Pick<UserLocality,"city"|"state"|"neighborhood">={};
+      try{region=await resolveUserRegion(fresh);}catch{/* coordenadas atuais ainda permitem busca por raio */}
+      setCurrentLocation({...fresh,...region});
+      setLocationMessage("Localização atualizada. Buscando estabelecimentos ao seu redor.");
+    }catch(e){setLocationMessage(e instanceof Error?e.message:"Não foi possível atualizar sua localização.");}
+    finally{setRefreshingLocation(false);}
+  }
 
   useEffect(()=>{
     let active=true;
@@ -131,7 +149,7 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
         if(error) throw error;
         return (data||[]) as Establishment[];
       })();
-      const osmPromise=searchNearbyOSM(location);
+      const osmPromise=searchNearbyOSM(currentLocation);
       const [dbResult,osmResult]=await Promise.allSettled([dbPromise,osmPromise]);
       if(!active)return;
       const saved=dbResult.status==="fulfilled"?dbResult.value:[];
@@ -147,7 +165,7 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
     }
     void load();
     return()=>{active=false;};
-  },[location.latitude,location.longitude,location.city,location.state,location.neighborhood]);
+  },[currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood]);
 
   const visible=useMemo(()=>{
     const term=search.trim().toLocaleLowerCase("pt-BR");
@@ -155,22 +173,24 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
       const matchesKind=kind==="all"||(kind==="restaurants"?place.establishment_type==="restaurant":kind==="markets"?place.establishment_type==="market":["bakery","health_store","food_supplier"].includes(place.establishment_type));
       const matchesTerm=!term||[place.name,place.address,place.neighborhood||"",place.city,typeLabel[place.establishment_type],glutenLabel[place.gluten_category],place.public_details||""].join(" ").toLocaleLowerCase("pt-BR").includes(term);
       const nearby=place.external ? (place.distance_km??999)<=10 : (
-        (place.latitude!=null&&place.longitude!=null&&distanceBetween(location.latitude,location.longitude,Number(place.latitude),Number(place.longitude))<=30) ||
-        Boolean(location.city&&location.state&&place.city.trim().toLocaleLowerCase("pt-BR")===location.city.trim().toLocaleLowerCase("pt-BR")&&place.state.trim().toUpperCase()===location.state.trim().toUpperCase())
+        (place.latitude!=null&&place.longitude!=null&&distanceBetween(currentLocation.latitude,currentLocation.longitude,Number(place.latitude),Number(place.longitude))<=30) ||
+        Boolean(currentLocation.city&&currentLocation.state&&place.city.trim().toLocaleLowerCase("pt-BR")===currentLocation.city.trim().toLocaleLowerCase("pt-BR")&&place.state.trim().toUpperCase()===currentLocation.state.trim().toUpperCase())
       );
       return matchesKind&&matchesTerm&&(showOtherRegions||nearby);
     }).sort((a,b)=>{
-      const aN=a.neighborhood&&location.neighborhood&&a.neighborhood.toLocaleLowerCase("pt-BR")===location.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
-      const bN=b.neighborhood&&location.neighborhood&&b.neighborhood.toLocaleLowerCase("pt-BR")===location.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
+      const aN=a.neighborhood&&currentLocation.neighborhood&&a.neighborhood.toLocaleLowerCase("pt-BR")===currentLocation.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
+      const bN=b.neighborhood&&currentLocation.neighborhood&&b.neighborhood.toLocaleLowerCase("pt-BR")===currentLocation.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
       return aN-bN||(a.distance_km??999)-(b.distance_km??999);
     });
-  },[items,kind,search,location.latitude,location.longitude,location.city,location.state,location.neighborhood,showOtherRegions]);
+  },[items,kind,search,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,showOtherRegions]);
 
   const track=(place:Establishment)=>{if(!place.external&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(place.id))void supabase?.rpc("track_analytics_event",{p_event_name:"store_open",p_page_name:"onde-encontrar",p_entity_type:"store",p_entity_id:place.id});};
 
   return <section className="directory-section" id="onde-encontrar">
     <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Onde encontrar</h2><p>Estabelecimentos próximos encontrados automaticamente pela sua localização.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
-    <div className="directory-location-note"><MapPin size={15}/> {location.neighborhood?location.neighborhood+", ":""}{location.city||"Sua região"}{location.state?"/"+location.state:""} · {nearbyStatus}</div>
+    <div className="directory-location-note"><MapPin size={15}/> {currentLocation.neighborhood?currentLocation.neighborhood+", ":""}{currentLocation.city||"Sua posição atual"}{currentLocation.state?"/"+currentLocation.state:""} · {nearbyStatus}</div>
+    <button type="button" className="directory-refresh-location" onClick={()=>void refreshCurrentLocation()} disabled={refreshingLocation}>{refreshingLocation?<LoaderCircle className="directory-spin"/>:<LocateFixed size={17}/>} {refreshingLocation?"Atualizando GPS…":"Atualizar minha localização"}</button>
+    {locationMessage&&<p className="directory-message" role="status">{locationMessage}</p>}
     <button type="button" className="directory-region-toggle" onClick={()=>setShowOtherRegions(v=>!v)}>{showOtherRegions?"Voltar aos locais próximos":"Ver estabelecimentos de outras regiões"}</button>
     <label className="directory-search"><Search size={19}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nome, bairro, cidade ou tipo" aria-label="Buscar estabelecimentos"/></label>
     <div className="directory-filters" role="group" aria-label="Filtrar estabelecimentos">
