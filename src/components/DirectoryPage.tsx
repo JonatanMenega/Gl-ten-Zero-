@@ -26,131 +26,182 @@ type Establishment = {
   image_url: string | null;
   image_source_url: string | null;
   image_source_name: string | null;
+  public_details?: string | null;
+  distance_km?: number | null;
+  external?: boolean;
 };
 
+type OSMElement = { type:string; id:number; lat?:number; lon?:number; center?:{lat:number;lon:number}; tags?:Record<string,string> };
 const typeLabel: Record<Establishment["establishment_type"], string> = {
-  restaurant: "Restaurante",
-  bakery: "Padaria e confeitaria",
-  market: "Supermercado e mercado",
-  health_store: "Loja de produtos naturais",
-  food_supplier: "Fornecedor de alimentos"
+  restaurant: "Restaurante", bakery: "Padaria e confeitaria", market: "Supermercado e mercado",
+  health_store: "Loja de produtos naturais", food_supplier: "Fornecedor de alimentos"
 };
-
 const glutenLabel: Record<Establishment["gluten_category"], string> = {
   dedicated_gluten_free: "100% sem glúten — declaração pública",
   controlled_cross_contact: "Controle de contaminação informado",
   gluten_free_options: "Oferece opções sem glúten",
-  availability_unconfirmed: "Disponibilidade não confirmada",
+  availability_unconfirmed: "Opções sem glúten não confirmadas",
   shared_kitchen: "Cozinha compartilhada"
 };
-
-const addressOf = (place: Establishment) =>
-  [place.address, place.neighborhood, place.city, place.state, place.postal_code, "Brasil"].filter(Boolean).join(", ");
-
-const mapSearch = (place: Establishment) =>
-  "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(place.name + ", " + addressOf(place));
-
-const mapRoute = (place: Establishment) =>
-  "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(addressOf(place)) + "&travelmode=driving";
-
-const wazeRoute = (place: Establishment) =>
-  "https://waze.com/ul?q=" + encodeURIComponent(addressOf(place)) + "&navigate=yes";
+const distanceBetween = (a:number,b:number,c:number,d:number) => {
+  const rad=(n:number)=>n*Math.PI/180, dl=rad(c-a), dn=rad(d-b);
+  const h=Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dn/2)**2;
+  return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
+};
+const addressOf = (p:Establishment) => [p.address,p.neighborhood,p.city,p.state,p.postal_code,"Brasil"].filter(Boolean).join(", ");
+const mapSearch = (p:Establishment) => "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : p.name+", "+addressOf(p));
+const mapRoute = (p:Establishment) => "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : addressOf(p))+"&travelmode=driving";
+const wazeRoute = (p:Establishment) => "https://waze.com/ul?"+(p.latitude!=null&&p.longitude!=null ? "ll="+p.latitude+"%2C"+p.longitude+"&navigate=yes" : "q="+encodeURIComponent(addressOf(p))+"&navigate=yes");
+const first = (...values:(string|undefined)[]) => values.find(v=>v && v.trim())?.trim() || "";
+function osmToPlace(el:OSMElement, location:UserLocality):Establishment|null {
+  const t=el.tags||{}, lat=el.lat??el.center?.lat, lon=el.lon??el.center?.lon, name=first(t.name,t["name:pt"]);
+  if(!name || lat==null || lon==null) return null;
+  const amenity=t.amenity||"", shop=t.shop||"";
+  const type:Establishment["establishment_type"] =
+    amenity==="restaurant"||amenity==="fast_food"||amenity==="cafe"||amenity==="food_court" ? "restaurant" :
+    shop==="bakery"||amenity==="bakery" ? "bakery" :
+    ["supermarket","convenience","grocery","greengrocer"].includes(shop) ? "market" :
+    ["health_food","organic"].includes(shop) ? "health_store" : "food_supplier";
+  const city=first(t["addr:city"],location.city,"");
+  const state=first(t["addr:state"],location.state,"");
+  const street=[first(t["addr:street"]),first(t["addr:housenumber"])].filter(Boolean).join(", ") || first(t["addr:place"],t["addr:suburb"],"Endereço não informado no mapa");
+  const neighborhood=first(t["addr:suburb"],t["addr:neighbourhood"],t["addr:district"])||null;
+  const commons=first(t.wikimedia_commons);
+  const image=first(t.image,commons ? "https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(commons.replace(/^File:/,"")) : "");
+  const details=[
+    t.cuisine ? "Tipo de comida: "+t.cuisine : "",
+    t.brand ? "Bandeira: "+t.brand : "",
+    t.description ? t.description : "",
+    t["diet:gluten_free"] ? "Informação de dieta sem glúten cadastrada no OpenStreetMap: "+t["diet:gluten_free"] : ""
+  ].filter(Boolean).join(" · ");
+  return {
+    id:"osm-"+el.type+"-"+el.id,name,establishment_type:type,address:street,neighborhood,city,state,
+    postal_code:first(t["addr:postcode"])||null,phone:first(t.phone,t["contact:phone"])||null,
+    whatsapp:first(t["contact:whatsapp"])||null,website:first(t.website,t["contact:website"])||null,
+    opening_hours:first(t.opening_hours)||null,gluten_category:"availability_unconfirmed",
+    gluten_details:"Estabelecimento encontrado por localização. Confirme diretamente se oferece opções sem glúten e como evita contaminação cruzada.",
+    source_name:"OpenStreetMap",source_url:"https://www.openstreetmap.org/"+el.type+"/"+el.id,
+    source_checked_at:new Date().toISOString().slice(0,10),latitude:lat,longitude:lon,
+    image_url:image||null,image_source_url:image||null,image_source_name:image?"OpenStreetMap / Wikimedia Commons":null,
+    public_details:details||null,distance_km:distanceBetween(location.latitude,location.longitude,lat,lon),external:true
+  };
+}
+async function searchNearbyOSM(location:UserLocality):Promise<Establishment[]> {
+  const around=10000, lat=location.latitude, lon=location.longitude;
+  const selectors=[
+    'node(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery"];',
+    'way(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery"];',
+    'relation(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery"];',
+    'node(around:'+around+','+lat+','+lon+')["shop"~"supermarket|convenience|grocery|greengrocer|bakery|health_food|organic"];',
+    'way(around:'+around+','+lat+','+lon+')["shop"~"supermarket|convenience|grocery|greengrocer|bakery|health_food|organic"];',
+    'relation(around:'+around+','+lat+','+lon+')["shop"~"supermarket|convenience|grocery|greengrocer|bakery|health_food|organic"];'
+  ];
+  const query="[out:json][timeout:20];("+selectors.join("")+");out center tags;";
+  const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+  let lastError:unknown;
+  for(const endpoint of endpoints){
+    try{
+      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(25000)});
+      if(!response.ok) throw new Error("Busca pública indisponível ("+response.status+")");
+      const json=await response.json() as {elements?:OSMElement[]};
+      return (json.elements||[]).map(el=>osmToPlace(el,location)).filter((p):p is Establishment=>Boolean(p)).sort((a,b)=>(a.distance_km??999)-(b.distance_km??999));
+    }catch(error){lastError=error;}
+  }
+  throw lastError instanceof Error ? lastError : new Error("Não foi possível consultar o mapa público.");
+}
 
 export default function DirectoryPage({ location }: { location: UserLocality }) {
-  const [items, setItems] = useState<Establishment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [kind, setKind] = useState<"all" | "restaurants" | "markets" | "specialty">("all");
-  const [search, setSearch] = useState("");
-  const [showOtherRegions, setShowOtherRegions] = useState(false);
-  const distanceKm = (lat:number,lng:number) => { const rad=(n:number)=>n*Math.PI/180; const dLat=rad(lat-location.latitude),dLng=rad(lng-location.longitude); const a=Math.sin(dLat/2)**2+Math.cos(rad(location.latitude))*Math.cos(rad(lat))*Math.sin(dLng/2)**2; return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)); };
+  const [items,setItems]=useState<Establishment[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const [kind,setKind]=useState<"all"|"restaurants"|"markets"|"specialty">("all");
+  const [search,setSearch]=useState("");
+  const [showOtherRegions,setShowOtherRegions]=useState(false);
+  const [nearbyStatus,setNearbyStatus]=useState("Buscando locais próximos pela sua localização…");
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      if (!supabase) {
-        if (active) { setError("Não foi possível conectar ao diretório público."); setLoading(false); }
-        return;
-      }
-      const { data, error: queryError } = await supabase
-        .from("establishments")
-        .select("id,name,establishment_type,address,neighborhood,city,state,postal_code,phone,whatsapp,website,opening_hours,gluten_category,gluten_details,source_name,source_url,source_checked_at,image_url,image_source_url,image_source_name,latitude,longitude")
-        .eq("is_published", true)
-        .order("city")
-        .order("name");
-      if (!active) return;
-      if (queryError) setError("Não foi possível carregar os estabelecimentos: " + queryError.message);
-      else setItems((data || []) as Establishment[]);
+  useEffect(()=>{
+    let active=true;
+    async function load(){
+      setLoading(true);setError("");setNearbyStatus("Buscando supermercados, restaurantes, padarias e lojas próximos…");
+      const dbPromise=(async()=>{
+        if(!supabase) throw new Error("Banco de dados indisponível");
+        const {data,error}=await supabase.from("establishments")
+          .select("id,name,establishment_type,address,neighborhood,city,state,postal_code,phone,whatsapp,website,opening_hours,gluten_category,gluten_details,source_name,source_url,source_checked_at,image_url,image_source_url,image_source_name,latitude,longitude")
+          .eq("is_published",true).order("city").order("name");
+        if(error) throw error;
+        return (data||[]) as Establishment[];
+      })();
+      const osmPromise=searchNearbyOSM(location);
+      const [dbResult,osmResult]=await Promise.allSettled([dbPromise,osmPromise]);
+      if(!active)return;
+      const saved=dbResult.status==="fulfilled"?dbResult.value:[];
+      const nearby=osmResult.status==="fulfilled"?osmResult.value:[];
+      const deduped=nearby.filter(ext=>!saved.some(p=>p.name.trim().toLocaleLowerCase("pt-BR")===ext.name.trim().toLocaleLowerCase("pt-BR") && p.city.trim().toLocaleLowerCase("pt-BR")===ext.city.trim().toLocaleLowerCase("pt-BR")));
+      const combined=[...saved,...deduped];
+      setItems(combined);
+      if(osmResult.status==="fulfilled") setNearbyStatus(nearby.length+" locais encontrados em até 10 km pela base pública de mapas.");
+      else setNearbyStatus("Não foi possível consultar o mapa público agora. Exibindo os estabelecimentos já cadastrados.");
+      if(dbResult.status==="rejected"&&osmResult.status==="rejected")setError("Não foi possível carregar o diretório nem consultar os mapas. Verifique sua conexão e tente novamente.");
+      else if(osmResult.status==="rejected")setError("A busca automática no mapa está temporariamente indisponível; os locais cadastrados continuam disponíveis.");
       setLoading(false);
     }
     void load();
-    return () => { active = false; };
-  }, []);
+    return()=>{active=false;};
+  },[location.latitude,location.longitude,location.city,location.state,location.neighborhood]);
 
-  const visible = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase("pt-BR");
-    return items.filter(place => {
-      const matchesKind = kind === "all" || (kind === "restaurants" ? place.establishment_type === "restaurant" : kind === "markets" ? place.establishment_type === "market" : ["bakery", "health_store", "food_supplier"].includes(place.establishment_type));
-      const matchesTerm = !term || [place.name, place.address, place.neighborhood || "", place.city, typeLabel[place.establishment_type], glutenLabel[place.gluten_category]].join(" ").toLocaleLowerCase("pt-BR").includes(term);
-      const hasCoordinates = place.latitude !== null && place.longitude !== null;
-      const sameCity = Boolean(location.city && location.state && place.city.trim().toLocaleLowerCase("pt-BR") === location.city.trim().toLocaleLowerCase("pt-BR") && place.state.trim().toUpperCase() === location.state.trim().toUpperCase());
-      const sameNeighborhood = Boolean(location.neighborhood && place.neighborhood && place.neighborhood.trim().toLocaleLowerCase("pt-BR") === location.neighborhood.trim().toLocaleLowerCase("pt-BR") && sameCity);
-      const isNearby = sameNeighborhood || (hasCoordinates && distanceKm(Number(place.latitude),Number(place.longitude)) <= 30) || sameCity;
-      return matchesKind && matchesTerm && (showOtherRegions || isNearby);
+  const visible=useMemo(()=>{
+    const term=search.trim().toLocaleLowerCase("pt-BR");
+    return items.filter(place=>{
+      const matchesKind=kind==="all"||(kind==="restaurants"?place.establishment_type==="restaurant":kind==="markets"?place.establishment_type==="market":["bakery","health_store","food_supplier"].includes(place.establishment_type));
+      const matchesTerm=!term||[place.name,place.address,place.neighborhood||"",place.city,typeLabel[place.establishment_type],glutenLabel[place.gluten_category],place.public_details||""].join(" ").toLocaleLowerCase("pt-BR").includes(term);
+      const nearby=place.external ? (place.distance_km??999)<=10 : (
+        (place.latitude!=null&&place.longitude!=null&&distanceBetween(location.latitude,location.longitude,Number(place.latitude),Number(place.longitude))<=30) ||
+        Boolean(location.city&&location.state&&place.city.trim().toLocaleLowerCase("pt-BR")===location.city.trim().toLocaleLowerCase("pt-BR")&&place.state.trim().toUpperCase()===location.state.trim().toUpperCase())
+      );
+      return matchesKind&&matchesTerm&&(showOtherRegions||nearby);
+    }).sort((a,b)=>{
+      const aN=a.neighborhood&&location.neighborhood&&a.neighborhood.toLocaleLowerCase("pt-BR")===location.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
+      const bN=b.neighborhood&&location.neighborhood&&b.neighborhood.toLocaleLowerCase("pt-BR")===location.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
+      return aN-bN||(a.distance_km??999)-(b.distance_km??999);
     });
-  }, [items, kind, search, location.latitude, location.longitude, location.city, location.state, location.neighborhood, showOtherRegions]);
+  },[items,kind,search,location.latitude,location.longitude,location.city,location.state,location.neighborhood,showOtherRegions]);
+
+  const track=(place:Establishment)=>{if(!place.external&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(place.id))void supabase?.rpc("track_analytics_event",{p_event_name:"store_open",p_page_name:"onde-encontrar",p_entity_type:"store",p_entity_id:place.id});};
 
   return <section className="directory-section" id="onde-encontrar">
-    <div className="directory-heading">
-      <div>
-        <span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span>
-        <h2>Onde encontrar</h2>
-        <p>Restaurantes, padarias, mercados e lojas com opções sem glúten.</p>
-      </div>
-      <span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span>
-    </div>
-    <div className="directory-location-note"><MapPin size={15}/> Busca baseada na localização atual{location.city ? `: ${location.neighborhood ? location.neighborhood+", " : ""}${location.city}${location.state ? "/"+location.state : ""}` : ""}. Bairro em destaque e demais locais próximos na mesma cidade.</div>
-    <button type="button" className="directory-region-toggle" onClick={()=>setShowOtherRegions(value=>!value)}>{showOtherRegions ? "Voltar aos locais próximos" : "Ver estabelecimentos de outras regiões"}</button>
-    <label className="directory-search">
-      <Search size={19}/>
-      <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar por nome, bairro ou cidade" aria-label="Buscar estabelecimentos"/>
-    </label>
+    <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Onde encontrar</h2><p>Estabelecimentos próximos encontrados automaticamente pela sua localização.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
+    <div className="directory-location-note"><MapPin size={15}/> {location.neighborhood?location.neighborhood+", ":""}{location.city||"Sua região"}{location.state?"/"+location.state:""} · {nearbyStatus}</div>
+    <button type="button" className="directory-region-toggle" onClick={()=>setShowOtherRegions(v=>!v)}>{showOtherRegions?"Voltar aos locais próximos":"Ver estabelecimentos de outras regiões"}</button>
+    <label className="directory-search"><Search size={19}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nome, bairro, cidade ou tipo" aria-label="Buscar estabelecimentos"/></label>
     <div className="directory-filters" role="group" aria-label="Filtrar estabelecimentos">
-      <button type="button" className={kind === "all" ? "selected" : ""} onClick={() => setKind("all")}>Todos</button>
-      <button type="button" className={kind === "restaurants" ? "selected" : ""} onClick={() => setKind("restaurants")}><Utensils size={15}/> Restaurantes</button>
-      <button type="button" className={kind === "markets" ? "selected" : ""} onClick={() => setKind("markets")}><Store size={15}/> Supermercados</button>
-      <button type="button" className={kind === "specialty" ? "selected" : ""} onClick={() => setKind("specialty")}><Wheat size={15}/> Padarias e lojas</button>
+      <button type="button" className={kind==="all"?"selected":""} onClick={()=>setKind("all")}>Todos</button>
+      <button type="button" className={kind==="restaurants"?"selected":""} onClick={()=>setKind("restaurants")}><Utensils size={15}/> Restaurantes</button>
+      <button type="button" className={kind==="markets"?"selected":""} onClick={()=>setKind("markets")}><Store size={15}/> Supermercados</button>
+      <button type="button" className={kind==="specialty"?"selected":""} onClick={()=>setKind("specialty")}><Wheat size={15}/> Padarias e lojas</button>
     </div>
-    {loading && <p className="directory-message">Carregando diretório público…</p>}
-    {error && <p className="directory-error" role="alert">{error}</p>}
-    {!loading && !error && visible.length === 0 && <p className="directory-message">Nenhum estabelecimento encontrado com esse filtro.</p>}
+    {loading&&<p className="directory-message">{nearbyStatus}</p>}
+    {error&&<p className="directory-error" role="status">{error}</p>}
+    {!loading&&!error&&visible.length===0&&<p className="directory-message">Nenhum estabelecimento encontrado nessa região. Tente ampliar a busca para outras regiões.</p>}
     <div className="directory-grid">
-      {visible.map(place => <article className="directory-card" key={place.id}>
-        <div className="directory-photo-wrap">{place.image_url ? <img className="directory-photo" src={place.image_url} alt={"Foto de "+place.name} loading="lazy" onError={event => { event.currentTarget.style.display="none"; }} /> : <div className="directory-photo-placeholder"><Store size={34}/><strong>{place.name}</strong><small>Foto do estabelecimento em atualização</small></div>}</div>
-        <div className="directory-card-top">
-          <span className="directory-type">{typeLabel[place.establishment_type]}</span>
-          <span className="directory-pin"><MapPin size={15}/>{place.neighborhood ? place.neighborhood+" · " : ""}{place.city}/{place.state}</span>
-        </div>
+      {visible.map(place=><article className="directory-card" key={place.id}>
+        <div className="directory-photo-wrap">{place.image_url?<img className="directory-photo" src={place.image_url} alt={"Foto de "+place.name} loading="lazy" onError={e=>{e.currentTarget.style.display="none";}}/>:<div className="directory-photo-placeholder"><Store size={34}/><strong>{place.name}</strong><small>Foto pública não cadastrada</small></div>}</div>
+        <div className="directory-card-top"><span className="directory-type">{typeLabel[place.establishment_type]}</span><span className="directory-pin"><MapPin size={15}/>{place.neighborhood?place.neighborhood+" · ":""}{place.city}/{place.state}</span></div>
         <h3>{place.name}</h3>
-        <div className={"gluten-status gluten-" + place.gluten_category}>
-          {place.gluten_category === "dedicated_gluten_free" ? <ShieldCheck size={16}/> : <Wheat size={16}/>}
-          <span>{glutenLabel[place.gluten_category]}</span>
-        </div>
-        {place.gluten_details && <p className="directory-details">{place.gluten_details}</p>}
+        <div className={"gluten-status gluten-"+place.gluten_category}>{place.gluten_category==="dedicated_gluten_free"?<ShieldCheck size={16}/>:<Wheat size={16}/>}<span>{glutenLabel[place.gluten_category]}</span></div>
+        {place.gluten_details&&<p className="directory-details">{place.gluten_details}</p>}
+        {place.public_details&&<p className="directory-details">{place.public_details}</p>}
         <div className="directory-meta">
           <span><MapPin size={16}/><span>{addressOf(place)}</span></span>
-          {place.phone && <a href={"tel:" + place.phone.replace(/[^+\d]/g, "")}><Phone size={16}/>{place.phone}</a>}
-          {place.opening_hours && <span><Clock3 size={16}/><span>{place.opening_hours}</span></span>}
-          {place.website && <a href={place.website} target="_blank" rel="noreferrer"><Globe size={16}/>Site oficial</a>}
+          {place.distance_km!=null&&<span><Navigation size={16}/><span>{place.distance_km.toFixed(1).replace(".",",")} km em linha reta</span></span>}
+          {place.phone&&<a href={"tel:"+place.phone.replace(/[^+\d]/g,"")}><Phone size={16}/>{place.phone}</a>}
+          {place.opening_hours&&<span><Clock3 size={16}/><span>{place.opening_hours}</span></span>}
+          {place.website&&<a href={place.website} target="_blank" rel="noreferrer"><Globe size={16}/>Site oficial</a>}
+          {place.whatsapp&&<a href={"https://wa.me/"+place.whatsapp.replace(/\D/g,"")} target="_blank" rel="noreferrer">WhatsApp</a>}
         </div>
-        <div className="directory-actions">
-          <a className="directory-primary" href={mapRoute(place)} onClick={()=>{void supabase?.rpc("track_analytics_event",{p_event_name:"store_open",p_page_name:"onde-encontrar",p_entity_type:"store",p_entity_id:place.id});}} target="_blank" rel="noreferrer"><Navigation size={17}/> Como chegar</a>
-          <a className="directory-secondary" href={mapSearch(place)} onClick={()=>{void supabase?.rpc("track_analytics_event",{p_event_name:"store_open",p_page_name:"onde-encontrar",p_entity_type:"store",p_entity_id:place.id});}} target="_blank" rel="noreferrer"><MapPin size={16}/> Ver mapa</a>
-          <a className="directory-secondary" href={wazeRoute(place)} onClick={()=>{void supabase?.rpc("track_analytics_event",{p_event_name:"store_open",p_page_name:"onde-encontrar",p_entity_type:"store",p_entity_id:place.id});}} target="_blank" rel="noreferrer">Waze</a>
-        </div>
-        <div className="directory-source">{place.image_source_url && place.image_source_name ? <>Foto: <a href={place.image_source_url} target="_blank" rel="noreferrer">{place.image_source_name} <ExternalLink size={12}/></a> · </> : null}Fonte: <a href={place.source_url} target="_blank" rel="noreferrer">{place.source_name} <ExternalLink size={12}/></a> · Consultado em {new Date(place.source_checked_at + "T12:00:00").toLocaleDateString("pt-BR")}</div>
+        <div className="directory-actions"><a className="directory-primary" href={mapRoute(place)} onClick={()=>track(place)} target="_blank" rel="noreferrer"><Navigation size={17}/> Como chegar</a><a className="directory-secondary" href={mapSearch(place)} onClick={()=>track(place)} target="_blank" rel="noreferrer"><MapPin size={16}/> Ver mapa</a><a className="directory-secondary" href={wazeRoute(place)} onClick={()=>track(place)} target="_blank" rel="noreferrer">Waze</a></div>
+        <div className="directory-source">{place.image_source_url&&place.image_source_name?<>Foto: <a href={place.image_source_url} target="_blank" rel="noreferrer">{place.image_source_name} <ExternalLink size={12}/></a> · </>:null}Fonte: <a href={place.source_url} target="_blank" rel="noreferrer">{place.source_name} <ExternalLink size={12}/></a> · Consultado em {new Date(place.source_checked_at+"T12:00:00").toLocaleDateString("pt-BR")}</div>
       </article>)}
     </div>
-    <p className="directory-disclaimer">Informações públicas podem mudar. Confirme telefone, horário, estoque e disponibilidade antes de sair. A classificação sem glúten descreve o que a fonte informa; não substitui a confirmação direta dos procedimentos contra contaminação cruzada.</p>
+    <p className="directory-disclaimer">Os dados são informações públicas do OpenStreetMap e do cadastro do Glúten Zero. Fotos, telefone, horários e outros campos só aparecem quando foram publicados pela fonte; não é possível garantir que todos os estabelecimentos tenham esses dados. A presença no mapa não confirma opções sem glúten: ligue antes e confirme ingredientes e prevenção de contaminação cruzada. A rota abre no Google Maps com o destino do estabelecimento.</p>
   </section>;
 }
