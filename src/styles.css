@@ -603,3 +603,21 @@ button.share-install-cta{border:0;cursor:pointer;font-family:Manrope,sans-serif}
 .directory-spin{animation:directory-spin 1s linear infinite}
 @keyframes directory-spin{to{transform:rotate(360deg)}}
 @media(max-width:620px){.directory-refresh-location{width:100%;}}
+
+
+/* Localização inteligente: sugestões de cidade e botão de GPS */
+.directory-location-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin:12px 0 6px}
+.directory-city-autocomplete{position:relative;min-width:0;z-index:12}
+.directory-city-search{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 13px;border:1px solid #cfe0d2;border-radius:11px;background:#fff;color:#39704e}
+.directory-city-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#244c34;font:600 14px 'DM Sans',sans-serif}
+.directory-city-search input::placeholder{color:#91a497}
+.directory-city-search>span{flex:0 0 auto;color:#829588;font-size:10px;font-weight:800}
+.directory-city-suggestions{position:absolute;top:calc(100% + 5px);left:0;right:0;max-height:280px;overflow:auto;padding:5px;border:1px solid #dce9de;border-radius:11px;background:#fff;box-shadow:0 12px 30px #1b43221c}
+.directory-city-suggestions button{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:0;border-radius:8px;background:#fff;text-align:left;color:#2a6845;cursor:pointer}
+.directory-city-suggestions button:hover,.directory-city-suggestions button:focus{background:#eff7ef;outline:0}
+.directory-city-suggestions button>span{display:grid;gap:3px}
+.directory-city-suggestions strong{font-size:13px;color:#294d36}
+.directory-city-suggestions small{font-size:11px;color:#7e9181}
+.directory-city-empty{position:absolute;top:calc(100% + 5px);left:0;right:0;padding:12px;border:1px solid #e2eae1;border-radius:9px;background:#fff;color:#7c8e7e;font-size:12px;box-shadow:0 8px 22px #1b432212}
+.directory-location-controls .directory-refresh-location{margin:0;min-height:48px;white-space:nowrap}
+@media(max-width:620px){.directory-location-controls{grid-template-columns:minmax(0,1fr) auto;gap:7px}.directory-location-controls .directory-refresh-location{width:auto;padding:10px 12px}.directory-location-controls .directory-refresh-location span{display:none}.directory-city-search{min-height:46px}.directory-city-search input{font-size:12px}}
