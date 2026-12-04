@@ -39,7 +39,25 @@ export default function SocialHomePage(){
  const active=promos[slide];
  async function share(){
   const url=window.location.origin+"/compartilhe-v3.html";
-  try{if(navigator.share)await navigator.share({title:"Glúten Zero",text:"Descubra produtos, restaurantes, receitas e experiências sem glúten.",url});else{await navigator.clipboard.writeText(url);setError("Link copiado para compartilhar.");}}catch(e){if(e instanceof Error&&e.name!=="AbortError")setError("Não foi possível abrir o compartilhamento.");}
+  const text="Descubra produtos, ofertas, restaurantes, receitas e experiências sem glúten no Glúten Zero! "+url;
+  try{
+   if(navigator.share){
+    const response=await fetch("/gluten-zero-social-card-v3.png",{cache:"no-store"});
+    if(!response.ok)throw new Error("A arte de compartilhamento não pôde ser carregada.");
+    const blob=await response.blob();
+    const file=new File([blob],"gluten-zero.png",{type:"image/png"});
+    if(navigator.canShare?.({files:[file]})){
+     await navigator.share({files:[file],title:"Glúten Zero",text});
+    }else{
+     await navigator.share({title:"Glúten Zero",text,url});
+    }
+   }else{
+    await navigator.clipboard.writeText(text);
+    setError("Texto e link copiados. Abra o compartilhamento da rede social e anexe a arte do Glúten Zero.");
+   }
+  }catch(e){
+   if(e instanceof Error&&e.name!=="AbortError")setError("Não foi possível compartilhar agora. Tente novamente.");
+  }
  }
  return <section className="social-home">
   <div className="social-stories" aria-label="Acesso rápido às áreas do Glúten Zero">
