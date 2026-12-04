@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Clock3, ExternalLink, Globe, MapPin, Navigation, Phone, Search, ShieldCheck, Store, Utensils, Wheat } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
-type UserLocality = { latitude:number; longitude:number; accuracy:number };
+type UserLocality = { latitude:number; longitude:number; accuracy:number; city?:string|null; state?:string|null };
 type Establishment = {
   id: string;
   name: string;
@@ -93,7 +93,8 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
       const matchesKind = kind === "all" || (kind === "restaurants" ? place.establishment_type === "restaurant" : kind === "markets" ? place.establishment_type === "market" : ["bakery", "health_store", "food_supplier"].includes(place.establishment_type));
       const matchesTerm = !term || [place.name, place.address, place.neighborhood || "", place.city, typeLabel[place.establishment_type], glutenLabel[place.gluten_category]].join(" ").toLocaleLowerCase("pt-BR").includes(term);
       const hasCoordinates = place.latitude !== null && place.longitude !== null;
-      const isNearby = hasCoordinates && distanceKm(Number(place.latitude),Number(place.longitude)) <= 30;
+      const sameCity = Boolean(location.city && location.state && place.city.trim().toLocaleLowerCase("pt-BR") === location.city.trim().toLocaleLowerCase("pt-BR") && place.state.trim().toUpperCase() === location.state.trim().toUpperCase());
+      const isNearby = (hasCoordinates && distanceKm(Number(place.latitude),Number(place.longitude)) <= 30) || sameCity;
       return matchesKind && matchesTerm && (showOtherRegions || isNearby);
     });
   }, [items, kind, search, location.latitude, location.longitude, showOtherRegions]);
@@ -107,7 +108,7 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
       </div>
       <span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span>
     </div>
-    <div className="directory-location-note"><MapPin size={15}/> Busca baseada na localização atual, atualizada enquanto você se desloca.</div>
+    <div className="directory-location-note"><MapPin size={15}/> Busca baseada na localização atual{location.city ? `: ${location.city}${location.state ? "/"+location.state : ""}` : ""}. Atualizada enquanto você se desloca.</div>
     <button type="button" className="directory-region-toggle" onClick={()=>setShowOtherRegions(value=>!value)}>{showOtherRegions ? "Voltar aos locais próximos" : "Ver estabelecimentos de outras regiões"}</button>
     <label className="directory-search">
       <Search size={19}/>
