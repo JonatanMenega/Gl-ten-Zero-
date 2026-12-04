@@ -8,6 +8,7 @@ import ShareLanding from "./components/ShareLanding";
 import DownloadLanding from "./components/DownloadLanding";
 import CommunityPage from "./components/CommunityPage";
 import AdminPage from "./components/AdminPage";
+import DirectoryPage from "./components/DirectoryPage";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, Download, LogOut, Share2,
@@ -135,7 +136,7 @@ function MarketplaceApp({userId}:{userId:string}) {
       <a className="brand" href="#inicio" aria-label="Glúten Zero início"><img className="brand-image" src="/brand-logo.svg" alt="Glúten Zero" /></a>
       <nav className={mobileMenu?"desktop-nav open":"desktop-nav"} aria-label="Navegação principal">
         <a className="active" href="#ofertas" onClick={()=>setMobileMenu(false)}>Ofertas</a>
-        <a href="#receitas" onClick={()=>setMobileMenu(false)}>Receitas</a><a href="#comunidade" onClick={()=>setMobileMenu(false)}>Comunidade</a>{isAdmin&&<a href="#admin" onClick={()=>setMobileMenu(false)}>Moderação</a>}<a href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
+        <a href="#onde-encontrar" onClick={()=>setMobileMenu(false)}>Onde encontrar</a><a href="#receitas" onClick={()=>setMobileMenu(false)}>Receitas</a><a href="#comunidade" onClick={()=>setMobileMenu(false)}>Comunidade</a>{isAdmin&&<a href="#admin" onClick={()=>setMobileMenu(false)}>Moderação</a>}<a href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
         <span className="nav-location"><MapPin size={15}/> Sua região autorizada</span>
       </nav>
       <div className="top-actions">
@@ -199,6 +200,7 @@ function MarketplaceApp({userId}:{userId:string}) {
         </article>)}</div>:<div className="empty-state"><Search size={26}/><strong>Nenhum produto encontrado</strong><span>Altere a busca ou os filtros para ver outros itens.</span><button type="button" onClick={()=>{setSearch("");setCategory("Todos");setOnlySaved(false);}}>Limpar filtros</button></div>}
       </section>
 
+      <DirectoryPage/>
       <RecipesPage userId={userId}/>
       <CommunityPage userId={userId}/>
       <AdminPage onAdminChange={setIsAdmin}/>
