@@ -8,6 +8,7 @@ import ShareLanding from "./components/ShareLanding";
 import DownloadLanding from "./components/DownloadLanding";
 import CommunityPage from "./components/CommunityPage";
 import AdminPage from "./components/AdminPage";
+import MetricsPage from "./components/MetricsPage";
 import DirectoryPage from "./components/DirectoryPage";
 import ReviewsPage from "./components/ReviewsPage";
 import CommunityExperiencePage from "./components/CommunityExperiencePage";
@@ -75,6 +76,8 @@ function MarketplaceApp({userId}:{userId:string}) {
   const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria e biscoitos"});
 
   useEffect(()=>storage.write("gz:offers:"+userId,offers),[offers]);
+  useEffect(()=>{if(!supabase)return;void supabase.rpc("track_analytics_event",{p_event_name:"page_view",p_page_name:page});},[page,userId]);
+  useEffect(()=>{const term=search.trim();if(term.length<2||!supabase)return;const timer=window.setTimeout(()=>{void supabase.rpc("track_analytics_event",{p_event_name:"search",p_page_name:page});},900);return()=>window.clearTimeout(timer);},[search,page,userId]);
   useEffect(() => {
     const term = search.trim();
     if (term.length < 3) { setCatalogProducts([]); setCatalogError(""); setCatalogLoading(false); return; }
@@ -138,7 +141,7 @@ function MarketplaceApp({userId}:{userId:string}) {
       <a className="brand" href="#inicio" aria-label="Glúten Zero início"><img className="brand-image" src="/brand-logo.svg" alt="Glúten Zero" /></a>
       <nav className={mobileMenu?"desktop-nav open":"desktop-nav"} aria-label="Navegação principal">
         <a className={page==="produtos"?"active nav-products":"nav-products"} href="#produtos" onClick={()=>setMobileMenu(false)}>Produtos e ofertas</a>
-        <a className={page==="onde-encontrar"?"active nav-places":"nav-places"} href="#onde-encontrar" onClick={()=>setMobileMenu(false)}>Onde encontrar</a><a className={page==="receitas"?"active nav-recipes":"nav-recipes"} href="#receitas" onClick={()=>setMobileMenu(false)}>Receitas</a><a className={page==="contribuicoes"?"active nav-community":"nav-community"} href="#contribuicoes" onClick={()=>setMobileMenu(false)}>Contribuições</a><a className={page==="experiencias"?"active nav-experiences":"nav-experiences"} href="#experiencias" onClick={()=>setMobileMenu(false)}>Experiências</a><a className={page==="avaliacoes"?"active nav-reviews":"nav-reviews"} href="#avaliacoes" onClick={()=>setMobileMenu(false)}>Avaliações</a>{isAdmin&&<a className={page==="admin"?"active":""} href="#admin" onClick={()=>setMobileMenu(false)}>Moderação</a>}<a className={page==="como-funciona"?"active":""} href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
+        <a className={page==="onde-encontrar"?"active nav-places":"nav-places"} href="#onde-encontrar" onClick={()=>setMobileMenu(false)}>Onde encontrar</a><a className={page==="receitas"?"active nav-recipes":"nav-recipes"} href="#receitas" onClick={()=>setMobileMenu(false)}>Receitas</a><a className={page==="contribuicoes"?"active nav-community":"nav-community"} href="#contribuicoes" onClick={()=>setMobileMenu(false)}>Contribuições</a><a className={page==="experiencias"?"active nav-experiences":"nav-experiences"} href="#experiencias" onClick={()=>setMobileMenu(false)}>Experiências</a><a className={page==="avaliacoes"?"active nav-reviews":"nav-reviews"} href="#avaliacoes" onClick={()=>setMobileMenu(false)}>Avaliações</a>{isAdmin&&<><a className={page==="admin"?"active":""} href="#admin" onClick={()=>setMobileMenu(false)}>Moderação</a><a className={page==="metricas"?"active":""} href="#metricas" onClick={()=>setMobileMenu(false)}>Métricas</a></>}<a className={page==="como-funciona"?"active":""} href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
         <span className="nav-location"><MapPin size={15}/> Sua região autorizada</span>
       </nav>
       <div className="top-actions">
@@ -196,7 +199,7 @@ function MarketplaceApp({userId}:{userId:string}) {
       {page==="contribuicoes"&&<div className="page-sector sector-community"><CommunityPage userId={userId}/></div>}
       {page==="avaliacoes"&&<div className="page-sector sector-reviews"><ReviewsPage userId={userId}/></div>}
       {page==="experiencias"&&<div className="page-sector sector-experiences"><CommunityExperiencePage userId={userId}/></div>}
-      {page==="como-funciona"&&<section className="safety-panel page-safety" id="como-funciona"><div className="safety-icon"><ShieldCheck size={24}/></div><div className="safety-copy"><h3>Segurança vem antes do preço</h3><p>Um produto só deve ser considerado adequado após conferir as informações da embalagem e do fabricante. Preços e itens demonstrativos não representam ofertas reais.</p></div><button type="button" onClick={()=>setShowInfo(!showInfo)} aria-expanded={showInfo}><CircleHelp size={17}/> Entenda</button>{showInfo&&<div className="safety-extra">O Glúten Zero não presume que um alimento é livre de glúten pelo nome, categoria ou aparência. Cada informação deverá indicar sua fonte, data e nível de verificação. Em caso de dúvida, não considere o produto seguro apenas com base neste aplicativo.</div>}</section>}
+      {page==="metricas"&&isAdmin&&<MetricsPage/>}\n      {page==="como-funciona"&&<section className="safety-panel page-safety" id="como-funciona"><div className="safety-icon"><ShieldCheck size={24}/></div><div className="safety-copy"><h3>Segurança vem antes do preço</h3><p>Um produto só deve ser considerado adequado após conferir as informações da embalagem e do fabricante. Preços e itens demonstrativos não representam ofertas reais.</p></div><button type="button" onClick={()=>setShowInfo(!showInfo)} aria-expanded={showInfo}><CircleHelp size={17}/> Entenda</button>{showInfo&&<div className="safety-extra">O Glúten Zero não presume que um alimento é livre de glúten pelo nome, categoria ou aparência. Cada informação deverá indicar sua fonte, data e nível de verificação. Em caso de dúvida, não considere o produto seguro apenas com base neste aplicativo.</div>}</section>}
       <div className="admin-route" style={{display:page==="admin"?"block":"none"}}><AdminPage onAdminChange={setIsAdmin}/></div>
     </main>
     <footer><a className="brand footer-brand" href="#inicio"><img className="brand-image" src="/brand-logo.svg" alt="Glúten Zero" /></a><span>Informação clara. Escolhas conscientes.</span><span>© {new Date().getFullYear()} Glúten Zero</span></footer>
