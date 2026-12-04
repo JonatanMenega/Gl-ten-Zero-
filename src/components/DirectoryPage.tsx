@@ -89,26 +89,33 @@ function osmToPlace(el:OSMElement, location:UserLocality):Establishment|null {
 }
 async function searchNearbyOSM(location:UserLocality):Promise<Establishment[]> {
   const around=10000, lat=location.latitude, lon=location.longitude;
-  const selectors=[
-    'node(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery"];',
-    'way(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery"];',
-    'relation(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery"];',
-    'node(around:'+around+','+lat+','+lon+')["shop"~"supermarket|convenience|grocery|greengrocer|bakery|health_food|organic"];',
-    'way(around:'+around+','+lat+','+lon+')["shop"~"supermarket|convenience|grocery|greengrocer|bakery|health_food|organic"];',
-    'relation(around:'+around+','+lat+','+lon+')["shop"~"supermarket|convenience|grocery|greengrocer|bakery|health_food|organic"];'
+  // Uma consulta compacta reduz o trabalho do Overpass e inclui nós, áreas e relações.
+  const query='[out:json][timeout:25];(nwr(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery"];nwr(around:'+around+','+lat+','+lon+')["shop"~"supermarket|convenience|grocery|greengrocer|bakery|health_food|organic"];);out center tags;';
+  const endpoints=[
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://overpass.nchc.org.tw/api/interpreter"
   ];
-  const query="[out:json][timeout:20];("+selectors.join("")+");out center tags;";
-  const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
   let lastError:unknown;
   for(const endpoint of endpoints){
     try{
-      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(25000)});
-      if(!response.ok) throw new Error("Busca pública indisponível ("+response.status+")");
-      const json=await response.json() as {elements?:OSMElement[]};
-      return (json.elements||[]).map(el=>osmToPlace(el,location)).filter((p):p is Establishment=>Boolean(p)).sort((a,b)=>(a.distance_km??999)-(b.distance_km??999));
+      const response=await fetch(endpoint,{
+        method:"POST",
+        headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","Accept":"application/json"},
+        body:"data="+encodeURIComponent(query),
+        signal:AbortSignal.timeout(18000)
+      });
+      if(!response.ok) throw new Error("Servidor de mapas respondeu "+response.status);
+      const json=await response.json() as {elements?:OSMElement[];remark?:string};
+      if(json.remark) throw new Error("A base pública limitou esta consulta.");
+      return (json.elements||[])
+        .map(el=>osmToPlace(el,location))
+        .filter((p):p is Establishment=>Boolean(p))
+        .sort((a,b)=>(a.distance_km??999)-(b.distance_km??999));
     }catch(error){lastError=error;}
   }
-  throw lastError instanceof Error ? lastError : new Error("Não foi possível consultar o mapa público.");
+  throw lastError instanceof Error ? lastError : new Error("Os servidores públicos de mapas não responderam.");
 }
 
 type CitySuggestion = { label:string; city:string; state:string; country:string; latitude:number; longitude:number; neighborhood?:string|null };
