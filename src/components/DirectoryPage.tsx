@@ -88,9 +88,9 @@ function osmToPlace(el:OSMElement, location:UserLocality):Establishment|null {
   };
 }
 async function searchNearbyOSM(location:UserLocality):Promise<Establishment[]> {
-  const around=10000, lat=location.latitude, lon=location.longitude;
+  const around=25000, lat=location.latitude, lon=location.longitude;
   // Uma consulta compacta reduz o trabalho do Overpass e inclui nós, áreas e relações.
-  const query='[out:json][timeout:25];(nwr(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery"];nwr(around:'+around+','+lat+','+lon+')["shop"~"supermarket|convenience|grocery|greengrocer|bakery|health_food|organic"];);out center tags;';
+  const query='[out:json][timeout:40];(nwr(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery|ice_cream"];nwr(around:'+around+','+lat+','+lon+')["shop"~"supermarket|convenience|grocery|greengrocer|bakery|health_food|organic|deli"];);out center tags;';
   const endpoints=[
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
