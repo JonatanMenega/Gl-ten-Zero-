@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, Download, LogOut, Share2,
   CircleHelp, Clock3, Heart, Info, MapPin, Menu, Plus, Search,
-  ShieldAlert, ShieldCheck, Sparkles, Store, X
+  ShieldAlert, ShieldCheck, Sparkles, Store, X, Utensils, BookOpen, Users, ShoppingBasket
 } from "lucide-react";
 
 type Category = "Todos" | "Padaria e biscoitos" | "Massas e grãos" | "Snacks" | "Laticínios" | "Carnes e frios" | "Hortifruti" | "Enlatados e conservas" | "Congelados" | "Bebidas" | "Mercearia";
@@ -135,8 +135,8 @@ function MarketplaceApp({userId}:{userId:string}) {
     <header className="topbar">
       <a className="brand" href="#inicio" aria-label="Glúten Zero início"><img className="brand-image" src="/brand-logo.svg" alt="Glúten Zero" /></a>
       <nav className={mobileMenu?"desktop-nav open":"desktop-nav"} aria-label="Navegação principal">
-        <a className="active" href="#ofertas" onClick={()=>setMobileMenu(false)}>Ofertas</a>
-        <a href="#onde-encontrar" onClick={()=>setMobileMenu(false)}>Onde encontrar</a><a href="#receitas" onClick={()=>setMobileMenu(false)}>Receitas</a><a href="#comunidade" onClick={()=>setMobileMenu(false)}>Comunidade</a>{isAdmin&&<a href="#admin" onClick={()=>setMobileMenu(false)}>Moderação</a>}<a href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
+        <a className="active nav-products" href="#ofertas" onClick={()=>setMobileMenu(false)}>Produtos e ofertas</a>
+        <a className="nav-places" href="#onde-encontrar" onClick={()=>setMobileMenu(false)}>Onde encontrar</a><a className="nav-recipes" href="#receitas" onClick={()=>setMobileMenu(false)}>Receitas</a><a className="nav-community" href="#comunidade" onClick={()=>setMobileMenu(false)}>Comunidade</a>{isAdmin&&<a href="#admin" onClick={()=>setMobileMenu(false)}>Moderação</a>}<a href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
         <span className="nav-location"><MapPin size={15}/> Sua região autorizada</span>
       </nav>
       <div className="top-actions">
@@ -160,6 +160,13 @@ function MarketplaceApp({userId}:{userId:string}) {
         </div>
         <div className="hero-art" aria-hidden="true"><div className="art-circle circle-one"/><div className="art-circle circle-two"/><div className="food-card"><span className="food-sun">✳</span><span className="food-bread">🥖</span><span className="food-label">ESCOLHAS<br/>CONSCIENTES</span></div><div className="floating-note"><CheckCircle2 size={17}/> Mais praticidade no dia a dia</div></div>
       </section>
+
+      <nav className="sector-shortcuts" aria-label="Acesso rápido às áreas do Glúten Zero">
+        <a className="shortcut-products" href="#ofertas"><span><ShoppingBasket size={23}/></span><strong>Produtos e ofertas</strong><small>Catálogo e preços</small></a>
+        <a className="shortcut-places" href="#onde-encontrar"><span><MapPin size={23}/></span><strong>Onde encontrar</strong><small>Mercados e restaurantes</small></a>
+        <a className="shortcut-recipes" href="#receitas"><span><BookOpen size={23}/></span><strong>Receitas</strong><small>Ideias para cozinhar</small></a>
+        <a className="shortcut-community" href="#comunidade"><span><Users size={23}/></span><strong>Comunidade</strong><small>Avalie e compartilhe</small></a>
+      </nav>
 
       {notice&&<div className="notice" role="status"><Info size={17}/>{notice}<button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={16}/></button></div>}
 
@@ -200,9 +207,9 @@ function MarketplaceApp({userId}:{userId:string}) {
         </article>)}</div>:<div className="empty-state"><Search size={26}/><strong>Nenhum produto encontrado</strong><span>Altere a busca ou os filtros para ver outros itens.</span><button type="button" onClick={()=>{setSearch("");setCategory("Todos");setOnlySaved(false);}}>Limpar filtros</button></div>}
       </section>
 
-      <DirectoryPage/>
-      <RecipesPage userId={userId}/>
-      <CommunityPage userId={userId}/>
+      <div className="sector-places"><DirectoryPage/></div>
+      <div className="sector-recipes"><RecipesPage userId={userId}/></div>
+      <div className="sector-community"><CommunityPage userId={userId}/></div>
       <AdminPage onAdminChange={setIsAdmin}/>
 
       <section className="safety-panel" id="como-funciona"><div className="safety-icon"><ShieldCheck size={24}/></div><div className="safety-copy"><h3>Segurança vem antes do preço</h3><p>Um produto só deve ser considerado adequado após conferir as informações da embalagem e do fabricante. Preços e itens demonstrativos não representam ofertas reais.</p></div><button type="button" onClick={()=>setShowInfo(!showInfo)} aria-expanded={showInfo}><CircleHelp size={17}/> Entenda</button>{showInfo&&<div className="safety-extra">O Glúten Zero não presume que um alimento é livre de glúten pelo nome, categoria ou aparência. Cada informação deverá indicar sua fonte, data e nível de verificação. Em caso de dúvida, não considere o produto seguro apenas com base neste aplicativo.</div>}</section>
