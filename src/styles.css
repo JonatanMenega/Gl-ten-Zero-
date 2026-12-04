@@ -470,3 +470,8 @@ button.share-install-cta{border:0;cursor:pointer;font-family:Manrope,sans-serif}
 .experience-empty{padding:15px;border-radius:9px;background:#fff5f1;color:#987b73;font-size:11px;line-height:1.6;margin-top:14px}
 @media(max-width:900px){.experience-layout{grid-template-columns:1fr}.directory-photo-wrap{height:180px}}
 @media(max-width:620px){.sector-experiences{margin:20px -2% 25px;padding:18px 2%;border-radius:16px}.experience-hero{padding:20px 18px}.experience-hero h2{font-size:26px}.experience-hero p{font-size:12px}.experience-compose,.experience-feed{padding:15px}.experience-post-photos img{height:145px}.experience-post-photos img:only-child{height:210px}.directory-photo-wrap{height:170px}}
+
+.sector-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.review-product-photo{display:block;width:100%;max-width:210px;height:170px;object-fit:contain;background:#f4faf8;border:1px solid #e0efea;border-radius:10px;margin:10px 0}
+.review-public-product-photo{display:block;width:100%;max-width:150px;height:125px;object-fit:contain;background:#f5faf8;border-radius:8px;margin-top:10px}
+@media(max-width:620px){.sector-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
