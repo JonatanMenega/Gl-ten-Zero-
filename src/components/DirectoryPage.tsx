@@ -152,9 +152,13 @@ export default function DirectoryPage({ location, onLocationChange }: { location
         if(!response.ok)throw new Error("Busca de cidades indisponível");
         const data=await response.json() as {features?:Array<{geometry:{coordinates:[number,number]};properties:Record<string,string>}>};
         const suggestions=(data.features||[]).map(feature=>{
-          const p=feature.properties, city=p.city||p.name||p.locality||p.county||"";
+          const p=feature.properties;
+          // Não usar county/district como cidade: isso selecionava a Região Metropolitana.
+          const featureType=(p.type||p.osm_value||"").toLocaleLowerCase("pt-BR");
+          const city=p.city||p.town||p.village||p.municipality||
+            (["city","town","village","municipality"].includes(featureType)?p.name:"")||"";
           const state=p.state||"", country=p.country||"";
-          return {label:[city,state,country].filter(Boolean).join(", "),city,state,country,latitude:feature.geometry.coordinates[1],longitude:feature.geometry.coordinates[0],neighborhood:p.district||p.suburb||null};
+          return {label:[city,state,country].filter(Boolean).join(", "),city,state,country,latitude:feature.geometry.coordinates[1],longitude:feature.geometry.coordinates[0],neighborhood:p.district||p.suburb||p.neighbourhood||null};
         }).filter(item=>item.city&&["brasil","brazil"].includes(item.country.toLocaleLowerCase("pt-BR"))&&Number.isFinite(item.latitude)&&Number.isFinite(item.longitude));
         const unique=suggestions.filter((item,index)=>suggestions.findIndex(other=>other.city===item.city&&other.state===item.state)===index);
         if(!controller.signal.aborted){setCitySuggestions(unique);setCityDropdownOpen(true);}
