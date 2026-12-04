@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { Activity, BarChart3, Clock3, Eye, RefreshCw, Search, ShieldCheck, Store, Users } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import "./admin.css";
@@ -82,6 +83,6 @@ export default function AdminMetricsPage() {
   </section>;
 }
 
-function Metric({ icon, label, value, detail }: { icon: React.ReactNode; label: string; value: string; detail: string }) {
+function Metric({ icon, label, value, detail }: { icon: ReactNode; label: string; value: string; detail: string }) {
   return <article className="metric-card"><span className="metric-icon">{icon}</span><span className="metric-label">{label}</span><strong>{value}</strong><small>{detail}</small></article>;
 }
