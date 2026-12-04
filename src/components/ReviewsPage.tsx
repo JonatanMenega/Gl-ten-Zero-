@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 
 type Product = { id:string; name:string; brand:string|null; image_url:string|null };
 type Establishment = { id:string; name:string; address:string; city:string; state:string; establishment_type:string };
-type ProductReview = { id:string; product_id:string; rating:number; comment:string|null; moderation_status:string; created_at:string; products?:{name:string;brand:string|null;image_url:string|null}|null };
+type ProductReview = { id:string; product_id:string; rating:number; comment:string|null; moderation_status:string; created_at:string; products?:{name:string;brand:string|null;image_url:string|null}[]|null };
 type PlaceReview = { id:string; establishment_name:string; city:string; overall_rating:number; comment:string|null; gluten_safety_category:string; moderation_status:string; created_at:string };
 
 const stars=[1,2,3,4,5];
@@ -143,7 +143,7 @@ export default function ReviewsPage({userId}:{userId:string}){
    <h3><Utensils size={18}/> Avaliações recentes de estabelecimentos</h3>
    {placeReviews.filter(r=>r.moderation_status==="approved").length?placeReviews.filter(r=>r.moderation_status==="approved").map(r=><article key={r.id}><div><strong>{r.establishment_name}</strong><span>{r.city} · {"★".repeat(r.overall_rating)}{"☆".repeat(5-r.overall_rating)}</span></div>{r.comment&&<p>{r.comment}</p>}</article>):<p className="reviews-empty">Ainda não há avaliações públicas de estabelecimentos.</p>}
    <h3><Package size={18}/> Avaliações recentes de produtos</h3>
-   {productReviews.filter(r=>r.moderation_status==="approved").length?productReviews.filter(r=>r.moderation_status==="approved").map(r=><article key={r.id}><div><strong>{r.products?.name||"Produto"}</strong><span>{"★".repeat(r.rating)}{"☆".repeat(5-r.rating)}</span></div>{r.products?.image_url&&<img className="review-public-product-photo" src={r.products.image_url} alt={"Foto de "+(r.products.name||"produto")}/>}{r.comment&&<p>{r.comment}</p>}</article>):<p className="reviews-empty">Ainda não há avaliações públicas de produtos.</p>}
+   {productReviews.filter(r=>r.moderation_status==="approved").length?productReviews.filter(r=>r.moderation_status==="approved").map(r=><article key={r.id}><div><strong>{r.products?.[0]?.name||"Produto"}</strong><span>{"★".repeat(r.rating)}{"☆".repeat(5-r.rating)}</span></div>{r.products?.[0]?.image_url&&<img className="review-public-product-photo" src={r.products[0].image_url} alt={"Foto de "+(r.products[0].name||"produto")}/>}{r.comment&&<p>{r.comment}</p>}</article>):<p className="reviews-empty">Ainda não há avaliações públicas de produtos.</p>}
   </div>
  </section>;
 }
