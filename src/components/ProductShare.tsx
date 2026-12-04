@@ -12,7 +12,7 @@ export type ShareProduct = {
 type Props = { product: ShareProduct; onClose: () => void };
 
 export default function ProductShare({ product, onClose }: Props) {
-  const shareUrl = `${window.location.origin}/?sharedProduct=${encodeURIComponent(product.id)}`;
+  const shareUrl = `${window.location.origin}/?sharedProduct=${encodeURIComponent(product.id)}&v=2`;
   const message = `Olha este produto no Glúten Zero: ${product.name}${product.brand ? " — " + product.brand : ""}${product.quantity ? " (" + product.quantity + ")" : ""}. Confira as informações e conheça o aplicativo: ${shareUrl}`;
 
   async function nativeShare() {
