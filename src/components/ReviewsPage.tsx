@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { MessageSquareText, Send, Star, Store, Utensils, Package } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
-type Product = { id:string; name:string; brand:string|null };
+type Product = { id:string; name:string; brand:string|null; image_url:string|null };
 type Establishment = { id:string; name:string; address:string; city:string; state:string; establishment_type:string };
-type ProductReview = { id:string; product_id:string; rating:number; comment:string|null; moderation_status:string; created_at:string; products?:Array<{name:string;brand:string|null}>|null };
+type ProductReview = { id:string; product_id:string; rating:number; comment:string|null; moderation_status:string; created_at:string; products?:Array<{name:string;brand:string|null;image_url:string|null}>|null };
 type PlaceReview = { id:string; establishment_name:string; city:string; overall_rating:number; comment:string|null; gluten_safety_category:string; moderation_status:string; created_at:string };
 
 const stars=[1,2,3,4,5];
@@ -36,9 +36,9 @@ export default function ReviewsPage({userId}:{userId:string}){
   async function load(){
    if(!supabase){if(active)setError("Conexão com o banco indisponível.");return;}
    const [p,e,pr,er]=await Promise.all([
-    supabase.from("products").select("id,name,brand").order("name"),
+    supabase.from("products").select("id,name,brand,image_url").not("image_url","is",null).order("name"),
     supabase.from("establishments").select("id,name,address,city,state,establishment_type").eq("is_published",true).order("name"),
-    supabase.from("product_reviews").select("id,product_id,rating,comment,moderation_status,created_at,products(name,brand)").order("created_at",{ascending:false}).limit(40),
+    supabase.from("product_reviews").select("id,product_id,rating,comment,moderation_status,created_at,products(name,brand,image_url)").order("created_at",{ascending:false}).limit(40),
     supabase.from("establishment_reviews").select("id,establishment_name,city,overall_rating,comment,gluten_safety_category,moderation_status,created_at").order("created_at",{ascending:false}).limit(40)
    ]);
    if(!active)return;
@@ -76,7 +76,7 @@ export default function ReviewsPage({userId}:{userId:string}){
    setMessage("Avaliação enviada para moderação. Ela será exibida publicamente após aprovação.");
    setComment("");setRating(5);setSafety("unknown");setCrossContact("unknown");
    const [pr,er]=await Promise.all([
-    supabase.from("product_reviews").select("id,product_id,rating,comment,moderation_status,created_at,products(name,brand)").order("created_at",{ascending:false}).limit(40),
+    supabase.from("product_reviews").select("id,product_id,rating,comment,moderation_status,created_at,products(name,brand,image_url)").order("created_at",{ascending:false}).limit(40),
     supabase.from("establishment_reviews").select("id,establishment_name,city,overall_rating,comment,gluten_safety_category,moderation_status,created_at").order("created_at",{ascending:false}).limit(40)
    ]);
    if(!pr.error)setProductReviews((pr.data||[]) as ProductReview[]);
@@ -106,10 +106,11 @@ export default function ReviewsPage({userId}:{userId:string}){
      </select>
     </label>:<label>Produto
      <select value={productId} onChange={e=>setProductId(e.target.value)}>
-      <option value="">Selecione um produto</option>
+      <option value="">Selecione um produto com foto</option>
       {products.map(p=><option value={p.id} key={p.id}>{p.name}{p.brand?" — "+p.brand:""}</option>)}
      </select>
     </label>}
+    {tab==="products"&&productId&&products.find(p=>p.id===productId)?.image_url&&<img className="review-product-photo" src={products.find(p=>p.id===productId)!.image_url!} alt={"Imagem do produto "+products.find(p=>p.id===productId)!.name}/>} 
     <div className="reviews-rating"><span>Nota geral</span><div role="radiogroup" aria-label="Nota de 1 a 5 estrelas">{stars.map(n=><button key={n} type="button" role="radio" aria-checked={rating===n} aria-label={n+" estrelas"} onClick={()=>setRating(n)} className={n<=rating?"chosen":""}><Star size={25} fill={n<=rating?"currentColor":"none"}/></button>)}</div><strong>{rating}/5</strong></div>
     {tab==="places"&&<>
      <label>Informação sobre opções sem glúten
