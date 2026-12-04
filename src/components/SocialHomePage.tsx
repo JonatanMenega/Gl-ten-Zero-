@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Camera, ChevronRight, MapPin, MessageCircle, RefreshCw, Share2, ShoppingBasket, Star, Utensils } from "lucide-react";
+import { ArrowRight, Camera, ChevronRight, MapPin, MessageCircle, RefreshCw, Share2, ShoppingBasket, Utensils } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 type Place={id:string;name:string;city:string|null;state:string|null;establishment_type:string|null;image_url:string|null;gluten_category:string|null};
