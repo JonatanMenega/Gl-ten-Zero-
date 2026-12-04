@@ -53,7 +53,7 @@ export default function AccessGate({ children }: Props) {
       const rad = (n:number) => n * Math.PI / 180;
       const dLat = rad(coords.latitude - lastRegionLookup.latitude), dLng = rad(coords.longitude - lastRegionLookup.longitude);
       const a = Math.sin(dLat/2)**2 + Math.cos(rad(lastRegionLookup.latitude))*Math.cos(rad(coords.latitude))*Math.sin(dLng/2)**2;
-      if (6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)) > 5) {
+      if (6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)) > 1.5) {
         lastRegionLookup = { latitude: coords.latitude, longitude: coords.longitude };
         void resolveUserRegion(next).then(region => setLocation(current => current ? ({ ...current, ...region }) : current)).catch(() => {});
       }
@@ -100,7 +100,7 @@ export default function AccessGate({ children }: Props) {
       <ul className="gate-points"><li><CheckCircle2/> Busca de ofertas na sua região</li><li><ShieldCheck/> Sua posição exata não será armazenada</li><li><LockKeyhole/> Seus dados pessoais ficam protegidos por conta</li></ul>
       <button className="gate-primary" onClick={locate} disabled={locating}>{locating ? <LoaderCircle className="gate-spin"/> : <MapPin/>}{locating ? "Obtendo localização…" : "Permitir localização e continuar"}</button>
       {error && <p className="gate-error" role="alert">{error}</p>}
-      <small className="gate-privacy">O perfil guarda apenas uma posição aproximada. Para filtrar cadastros sem coordenadas, a cidade é identificada por um serviço externo de geocodificação; o ponto exato não é exibido a outros usuários.</small>
+      <small className="gate-privacy">O perfil guarda apenas uma posição aproximada. Para filtrar cadastros sem coordenadas, a cidade e, quando disponível, o bairro são identificados por um serviço de geocodificação. O ponto exato não é exibido a outros usuários.</small>
     </> : <>
       <div className="gate-icon"><UserRound size={27}/></div>
       <h1>{mode === "signup" ? "Crie sua conta." : "Que bom ter você de volta."}</h1>
