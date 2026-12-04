@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { CheckCircle2, LoaderCircle, LockKeyhole, MapPin, ShieldCheck, UserRound } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
-import { requestUserLocation, type UserLocality } from "../lib/location";
+import { requestUserLocation, resolveUserRegion, type UserLocality } from "../lib/location";
 import type { Session } from "@supabase/supabase-js";
 
 type Props = { children: (userId: string, location: UserLocality) => ReactNode };
@@ -46,13 +46,24 @@ export default function AccessGate({ children }: Props) {
 
   useEffect(() => {
     if (!session || !location || !("geolocation" in navigator)) return;
-    const watchId = navigator.geolocation.watchPosition(({ coords }) => setLocation({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy }), () => { /* mantém a última posição autorizada */ }, { enableHighAccuracy: false, maximumAge: 120000, timeout: 15000 });
+    let lastRegionLookup = { latitude: location.latitude, longitude: location.longitude };
+    const watchId = navigator.geolocation.watchPosition(({ coords }) => {
+      const next = { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy, city: location.city, state: location.state };
+      setLocation(current => ({ ...current, ...next }));
+      const rad = (n:number) => n * Math.PI / 180;
+      const dLat = rad(coords.latitude - lastRegionLookup.latitude), dLng = rad(coords.longitude - lastRegionLookup.longitude);
+      const a = Math.sin(dLat/2)**2 + Math.cos(rad(lastRegionLookup.latitude))*Math.cos(rad(coords.latitude))*Math.sin(dLng/2)**2;
+      if (6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)) > 15) {
+        lastRegionLookup = { latitude: coords.latitude, longitude: coords.longitude };
+        void resolveUserRegion(next).then(region => setLocation(current => ({ ...current, ...region }))).catch(() => {});
+      }
+    }, () => { /* mantém a última posição autorizada */ }, { enableHighAccuracy: false, maximumAge: 120000, timeout: 15000 });
     return () => navigator.geolocation.clearWatch(watchId);
   }, [session?.user.id, Boolean(location)]);
 
   async function locate() {
     setError(""); setLocating(true);
-    try { setLocation(await requestUserLocation()); }
+    try { const current = await requestUserLocation(); let region: Pick<UserLocality, "city" | "state"> = {}; try { region = await resolveUserRegion(current); } catch { /* a busca por raio continua disponível mesmo sem cidade */ } setLocation({ ...current, ...region }); }
     catch (e) { setError(e instanceof Error ? e.message : "Falha ao obter localização."); }
     finally { setLocating(false); }
   }
@@ -89,7 +100,7 @@ export default function AccessGate({ children }: Props) {
       <ul className="gate-points"><li><CheckCircle2/> Busca de ofertas na sua região</li><li><ShieldCheck/> Sua posição exata não será armazenada</li><li><LockKeyhole/> Seus dados pessoais ficam protegidos por conta</li></ul>
       <button className="gate-primary" onClick={locate} disabled={locating}>{locating ? <LoaderCircle className="gate-spin"/> : <MapPin/>}{locating ? "Obtendo localização…" : "Permitir localização e continuar"}</button>
       {error && <p className="gate-error" role="alert">{error}</p>}
-      <small className="gate-privacy">A localização aproximada será associada ao seu perfil. O ponto exato é usado apenas durante a consulta de proximidade.</small>
+      <small className="gate-privacy">O perfil guarda apenas uma posição aproximada. Para filtrar cadastros sem coordenadas, a cidade é identificada por um serviço externo de geocodificação; o ponto exato não é exibido a outros usuários.</small>
     </> : <>
       <div className="gate-icon"><UserRound size={27}/></div>
       <h1>{mode === "signup" ? "Crie sua conta." : "Que bom ter você de volta."}</h1>
