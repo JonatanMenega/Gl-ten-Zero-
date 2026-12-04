@@ -60,7 +60,7 @@ export default function AccessGate({ children }: Props) {
   }, [session, location]);
 
   useEffect(() => {
-    if (!session || !location || !("geolocation" in navigator)) return;
+    if (!location || !("geolocation" in navigator)) return;
     let lastRegionLookup = { latitude: location.latitude, longitude: location.longitude };
     const watchId = navigator.geolocation.watchPosition(({ coords }) => {
       const next = { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy };
@@ -68,19 +68,33 @@ export default function AccessGate({ children }: Props) {
       const rad = (n:number) => n * Math.PI / 180;
       const dLat = rad(coords.latitude - lastRegionLookup.latitude), dLng = rad(coords.longitude - lastRegionLookup.longitude);
       const a = Math.sin(dLat/2)**2 + Math.cos(rad(lastRegionLookup.latitude))*Math.cos(rad(coords.latitude))*Math.sin(dLng/2)**2;
-      if (6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)) > 1.5) {
+      // Atualiza município/bairro quando houver deslocamento relevante; as coordenadas são atualizadas em cada leitura GPS.
+      if (6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)) > 0.5) {
         lastRegionLookup = { latitude: coords.latitude, longitude: coords.longitude };
         void resolveUserRegion(next).then(region => setLocation(current => current ? ({ ...current, ...region }) : current)).catch(() => {});
       }
-    }, () => { /* mantém a última posição autorizada */ }, { enableHighAccuracy: false, maximumAge: 120000, timeout: 15000 });
+    }, () => { /* mantém a última posição autorizada; a tela oferece nova tentativa */ }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
     return () => navigator.geolocation.clearWatch(watchId);
-  }, [session?.user.id, Boolean(location)]);
+  }, [Boolean(location)]);
+
+  // O primeiro acesso e cada nova abertura solicitam uma leitura GPS atualizada.
+  useEffect(() => {
+    if (!loading && !location && !locating) void locate();
+  }, [loading]);
 
   async function locate() {
     setError(""); setLocating(true);
-    try { const current = await requestUserLocation(); let region: Pick<UserLocality, "city" | "state"> = {}; try { region = await resolveUserRegion(current); } catch { /* a busca por raio continua disponível mesmo sem cidade */ } setLocation({ ...current, ...region }); }
-    catch (e) { setError(e instanceof Error ? e.message : "Falha ao obter localização."); }
-    finally { setLocating(false); }
+    try {
+      // Sempre obtém uma posição nova ao abrir ou retomar o aplicativo.
+      const current = await requestUserLocation(true);
+      let region: Pick<UserLocality, "city" | "state" | "neighborhood"> = {};
+      try { region = await resolveUserRegion(current); } catch { /* coordenadas GPS continuam permitindo busca por proximidade */ }
+      setLocation({ ...current, ...region });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Falha ao obter localização.");
+    } finally {
+      setLocating(false);
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -116,9 +130,9 @@ export default function AccessGate({ children }: Props) {
     {!location ? <>
       <div className="gate-icon"><MapPin size={27}/></div>
       <h1>Ofertas perto de você.</h1>
-      <p className="gate-description">Para encontrar preços e promoções da sua região, precisamos da sua localização. Ela será usada para filtrar lojas próximas.</p>
-      <ul className="gate-points"><li><CheckCircle2/> Busca de ofertas na sua região</li><li><ShieldCheck/> Sua posição exata não será armazenada</li><li><LockKeyhole/> Seus dados pessoais ficam protegidos por conta</li></ul>
-      <button className="gate-primary" onClick={locate} disabled={locating}>{locating ? <LoaderCircle className="gate-spin"/> : <MapPin/>}{locating ? "Obtendo localização…" : "Permitir localização e continuar"}</button>
+      <p className="gate-description">Para continuar, precisamos da permissão de localização precisa. O Glúten Zero atualiza sua posição enquanto estiver aberto para pesquisar automaticamente os estabelecimentos próximos.</p>
+      <ul className="gate-points"><li><CheckCircle2/> Busca automática de comércios próximos</li><li><ShieldCheck/> Atualização da posição enquanto o app estiver aberto</li><li><LockKeyhole/> A localização é usada para resultados regionais</li></ul>
+      <button className="gate-primary" onClick={locate} disabled={locating}>{locating ? <LoaderCircle className="gate-spin"/> : <MapPin/>}{locating ? "Obtendo localização precisa…" : "Tentar novamente / permitir localização"}</button>
       {error && <p className="gate-error" role="alert">{error}</p>}
       <small className="gate-privacy">O perfil guarda apenas uma posição aproximada. Para filtrar cadastros sem coordenadas, a cidade e, quando disponível, o bairro são identificados por um serviço de geocodificação. O ponto exato não é exibido a outros usuários.</small>
     </> : <>
