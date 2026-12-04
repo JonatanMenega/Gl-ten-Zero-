@@ -1,21 +1,22 @@
 import AccessGate from "./components/AccessGate";
 import { searchOpenFoodFacts, type OpenFoodFactsProduct } from "./lib/openFoodFacts";
 import { supabase } from "./lib/supabase";
-import RecipesPage from "./components/RecipesPage";
 import ProductImage from "./components/ProductImage";
-import ProductShare, { type ShareProduct } from "./components/ProductShare";
-import ShareLanding from "./components/ShareLanding";
-import DownloadLanding from "./components/DownloadLanding";
-import CommunityPage from "./components/CommunityPage";
-import AdminPage from "./components/AdminPage";
-import AdminMetricsPage from "./components/AdminMetricsPage";
-import MetricsPage from "./components/MetricsPage";
-import DirectoryPage from "./components/DirectoryPage";
-import ReviewsPage from "./components/ReviewsPage";
-import CommunityExperiencePage from "./components/CommunityExperiencePage";
-import SocialHomePage from "./components/SocialHomePage";
+import type { ShareProduct } from "./components/ProductShare";
+import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
+
+const RecipesPage = lazy(() => import("./components/RecipesPage"));
+const ProductShare = lazy(() => import("./components/ProductShare"));
+const ShareLanding = lazy(() => import("./components/ShareLanding"));
+const DownloadLanding = lazy(() => import("./components/DownloadLanding"));
+const CommunityPage = lazy(() => import("./components/CommunityPage"));
+const AdminPage = lazy(() => import("./components/AdminPage"));
+const MetricsPage = lazy(() => import("./components/MetricsPage"));
+const DirectoryPage = lazy(() => import("./components/DirectoryPage"));
+const ReviewsPage = lazy(() => import("./components/ReviewsPage"));
+const CommunityExperiencePage = lazy(() => import("./components/CommunityExperiencePage"));
+const SocialHomePage = lazy(() => import("./components/SocialHomePage"));
 import type { UserLocality } from "./lib/location";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownUp, ArrowRight, Bookmark, Check, LogOut, Share2,
   CircleHelp, Clock3, Heart, Info, MapPin, Menu, Plus, Search,
@@ -74,6 +75,14 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
     return()=>window.removeEventListener("hashchange",syncPage);
   },[]);
   const [isAdmin,setIsAdmin]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    if(!supabase){setIsAdmin(false);return ()=>{active=false;};}
+    void supabase.rpc("is_app_admin")
+      .then(({data,error})=>{if(active)setIsAdmin(!error&&data===true);})
+      .catch(()=>{if(active)setIsAdmin(false);});
+    return ()=>{active=false;};
+  },[userId]);
   const [notice,setNotice]=useState("");
   const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria e biscoitos"});
 
@@ -203,8 +212,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
       {page==="avaliacoes"&&<div className="page-sector sector-reviews"><ReviewsPage userId={userId}/></div>}
       {page==="experiencias"&&<div className="page-sector sector-experiences"><CommunityExperiencePage userId={userId}/></div>}
       {page==="metricas"&&isAdmin&&<MetricsPage/>}\n      {page==="como-funciona"&&<section className="safety-panel page-safety" id="como-funciona"><div className="safety-icon"><ShieldCheck size={24}/></div><div className="safety-copy"><h3>Segurança vem antes do preço</h3><p>Um produto só deve ser considerado adequado após conferir as informações da embalagem e do fabricante. Preços e itens demonstrativos não representam ofertas reais.</p></div><button type="button" onClick={()=>setShowInfo(!showInfo)} aria-expanded={showInfo}><CircleHelp size={17}/> Entenda</button>{showInfo&&<div className="safety-extra">O Glúten Zero não presume que um alimento é livre de glúten pelo nome, categoria ou aparência. Cada informação deverá indicar sua fonte, data e nível de verificação. Em caso de dúvida, não considere o produto seguro apenas com base neste aplicativo.</div>}</section>}
-      <div className="admin-route" style={{display:page==="metricas"?"block":"none"}}><AdminMetricsPage/></div>
-      <div className="admin-route" style={{display:page==="admin"?"block":"none"}}><AdminPage onAdminChange={setIsAdmin}/></div>
+      {page==="admin"&&isAdmin&&<div className="admin-route"><AdminPage onAdminChange={setIsAdmin}/></div>}
     </main>
     <footer><a className="brand footer-brand" href="#inicio"><img className="brand-image" src="/brand-logo.svg" alt="Glúten Zero" /></a><span>Informação clara. Escolhas conscientes.</span><span>© {new Date().getFullYear()} Glúten Zero</span></footer>
 
@@ -216,7 +224,12 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
 }
 
 export default function App() {
-  if (new URLSearchParams(window.location.search).has("baixar")) return <DownloadLanding/>;
-  if (new URLSearchParams(window.location.search).has("sharedProduct")) return <ShareLanding/>;
-  return <AccessGate>{(userId,location)=><MarketplaceApp userId={userId} location={location}/>}</AccessGate>;
+  const params = new URLSearchParams(window.location.search);
+  return <Suspense fallback={<main role="status" style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:24,color:"#24543b",fontWeight:700}}>Carregando Glúten Zero…</main>}>
+    {params.has("baixar")
+      ? <DownloadLanding/>
+      : params.has("sharedProduct")
+        ? <ShareLanding/>
+        : <AccessGate>{(userId,location)=><MarketplaceApp userId={userId} location={location}/>}</AccessGate>}
+  </Suspense>;
 }
