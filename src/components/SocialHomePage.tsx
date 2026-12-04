@@ -38,26 +38,40 @@ export default function SocialHomePage(){
  useEffect(()=>{const timer=window.setInterval(()=>setSlide(s=>(s+1)%promos.length),6500);return()=>window.clearInterval(timer);},[]);
  const active=promos[slide];
  async function share(){
-  const url=window.location.origin+"/compartilhe-v4.html";
+  const url=window.location.origin+"/compartilhe-v5.html";
   const text="Descubra produtos, ofertas, restaurantes, receitas e experiências sem glúten no Glúten Zero! "+url;
   try{
    const response=await fetch("/gluten-zero-social-card-2026-12-v4.png",{cache:"no-store"});
    if(!response.ok)throw new Error("A imagem oficial não foi encontrada no aplicativo.");
    const blob=await response.blob();
    const file=new File([blob],"gluten-zero.png",{type:"image/png"});
-   if(navigator.share){
-    // Tenta compartilhar o arquivo de imagem diretamente; assim não depende da prévia do link.
+   // Compartilha a arte como anexo somente quando o Android informa suporte real a arquivos.
+   if(navigator.canShare?.({files:[file]})){
     await navigator.share({files:[file],title:"Glúten Zero",text});
+   }else if(navigator.share){
+    // Fallback: envia uma página pública exclusiva com metadados Open Graph e imagem de prévia.
+    await navigator.share({title:"Glúten Zero",text,url});
    }else{
     window.open("/gluten-zero-social-card-2026-12-v4.png","_blank","noopener");
-    await navigator.clipboard.writeText(text);
-    setError("A imagem foi aberta para você anexar à publicação. O link do aplicativo foi copiado.");
+    try{await navigator.clipboard.writeText(text);}catch{}
+    setError("A arte abriu em outra aba. Salve a imagem e compartilhe junto com o link copiado.");
    }
   }catch(e){
    if(e instanceof Error&&e.name!=="AbortError"){
-    window.open("/gluten-zero-social-card-2026-12-v4.png","_blank","noopener");
-    try{await navigator.clipboard.writeText(text);}catch{}
-    setError("A arte abriu em outra aba. Salve ou compartilhe a imagem e use o link copiado.");
+    // Se o compartilhamento do arquivo for recusado pelo destino, tenta enviar o link com prévia.
+    try{
+     if(navigator.share) await navigator.share({title:"Glúten Zero",text,url});
+     else {
+      window.open("/gluten-zero-social-card-2026-12-v4.png","_blank","noopener");
+      await navigator.clipboard.writeText(text);
+      setError("A arte abriu em outra aba. Salve a imagem e compartilhe junto com o link copiado.");
+     }
+    }catch(fallbackError){
+     if(fallbackError instanceof Error&&fallbackError.name!=="AbortError"){
+      try{await navigator.clipboard.writeText(text);}catch{}
+      setError("Não foi possível abrir o compartilhamento. O link foi copiado; use a arte oficial na publicação.");
+     }
+    }
    }
   }
  }
