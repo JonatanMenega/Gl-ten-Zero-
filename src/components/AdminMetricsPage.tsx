@@ -64,57 +64,6 @@ export default function AdminMetricsPage() {
       setChecked(true);
       setLoading(false);
     }
-  }, []); useCallback, useEffect, useState } from "react";
-import type { ReactNode } from "react";
-import { Activity, BarChart3, Clock3, Eye, RefreshCw, Search, ShieldCheck, Store, Users } from "lucide-react";
-import { supabase } from "../lib/supabase";
-import "./admin.css";
-
-type Rank = { id: string; name: string; total: number };
-type Day = { day: string; total: number };
-type Metrics = {
-  total_users: number;
-  new_users_30d: number;
-  active_users_7d: number;
-  active_users_30d: number;
-  total_events: number;
-  page_views: number;
-  interactions: number;
-  events_14d: Day[];
-  top_pages: Rank[];
-  top_products: Rank[];
-  top_stores: Rank[];
-};
-
-const empty: Metrics = {
-  total_users: 0, new_users_30d: 0, active_users_7d: 0, active_users_30d: 0,
-  total_events: 0, page_views: 0, interactions: 0,
-  events_14d: [], top_pages: [], top_products: [], top_stores: [],
-};
-const number = (value: number) => new Intl.NumberFormat("pt-BR").format(value || 0);
-
-export default function AdminMetricsPage() {
-  const [allowed, setAllowed] = useState(false);
-  const [checked, setChecked] = useState(false);
-  const [metrics, setMetrics] = useState<Metrics>(empty);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-
-  const load = useCallback(async () => {
-    if (!supabase) { setError("Conexão com o banco indisponível."); setLoading(false); return; }
-    setLoading(true); setError("");
-    const { data: permission, error: permissionError } = await supabase.rpc("is_app_admin");
-    if (permissionError || permission !== true) {
-      setAllowed(false); setChecked(true); setLoading(false);
-      setError("Acesso restrito. Esta área é exclusiva do administrador.");
-      return;
-    }
-    setAllowed(true); setChecked(true);
-    const { data, error: metricsError } = await supabase.rpc("get_admin_analytics");
-    if (metricsError) setError(metricsError.message);
-    else setMetrics({ ...empty, ...(data as Partial<Metrics>) });
-    setLoading(false);
   }, []);
 
   useEffect(() => { void load(); }, [load]);
