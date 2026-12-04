@@ -22,12 +22,27 @@ export default function AccessGate({ children }: Props) {
 
   useEffect(() => {
     if (!supabase) { setLoading(false); return; }
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
+    let active = true;
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (active) setSession(nextSession);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
-    return () => data.subscription.unsubscribe();
+    supabase.auth.getSession()
+      .then(({ data: sessionData, error: sessionError }) => {
+        if (sessionError) throw sessionError;
+        if (active) setSession(sessionData.session);
+      })
+      .catch((sessionError: unknown) => {
+        if (active) setError(sessionError instanceof Error
+          ? "Não foi possível recuperar sua sessão: " + sessionError.message
+          : "Não foi possível recuperar sua sessão. Tente novamente.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
