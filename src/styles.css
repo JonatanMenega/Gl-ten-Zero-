@@ -214,3 +214,80 @@ button.share-install-cta{border:0;cursor:pointer;font-family:Manrope,sans-serif}
 .directory-message,.directory-error{font-size:13px;padding:14px;border-radius:9px;background:#edf4ea;color:#55745a}
 .directory-error{background:#fff0ed;color:#a64f43}
 @media(max-width:720px){.directory-grid{grid-template-columns:1fr}.directory-heading{align-items:flex-start;flex-direction:column}.directory-heading h2{font-size:28px}.directory-count{font-size:11px}.directory-card{padding:17px}.directory-card h3{font-size:19px}}
+
+
+/* Color-coded navigation system and professional sector identity */
+:root{
+ --gz-green:#174d37;--gz-orange:#e77b27;--gz-blue:#2475bd;--gz-coral:#df625d;
+ --gz-purple:#7650b7;--gz-yellow:#e4a51e;--gz-ink:#213a2c;
+}
+.topbar{box-shadow:0 3px 18px #183c2610}
+.desktop-nav a{position:relative;padding:10px 0;transition:color .18s ease}
+.desktop-nav .nav-products{color:var(--gz-orange)}
+.desktop-nav .nav-places{color:var(--gz-blue)}
+.desktop-nav .nav-recipes{color:#b7830c}
+.desktop-nav .nav-community{color:var(--gz-purple)}
+.desktop-nav a:hover{filter:brightness(.82)}
+.sector-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:22px 0 8px}
+.sector-shortcuts>a{display:grid;grid-template-columns:48px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;min-height:82px;padding:14px 15px;border:1px solid transparent;border-radius:15px;background:#fff;box-shadow:0 7px 22px #1f39240b;transition:transform .18s ease,box-shadow .18s ease}
+.sector-shortcuts>a:hover{transform:translateY(-3px);box-shadow:0 12px 28px #1f392418}
+.sector-shortcuts>a>span{grid-row:1/3;width:46px;height:46px;display:grid;place-items:center;border-radius:13px}
+.sector-shortcuts strong{font:800 14px Manrope,sans-serif;align-self:end;line-height:1.25}
+.sector-shortcuts small{font-size:11px;color:#738174;align-self:start;margin-top:4px}
+.shortcut-products{border-color:#f2ddcc!important;background:linear-gradient(135deg,#fffaf5,#fff)!important;color:#b85d1b}
+.shortcut-products>span{background:#ffead9;color:#d66b20}
+.shortcut-places{border-color:#d6e7f7!important;background:linear-gradient(135deg,#f4f9ff,#fff)!important;color:#236aa8}
+.shortcut-places>span{background:#e0efff;color:#2475bd}
+.shortcut-recipes{border-color:#f3e7bd!important;background:linear-gradient(135deg,#fffdf3,#fff)!important;color:#9a700e}
+.shortcut-recipes>span{background:#fff1bf;color:#c28b0c}
+.shortcut-community{border-color:#e6daf7!important;background:linear-gradient(135deg,#faf7ff,#fff)!important;color:#7047aa}
+.shortcut-community>span{background:#eee4ff;color:#7650b7}
+#ofertas .search-heading h2{color:#bd641f}
+#ofertas .search-heading .section-kicker{color:#d8752b}
+#ofertas .search-box:focus-within{border-color:#eaa16d;box-shadow:0 0 0 3px #e77b271c}
+#ofertas .category-chip.selected{background:#fff0e4;border-color:#f3d2b9;color:#b75e1e}
+#ofertas .price-line strong{color:#d56e22}
+#ofertas .add-offer{border-color:#f0d2bd;color:#b85d1b;background:#fff8f2}
+.sector-places{margin:4px -1.5% 34px;padding:28px 1.5% 8px;border-radius:22px;background:linear-gradient(145deg,#eff7ff 0%,#f8fbff 60%,#fff 100%);border:1px solid #dceafa}
+.sector-places .directory-section{border-top:0;padding-top:12px}
+.sector-places .directory-heading h2{color:#205f9a}
+.sector-places .section-kicker{color:#347fbd}
+.sector-places .directory-count{background:#e0efff;color:#236aa8}
+.sector-places .directory-search:focus-within{border-color:#78aee0;box-shadow:0 0 0 3px #2475bd18}
+.sector-places .directory-filters button.selected{background:#2475bd;border-color:#2475bd}
+.sector-places .directory-primary{background:#2475bd}
+.sector-places .directory-secondary{background:#e4f1ff;color:#205f9a}
+.sector-places .directory-meta svg{color:#3984c3}
+.sector-places .directory-card{border-color:#e0ebf6;box-shadow:0 8px 24px #1b5e9910}
+.sector-recipes{margin:30px -1.5% 34px;padding:28px 1.5%;border-radius:22px;background:linear-gradient(145deg,#fff9e8,#fffdf6 65%,#fff);border:1px solid #f3e6bf}
+.sector-recipes .recipes-page{padding:8px 0 25px}
+.sector-recipes .recipes-hero h2{color:#9b700e}
+.sector-recipes .section-kicker{color:#b48718}
+.sector-recipes .recipes-icon{background:#ffefb9;color:#b47f09}
+.sector-recipes .recipes-search:focus-within{border-color:#e8c65d;box-shadow:0 0 0 3px #e4a51e1b}
+.sector-recipes .recipes-filters button.selected,.sector-recipes .recipe-details-button,.sector-recipes .recipe-add-button{background:#d99d17;border-color:#d99d17;color:#fff}
+.sector-recipes .recipe-card{border-color:#f0e5c8;box-shadow:0 8px 24px #9b74100d}
+.sector-recipes .recipe-card-top>span{background:#fff2c8;color:#936c0d}
+.sector-community{margin:30px -1.5% 34px;padding:28px 1.5%;border-radius:22px;background:linear-gradient(145deg,#f5efff,#fcfaff 65%,#fff);border:1px solid #e8ddf8}
+.sector-community .community-page{padding:8px 0 25px}
+.sector-community .community-hero h2{color:#68439e}
+.sector-community .section-kicker{color:#815db7}
+.sector-community .community-card-title>svg,.sector-community .community-side-title>svg{color:#7650b7}
+.sector-community .community-form-card,.sector-community .community-side{border-color:#e7dcf6;box-shadow:0 8px 24px #67439c0d}
+.sector-community .community-scan-button,.sector-community .community-submit,.sector-community .community-code-row button{background:#7650b7}
+.sector-community .community-refresh{background:#f0e8ff;color:#68439e}
+.sector-community .community-field input:focus,.sector-community .community-field textarea:focus,.sector-community .community-field select:focus{border-color:#a78bd2;box-shadow:0 0 0 3px #7650b718}
+.safety-panel{border-left:5px solid #174d37}
+@media(max-width:900px){.sector-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.desktop-nav{gap:17px}}
+@media(max-width:620px){
+ .sector-shortcuts{gap:9px;margin:14px 0 4px}
+ .sector-shortcuts>a{grid-template-columns:38px 1fr;min-height:76px;padding:10px 9px;column-gap:8px;border-radius:12px}
+ .sector-shortcuts>a>span{width:36px;height:36px;border-radius:10px}
+ .sector-shortcuts>a>span svg{width:19px;height:19px}
+ .sector-shortcuts strong{font-size:11px}
+ .sector-shortcuts small{font-size:9px;line-height:1.3}
+ .sector-places,.sector-recipes,.sector-community{margin:20px -2% 25px;padding:18px 2%;border-radius:16px}
+ .sector-places .directory-section{padding-bottom:30px}
+ .desktop-nav a{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.sector-shortcuts>a{transition:none}}
