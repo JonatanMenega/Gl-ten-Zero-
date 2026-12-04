@@ -160,7 +160,6 @@ function MarketplaceApp({userId}:{userId:string}) {
 
     <main className="page-main">
       {page==="inicio"&&<SocialHomePage/>}
-}
 
       {page==="produtos"&&<>
       {notice&&<div className="notice" role="status"><Info size={17}/>{notice}<button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={16}/></button></div>}
