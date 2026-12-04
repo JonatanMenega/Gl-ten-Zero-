@@ -27,7 +27,7 @@ type QueueItem = {
 };
 
 type ExperienceRow = { id:string; establishment_name:string|null; city:string|null; state:string|null; caption:string; photo_urls:string[]; created_at:string; photos:string[] };
-type ProductReviewRow = { id:string; user_id:string; product_id:string; rating:number; comment:string|null; created_at:string; products:{name:string;brand:string|null;image_url:string|null}|null };
+type ProductReviewRow = { id:string; user_id:string; product_id:string; rating:number; comment:string|null; created_at:string; products:{name:string;brand:string|null;image_url:string|null}[]|null };
 type EstablishmentReviewRow = { id:string; user_id:string; establishment_name:string; city:string; state:string; overall_rating:number; comment:string|null; gluten_safety_category:string; cross_contact_experience:string; created_at:string };
 
 type Props = { onAdminChange: (value: boolean) => void };
@@ -198,8 +198,8 @@ export default function AdminPage({ onAdminChange }: Props) {
       <div className="admin-reviews">
         <div className="admin-heading"><div><h2><MessageSquareText size={21}/> Avaliações pendentes</h2><p>Revise comentários e notas de produtos e estabelecimentos.</p></div><span>{productReviewRows.length+placeReviewRows.length} pendentes</span></div>
         {productReviewRows.map(review=><article className="admin-card" key={review.id}>
-          <div className="admin-card-top"><div><span className="admin-status">Avaliação de produto</span><h3>{review.products?.name||"Produto sem nome relacionado"}</h3><p>{review.products?.brand||"Marca não informada"} · {new Date(review.created_at).toLocaleDateString("pt-BR")}</p><div className="admin-review-stars">{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</div></div>
-          {review.products?.image_url&&<img className="admin-photo" src={review.products.image_url} alt={"Foto de "+review.products.name}/>}</div>
+          <div className="admin-card-top"><div><span className="admin-status">Avaliação de produto</span><h3>{review.products?.[0]?.name||"Produto sem nome relacionado"}</h3><p>{review.products?.[0]?.brand||"Marca não informada"} · {new Date(review.created_at).toLocaleDateString("pt-BR")}</p><div className="admin-review-stars">{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</div></div>
+          {review.products?.[0]?.image_url&&<img className="admin-photo" src={review.products.image_url} alt={"Foto de "+review.products[0].name}/>}</div>
           {review.comment&&<p className="admin-experience-caption">{review.comment}</p>}
           <div className="admin-actions"><button type="button" className="admin-approve" disabled={busyKey===review.id} onClick={()=>void moderateReview(review.id,"product","approved")}><Check size={16}/> Publicar</button><button type="button" className="admin-reject" disabled={busyKey===review.id} onClick={()=>void moderateReview(review.id,"product","rejected")}><X size={16}/> Rejeitar</button></div>
         </article>)}
