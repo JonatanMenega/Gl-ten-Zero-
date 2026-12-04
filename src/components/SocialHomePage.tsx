@@ -38,7 +38,7 @@ export default function SocialHomePage(){
  useEffect(()=>{const timer=window.setInterval(()=>setSlide(s=>(s+1)%promos.length),6500);return()=>window.clearInterval(timer);},[]);
  const active=promos[slide];
  async function share(){
-  const url=window.location.origin+"/compartilhe.html?v=20261204-2";
+  const url=window.location.origin+"/compartilhe-v3.html";
   try{if(navigator.share)await navigator.share({title:"Glúten Zero",text:"Descubra produtos, restaurantes, receitas e experiências sem glúten.",url});else{await navigator.clipboard.writeText(url);setError("Link copiado para compartilhar.");}}catch(e){if(e instanceof Error&&e.name!=="AbortError")setError("Não foi possível abrir o compartilhamento.");}
  }
  return <section className="social-home">
