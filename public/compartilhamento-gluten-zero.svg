@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#063f2b"/><stop offset="1" stop-color="#087847"/></linearGradient>
+ <linearGradient id="lime" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b8ed39"/><stop offset="1" stop-color="#73c900"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe36a"/><stop offset="1" stop-color="#f4a900"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#002817" flood-opacity=".35"/></filter>
+</defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<circle cx="1080" cy="30" r="250" fill="#6ebd28" opacity=".12"/><circle cx="30" cy="620" r="260" fill="#c8f06b" opacity=".08"/>
+<path d="M0 520 Q300 450 580 560 T1200 510 V630 H0Z" fill="#0b8a4c" opacity=".65"/>
+<g transform="translate(74 74)">
+ <circle cx="74" cy="74" r="66" fill="#f6faee"/>
+ <circle cx="74" cy="74" r="54" fill="none" stroke="#087847" stroke-width="9"/>
+ <path d="M43 111 108 43" stroke="#087847" stroke-width="9" stroke-linecap="round"/>
+ <path d="M75 112V52" stroke="#d89a00" stroke-width="6" stroke-linecap="round"/>
+ <g fill="url(#gold)"><path d="M73 56Q49 49 54 32Q72 33 73 56Z"/><path d="M77 69Q99 59 96 43Q79 46 77 69Z"/><path d="M73 81Q50 73 55 58Q72 60 73 81Z"/><path d="M77 94Q98 84 95 68Q79 72 77 94Z"/></g>
+ <text x="158" y="72" font-family="Arial,sans-serif" font-size="62" font-weight="800" fill="#fff">Glúten <tspan fill="#b8ed39">Zero</tspan></text>
+ <text x="160" y="112" font-family="Arial,sans-serif" font-size="22" font-weight="600" letter-spacing="2" fill="#e4f3d6">ESCOLHAS LIVRES. VIDA LEVE.</text>
+</g>
+<g transform="translate(78 275)" font-family="Arial,sans-serif">
+ <text x="0" y="0" font-size="58" font-weight="900" fill="#fff">ENCONTRE SEU</text>
+ <text x="0" y="76" font-size="78" font-weight="900" fill="#c7f25a">MUNDO</text>
+ <rect x="0" y="94" width="460" height="65" rx="13" fill="url(#gold)" transform="rotate(-2 230 126)"/>
+ <text x="20" y="145" font-size="51" font-weight="900" fill="#12442a">SEM GLÚTEN</text>
+ <g font-size="23" font-weight="700" fill="#fff">
+  <text x="0" y="220">● Produtos e ofertas</text><text x="0" y="267">● Restaurantes e mapas</text><text x="0" y="314">● Receitas e comunidade</text>
+ </g>
+</g>
+<g transform="translate(760 70)" filter="url(#shadow)">
+ <rect x="0" y="0" width="330" height="500" rx="44" fill="#101a16" stroke="#d9e8db" stroke-width="5"/>
+ <rect x="15" y="16" width="300" height="468" rx="32" fill="#f7faf3"/>
+ <rect x="111" y="18" width="108" height="16" rx="8" fill="#101a16"/>
+ <rect x="15" y="48" width="300" height="96" rx="24" fill="#087847"/>
+ <text x="42" y="92" font-family="Arial,sans-serif" font-size="29" font-weight="800" fill="#fff">Glúten <tspan fill="#c7f25a">Zero</tspan></text>
+ <text x="42" y="120" font-family="Arial,sans-serif" font-size="14" fill="#e7f4e6">Escolhas livres. Vida leve.</text>
+ <rect x="34" y="160" width="262" height="45" rx="14" fill="#e9efe5"/>
+ <circle cx="57" cy="182" r="9" fill="none" stroke="#53725e" stroke-width="3"/><path d="m64 189 8 8" stroke="#53725e" stroke-width="3" stroke-linecap="round"/>
+ <text x="83" y="188" font-family="Arial,sans-serif" font-size="15" fill="#6a7a6e">Buscar produtos...</text>
+ <rect x="34" y="220" width="262" height="64" rx="17" fill="#0a7d48"/>
+ <text x="165" y="258" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" font-weight="800" fill="#fff">⌗  Escanear produto</text>
+ <g font-family="Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">
+  <rect x="34" y="300" width="78" height="76" rx="15" fill="#ffeadf"/><text x="73" y="344" fill="#b65a28">Ofertas</text>
+  <rect x="127" y="300" width="78" height="76" rx="15" fill="#e2f1ff"/><text x="166" y="344" fill="#27659c">Onde ir</text>
+  <rect x="220" y="300" width="76" height="76" rx="15" fill="#e7f5d8"/><text x="258" y="344" fill="#477d25">Receitas</text>
+ </g>
+ <rect x="34" y="393" width="262" height="70" rx="15" fill="#fff" stroke="#e3eadf"/>
+ <circle cx="69" cy="428" r="21" fill="#f3d6a4"/><path d="M55 432q14-30 28 0" fill="#c78a3a"/>
+ <text x="102" y="421" font-family="Arial,sans-serif" font-size="15" font-weight="800" fill="#174d31">Descubra novidades</text>
+ <text x="102" y="443" font-family="Arial,sans-serif" font-size="12" fill="#66766b">Produtos sem glúten</text>
+</g>
+<text x="78" y="594" font-family="Arial,sans-serif" font-size="24" font-weight="700" fill="#eaf7e4">Descubra. Compare. Compartilhe.</text>
+<path d="M1110 550q25-35 50 0q-25 37-50 0Z" fill="#b8ed39" opacity=".9"/>
+</svg>
