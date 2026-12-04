@@ -14,9 +14,9 @@ import CommunityExperiencePage from "./components/CommunityExperiencePage";
 import SocialHomePage from "./components/SocialHomePage";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  ArrowDownUp, ArrowRight, Bookmark, Camera, Check, CheckCircle2, Download, LogOut, Share2,
+  ArrowDownUp, ArrowRight, Bookmark, Check, LogOut, Share2,
   CircleHelp, Clock3, Heart, Info, MapPin, Menu, Plus, Search,
-  ShieldAlert, ShieldCheck, Sparkles, Store, X, BookOpen, Users, ShoppingBasket, Star
+  ShieldAlert, ShieldCheck, Store, X
 } from "lucide-react";
 
 type Category = "Todos" | "Padaria e biscoitos" | "Massas e grãos" | "Snacks" | "Laticínios" | "Carnes e frios" | "Hortifruti" | "Enlatados e conservas" | "Congelados" | "Bebidas" | "Mercearia";
@@ -122,17 +122,6 @@ function MarketplaceApp({userId}:{userId:string}) {
     return filtered;
   },[offers,search,category,onlySaved,saved,sort]);
 
-  async function shareApp() {
-    const url = `${window.location.origin}/?baixar=1`;
-    const data = { title: "Glúten Zero", text: "Conheça o Glúten Zero: encontre produtos, consulte informações e descubra como instalar o aplicativo.", url };
-    try {
-      if (navigator.share) await navigator.share(data);
-      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); setNotice("Link do Glúten Zero copiado. Agora você pode colar em qualquer rede social."); }
-      else setNotice(`Compartilhe este link: ${url}`);
-    } catch (error) {
-      if (error instanceof Error && error.name !== "AbortError") setNotice("Não foi possível abrir o compartilhamento. Copie o link da página de instalação.");
-    }
-  }
 
   function toggleSaved(id:string) { setSaved(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]); }
   function submitOffer(event:FormEvent<HTMLFormElement>) {
