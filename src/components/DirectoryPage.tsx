@@ -114,6 +114,7 @@ async function searchNearbyOSM(location:UserLocality):Promise<Establishment[]> {
 export default function DirectoryPage({ location }: { location: UserLocality }) {
   const [currentLocation,setCurrentLocation]=useState<UserLocality>(location);
   const [refreshingLocation,setRefreshingLocation]=useState(false);
+  const [locationReady,setLocationReady]=useState(false);
   const [locationMessage,setLocationMessage]=useState("");
   const [items,setItems]=useState<Establishment[]>([]);
   const [loading,setLoading]=useState(true);
@@ -125,6 +126,26 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
 
   useEffect(()=>{setCurrentLocation(location);},[location.latitude,location.longitude,location.city,location.state,location.neighborhood]);
 
+  // A localização do cadastro é apenas um ponto de partida. Ao abrir o diretório,
+  // solicita uma posição GPS nova e só então inicia a busca automática de comércios.
+  useEffect(()=>{
+    let active=true;
+    setRefreshingLocation(true);
+    void (async()=>{
+      try{
+        const fresh=await requestUserLocation(true);
+        let region:Pick<UserLocality,"city"|"state"|"neighborhood">={};
+        try{region=await resolveUserRegion(fresh);}catch{/* busca por coordenadas segue disponível */}
+        if(active){setCurrentLocation({...fresh,...region});setLocationMessage("GPS atualizado para sua posição atual.");}
+      }catch(e){
+        if(active)setLocationMessage(e instanceof Error?e.message:"Não foi possível atualizar o GPS. A busca usará a última localização autorizada.");
+      }finally{
+        if(active){setRefreshingLocation(false);setLocationReady(true);}
+      }
+    })();
+    return()=>{active=false;};
+  },[]);
+
   async function refreshCurrentLocation(){
     setRefreshingLocation(true);setLocationMessage("");setError("");
     try{
@@ -132,12 +153,14 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
       let region:Pick<UserLocality,"city"|"state"|"neighborhood">={};
       try{region=await resolveUserRegion(fresh);}catch{/* coordenadas atuais ainda permitem busca por raio */}
       setCurrentLocation({...fresh,...region});
+      setLocationReady(true);
       setLocationMessage("Localização atualizada. Buscando estabelecimentos ao seu redor.");
-    }catch(e){setLocationMessage(e instanceof Error?e.message:"Não foi possível atualizar sua localização.");}
+    }catch(e){setLocationReady(true);setLocationMessage(e instanceof Error?e.message:"Não foi possível atualizar sua localização.");}
     finally{setRefreshingLocation(false);}
   }
 
   useEffect(()=>{
+    if(!locationReady)return;
     let active=true;
     async function load(){
       setLoading(true);setError("");setNearbyStatus("Buscando supermercados, restaurantes, padarias e lojas próximos…");
@@ -165,7 +188,7 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
     }
     void load();
     return()=>{active=false;};
-  },[currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood]);
+  },[locationReady,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood]);
 
   const visible=useMemo(()=>{
     const term=search.trim().toLocaleLowerCase("pt-BR");
