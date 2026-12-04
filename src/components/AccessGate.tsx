@@ -49,13 +49,13 @@ export default function AccessGate({ children }: Props) {
     let lastRegionLookup = { latitude: location.latitude, longitude: location.longitude };
     const watchId = navigator.geolocation.watchPosition(({ coords }) => {
       const next = { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy };
-      setLocation(current => ({ ...current, ...next }));
+      setLocation(current => current ? ({ ...current, ...next }) : current);
       const rad = (n:number) => n * Math.PI / 180;
       const dLat = rad(coords.latitude - lastRegionLookup.latitude), dLng = rad(coords.longitude - lastRegionLookup.longitude);
       const a = Math.sin(dLat/2)**2 + Math.cos(rad(lastRegionLookup.latitude))*Math.cos(rad(coords.latitude))*Math.sin(dLng/2)**2;
       if (6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)) > 15) {
         lastRegionLookup = { latitude: coords.latitude, longitude: coords.longitude };
-        void resolveUserRegion(next).then(region => setLocation(current => ({ ...current, ...region }))).catch(() => {});
+        void resolveUserRegion(next).then(region => setLocation(current => current ? ({ ...current, ...region }) : current)).catch(() => {});
       }
     }, () => { /* mantém a última posição autorizada */ }, { enableHighAccuracy: false, maximumAge: 120000, timeout: 15000 });
     return () => navigator.geolocation.clearWatch(watchId);
