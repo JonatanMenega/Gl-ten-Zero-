@@ -139,6 +139,8 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   const [cityDropdownOpen,setCityDropdownOpen]=useState(false);
   const [showOtherRegions,setShowOtherRegions]=useState(false);
   const [nearbyStatus,setNearbyStatus]=useState("Buscando locais próximos pela sua localização…");
+  const [nearbyProducts,setNearbyProducts]=useState<Array<{id:string;price:number;observed_at:string;valid_until:string|null;source_url:string|null;products:{id:string;name:string;brand:string|null;quantity:string|null;gluten_evidence:string;category:string|null}[];stores:{name:string;city:string;state:string}[]}>>([]);
+  const [productsStatus,setProductsStatus]=useState("Localizando produtos com preço informado nas lojas próximas…");
 
   useEffect(()=>{setCurrentLocation(location);setCityQuery(location.city ? `${location.city}${location.state ? ", "+location.state : ""}` : "");},[location.latitude,location.longitude,location.city,location.state,location.neighborhood]);
 
@@ -245,6 +247,29 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     return()=>{active=false;};
   },[locationReady,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood]);
 
+  useEffect(()=>{
+    if(!locationReady||!supabase)return;
+    let active=true;
+    void (async()=>{
+      setProductsStatus("Buscando produtos sem glúten com preço vigente em lojas próximas…");
+      const {data:ids,error:idsError}=await supabase.rpc("nearby_store_ids",{p_lat:currentLocation.latitude,p_lng:currentLocation.longitude,p_radius_m:30000,p_city:currentLocation.city||null,p_state:currentLocation.state||null,p_neighborhood:currentLocation.neighborhood||null});
+      if(!active)return;
+      if(idsError){setNearbyProducts([]);setProductsStatus("Não foi possível consultar os preços das lojas próximas.");return;}
+      const storeIds=(ids||[]).map((row:{store_id:string})=>row.store_id);
+      if(!storeIds.length){setNearbyProducts([]);setProductsStatus("Ainda não há lojas cadastradas com preços na região identificada.");return;}
+      const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+      const freshness=new Date(Date.now()-7*86400000).toISOString();
+      const {data,error}=await supabase.from("price_observations").select("id,price,observed_at,valid_until,source_url,products!inner(id,name,brand,quantity,gluten_evidence,category),stores!inner(name,city,state)").in("store_id",storeIds).in("verification_status",["source_verified","receipt_verified","retailer_confirmed"]).not("valid_until","is",null).gte("valid_until",today).gte("observed_at",freshness).order("observed_at",{ascending:false});
+      if(!active)return;
+      if(error){setNearbyProducts([]);setProductsStatus("Não foi possível carregar os preços verificados agora.");return;}
+      const rows=(data||[]) as typeof nearbyProducts;
+      const glutenRows=rows.filter(row=>["certified_gluten_free","manufacturer_confirmed","label_claim_found"].includes(row.products?.[0]?.gluten_evidence||""));
+      setNearbyProducts(glutenRows);
+      setProductsStatus(glutenRows.length?glutenRows.length+" produtos sem glúten com preço vigente encontrados em lojas próximas.":"Nenhum preço verificado e vigente de produto sem glúten foi encontrado nas lojas próximas.");
+    })();
+    return()=>{active=false;};
+  },[locationReady,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood]);
+
   const visible=useMemo(()=>{
     const term=search.trim().toLocaleLowerCase("pt-BR");
     return items.filter(place=>{
@@ -300,6 +325,19 @@ export default function DirectoryPage({ location, onLocationChange }: { location
         <div className="directory-source">{place.image_source_url&&place.image_source_name?<>Foto: <a href={place.image_source_url} target="_blank" rel="noreferrer">{place.image_source_name} <ExternalLink size={12}/></a> · </>:null}Fonte: <a href={place.source_url} target="_blank" rel="noreferrer">{place.source_name} <ExternalLink size={12}/></a> · Consultado em {new Date(place.source_checked_at+"T12:00:00").toLocaleDateString("pt-BR")}</div>
       </article>)}
     </div>
+<section className="nearby-gluten-products" aria-label="Produtos sem glúten disponíveis em lojas próximas">
+      <div className="directory-heading"><div><span className="section-kicker">DISPONIBILIDADE NA REGIÃO</span><h2>Produtos sem glúten em lojas próximas</h2><p>Somente registros com preço, fonte e validade conferidos.</p></div></div>
+      <p className="directory-message">{productsStatus}</p>
+      {nearbyProducts.length>0&&<div className="directory-grid">{nearbyProducts.map(row=><article className="directory-card nearby-product-card" key={row.id}>
+        <span className="directory-type">{row.products?.[0]?.category||"Produto"}</span><h3>{row.products?.[0]?.name||"Produto sem nome"}</h3>
+        <p className="directory-details">{row.products?.[0]?.brand||"Marca não informada"}{row.products?.[0]?.quantity?" · "+row.products[0].quantity:""}</p>
+        <div className="gluten-status gluten-gluten_free_options"><ShieldCheck size={16}/><span>{row.products?.[0]?.gluten_evidence==="certified_gluten_free"?"Sem glúten — evidência cadastrada":row.products?.[0]?.gluten_evidence==="manufacturer_confirmed"?"Fabricante confirmou":"Fonte informa alegação sem glúten; confira o rótulo"}</span></div>
+        <strong className="nearby-product-price">{Number(row.price).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong>
+        <p className="directory-details">{row.stores?.[0]?.name||"Loja"} · {row.stores?.[0]?.city||currentLocation.city}/{row.stores?.[0]?.state||currentLocation.state}</p>
+        <p className="directory-source">Preço observado em {new Date(row.observed_at).toLocaleDateString("pt-BR")}{row.valid_until?" · válido até "+new Date(row.valid_until+"T12:00:00").toLocaleDateString("pt-BR"):""}</p>
+        {row.source_url&&<a className="directory-secondary" href={row.source_url} target="_blank" rel="noreferrer">Consultar fonte</a>}
+      </article>)}</div>}
+    </section>
     <p className="directory-disclaimer">Os dados são informações públicas do OpenStreetMap e do cadastro do Glúten Zero. Fotos, telefone, horários e outros campos só aparecem quando foram publicados pela fonte; não é possível garantir que todos os estabelecimentos tenham esses dados. A presença no mapa não confirma opções sem glúten: ligue antes e confirme ingredientes e prevenção de contaminação cruzada. A rota abre no Google Maps com o destino do estabelecimento.</p>
   </section>;
 }
