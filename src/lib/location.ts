@@ -7,7 +7,7 @@ export type UserLocality = {
   neighborhood?: string | null;
 };
 
-export function requestUserLocation(): Promise<UserLocality> {
+export function requestUserLocation(forceFresh = false): Promise<UserLocality> {
   return new Promise((resolve, reject) => {
     if (!("geolocation" in navigator)) {
       reject(new Error("Este navegador não oferece suporte à localização."));
@@ -27,7 +27,7 @@ export function requestUserLocation(): Promise<UserLocality> {
         };
         reject(new Error(messages[error.code] ?? "Não foi possível obter sua localização."));
       },
-      { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
+      { enableHighAccuracy: forceFresh, timeout: 20000, maximumAge: forceFresh ? 0 : 300000 },
     );
   });
 }
