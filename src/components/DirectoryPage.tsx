@@ -52,7 +52,7 @@ const addressOf = (p:Establishment) => [p.address,p.neighborhood,p.city,p.state,
 const mapSearch = (p:Establishment) => "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : p.name+", "+addressOf(p));
 const mapRoute = (p:Establishment) => "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : addressOf(p))+"&travelmode=driving";
 const wazeRoute = (p:Establishment) => "https://waze.com/ul?"+(p.latitude!=null&&p.longitude!=null ? "ll="+p.latitude+"%2C"+p.longitude+"&navigate=yes" : "q="+encodeURIComponent(addressOf(p))+"&navigate=yes");
-const first = (...values:(string|undefined)[]) => values.find(v=>v && v.trim())?.trim() || "";
+const first = (...values:(string|null|undefined)[]) => values.find(v=>v && v.trim())?.trim() || "";
 function osmToPlace(el:OSMElement, location:UserLocality):Establishment|null {
   const t=el.tags||{}, lat=el.lat??el.center?.lat, lon=el.lon??el.center?.lon, name=first(t.name,t["name:pt"]);
   if(!name || lat==null || lon==null) return null;
