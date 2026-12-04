@@ -70,18 +70,21 @@ function osmToPlace(el:OSMElement, location:UserLocality):Establishment|null {
   const neighborhood=first(t["addr:suburb"],t["addr:neighbourhood"],t["addr:district"])||null;
   const commons=first(t.wikimedia_commons);
   const image=first(t.image,commons ? "https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(commons.replace(/^File:/,"")) : "");
+  const glutenTag=first(t["diet:gluten_free"],t["diet:gluten_free:only"],t["gluten_free"]).toLowerCase();
+  const dedicated=glutenTag==="only"||t["diet:gluten_free:only"]==="yes";
+  const glutenCategory:Establishment["gluten_category"]=dedicated?"dedicated_gluten_free":(["yes","designated","available"].includes(glutenTag)?"gluten_free_options":"availability_unconfirmed");
   const details=[
     t.cuisine ? "Tipo de comida: "+t.cuisine : "",
     t.brand ? "Bandeira: "+t.brand : "",
     t.description ? t.description : "",
-    t["diet:gluten_free"] ? "Informação de dieta sem glúten cadastrada no OpenStreetMap: "+t["diet:gluten_free"] : ""
+    glutenTag ? "Informação de dieta sem glúten cadastrada no OpenStreetMap: "+glutenTag : ""
   ].filter(Boolean).join(" · ");
   return {
     id:"osm-"+el.type+"-"+el.id,name,establishment_type:type,address:street,neighborhood,city,state,
     postal_code:first(t["addr:postcode"])||null,phone:first(t.phone,t["contact:phone"])||null,
     whatsapp:first(t["contact:whatsapp"])||null,website:first(t.website,t["contact:website"])||null,
-    opening_hours:first(t.opening_hours)||null,gluten_category:"availability_unconfirmed",
-    gluten_details:"Estabelecimento encontrado por localização. Confirme diretamente se oferece opções sem glúten e como evita contaminação cruzada.",
+    opening_hours:first(t.opening_hours)||null,gluten_category:glutenCategory,
+    gluten_details:glutenCategory==="dedicated_gluten_free"?"A fonte pública indica atendimento exclusivamente sem glúten; confirme diretamente os procedimentos e a informação atual.":glutenCategory==="gluten_free_options"?"A fonte pública informa opção sem glúten; confirme ingredientes e prevenção de contaminação cruzada.":"Estabelecimento encontrado por localização. A fonte não confirma opções sem glúten; consulte antes de ir.",
     source_name:"OpenStreetMap",source_url:"https://www.openstreetmap.org/"+el.type+"/"+el.id,
     source_checked_at:new Date().toISOString().slice(0,10),latitude:lat,longitude:lon,
     image_url:image||null,image_source_url:image||null,image_source_name:image?"OpenStreetMap / Wikimedia Commons":null,
