@@ -147,3 +147,30 @@ main{padding:0 7.2%}.hero{min-height:375px;margin-top:34px;border-radius:22px;ba
 @media(max-width:620px){.catalog-item-actions{align-items:flex-start}.product-share-button{font-size:11px;padding:8px}.share-landing{padding:16px 12px 24px}.share-landing-header{align-items:flex-start;flex-direction:column;margin-bottom:16px}.share-landing-header img{width:140px}.share-landing-header span{font-size:11px}.share-landing-product{padding:18px}.share-landing-image{height:185px}.share-landing-product h1{font-size:27px}.share-channel-grid button{font-size:12px}}
 
 button.share-install-cta{border:0;cursor:pointer;font-family:Manrope,sans-serif}.share-install-message{font-size:12px;line-height:1.5;color:#4c704f;background:#eff6eb;border-radius:8px;padding:10px 12px;margin:10px 0 0;width:100%}
+
+
+/* Homepage share and PWA installation entry points */
+.hero-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:22px}
+.hero-actions .hero-link{margin-top:0}
+.hero-share-button,.hero-download-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 15px;border:1px solid #d7e4d4;border-radius:8px;background:#fff;color:#276343;font:700 13px Manrope,sans-serif;text-decoration:none;cursor:pointer}
+.hero-download-button{background:#176b4a;border-color:#176b4a;color:#fff}
+.hero-share-button:hover{background:#f0f6ed}
+.hero-download-button:hover{background:#10583c}
+.download-landing{min-height:100vh;background:linear-gradient(155deg,#f2f7ef,#e5efe2);padding:22px 18px 30px;color:#294635}
+.download-header{max-width:900px;margin:0 auto 24px;display:flex;justify-content:space-between;align-items:center;gap:15px}
+.download-header img{width:150px;max-height:48px;object-fit:contain}
+.download-back{display:inline-flex;align-items:center;gap:7px;color:#477653;text-decoration:none;font-size:13px;font-weight:700}
+.download-card{max-width:760px;margin:0 auto;background:#fff;border:1px solid #e3ebdf;border-radius:20px;padding:clamp(22px,5vw,42px);box-shadow:0 18px 55px #284d3414}
+.download-card h1{font:800 clamp(28px,5vw,42px)/1.12 Manrope,sans-serif;letter-spacing:-1.4px;color:#214b35;margin:12px 0}
+.download-lead{font-size:15px;line-height:1.7;color:#6e7e70;max-width:620px}
+.download-main-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin:15px 0 4px;padding:14px 20px;border:0;border-radius:9px;background:#176b4a;color:#fff;font:800 14px Manrope,sans-serif;cursor:pointer}
+.download-message{padding:11px 13px;background:#eff6eb;border-radius:8px;color:#426b4b;font-size:13px;line-height:1.5}
+.download-instructions{display:grid;gap:18px;margin:26px 0}
+.download-instructions article{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:18px;background:#f8faf6;border:1px solid #e8eee5;border-radius:12px}
+.download-icon{width:42px;height:42px;border-radius:11px;background:#e7f0e3;color:#39734d;display:grid;place-items:center}
+.download-instructions h2{font:800 17px Manrope,sans-serif;color:#2e573b;margin:0 0 8px}
+.download-instructions ol{margin:0;padding-left:20px;color:#647568;font-size:13px;line-height:1.8}
+.download-share-button{display:inline-flex;align-items:center;gap:8px;border:1px solid #dce8d9;border-radius:8px;padding:11px 15px;background:#fff;color:#276343;font:700 13px Manrope,sans-serif;cursor:pointer}
+.download-note{margin:17px 0 0;color:#829082;font-size:11px;line-height:1.6}
+.download-footer{text-align:center;max-width:760px;margin:18px auto 0;color:#829082;font-size:11px}
+@media(max-width:620px){.hero-actions{gap:8px}.hero-actions>*{flex:1 1 auto}.hero-actions .hero-link{width:100%}.hero-share-button,.hero-download-button{font-size:12px;padding:0 10px}.download-header{align-items:flex-start;flex-direction:column}.download-header img{width:140px}.download-card{padding:22px 18px}.download-instructions article{grid-template-columns:36px 1fr;padding:14px}.download-icon{width:36px;height:36px}}
