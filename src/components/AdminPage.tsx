@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Check, Clock3, Image as ImageIcon, ShieldCheck, X } from "lucide-react";
+import { Check, Clock3, Image as ImageIcon, MessageSquareText, ShieldCheck, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import "./admin.css";
 
@@ -27,6 +27,8 @@ type QueueItem = {
 };
 
 type ExperienceRow = { id:string; establishment_name:string|null; city:string|null; state:string|null; caption:string; photo_urls:string[]; created_at:string; photos:string[] };
+type ProductReviewRow = { id:string; user_id:string; product_id:string; rating:number; comment:string|null; created_at:string; products:{name:string;brand:string|null;image_url:string|null}|null };
+type EstablishmentReviewRow = { id:string; user_id:string; establishment_name:string; city:string; state:string; overall_rating:number; comment:string|null; gluten_safety_category:string; cross_contact_experience:string; created_at:string };
 
 type Props = { onAdminChange: (value: boolean) => void };
 
@@ -38,16 +40,37 @@ export default function AdminPage({ onAdminChange }: Props) {
   const [busyKey, setBusyKey] = useState("");
   const [message, setMessage] = useState("");
   const [experienceRows, setExperienceRows] = useState<ExperienceRow[]>([]);
+  const [productReviewRows, setProductReviewRows] = useState<ProductReviewRow[]>([]);
+  const [placeReviewRows, setPlaceReviewRows] = useState<EstablishmentReviewRow[]>([]);
 
   const loadQueue = useCallback(async () => {
     const client = supabase;
     if (!client) return;
     setLoading(true);
     const { data, error } = await client.rpc("get_moderation_queue");
-    if (error) {
-      setMessage(error.message);
-      setRows([]);
-      setLoading(false);
+    if (error) { setMessage(error.message); setRows([]); }
+    else {
+      const base = (data ?? []) as QueueItem[];
+      const hydrated = await Promise.all(base.map(async (item) => {
+        const path = item.photo_urls?.[0];
+        if (!path) return item;
+        const { data: signed } = await client.storage.from("community-products").createSignedUrl(path, 900);
+        return { ...item, photoUrl: signed?.signedUrl };
+      }));
+      setRows(hydrated);
+    }
+    const [experienceResult, productReviewsResult, placeReviewsResult] = await Promise.all([
+      client.from("community_posts").select("id,establishment_name,city,state,caption,photo_urls,created_at").eq("moderation_status","pending").order("created_at",{ascending:false}).limit(50),
+      client.from("product_reviews").select("id,user_id,product_id,rating,comment,created_at,products(name,brand,image_url)").eq("moderation_status","pending").order("created_at",{ascending:false}).limit(50),
+      client.from("establishment_reviews").select("id,user_id,establishment_name,city,state,overall_rating,comment,gluten_safety_category,cross_contact_experience,created_at").eq("moderation_status","pending").order("created_at",{ascending:false}).limit(50)
+    ]);
+    if (!experienceResult.error) setExperienceRows((experienceResult.data || []).map((post:any) => ({...post, photos:(post.photo_urls || []).map((path:string) => client.storage.from("community-experiences").getPublicUrl(path).data.publicUrl)})) as ExperienceRow[]);
+    else setMessage(experienceResult.error.message);
+    if (!productReviewsResult.error) setProductReviewRows((productReviewsResult.data || []) as ProductReviewRow[]);
+    else setMessage(productReviewsResult.error.message);
+    if (!placeReviewsResult.error) setPlaceReviewRows((placeReviewsResult.data || []) as EstablishmentReviewRow[]);
+    else setMessage(placeReviewsResult.error.message);
+    setLoading(false);
       return;
     }
     const base = (data ?? []) as QueueItem[];
@@ -129,6 +152,16 @@ export default function AdminPage({ onAdminChange }: Props) {
     await loadQueue();
   }
 
+  async function moderateReview(id:string, kind:"product"|"establishment", decision:"approved"|"rejected") {
+    if (!supabase) return;
+    setBusyKey(id); setMessage("");
+    const rpc = kind === "product" ? "moderate_product_review" : "moderate_establishment_review";
+    const { error } = await supabase.rpc(rpc, { p_review_id:id, p_decision:decision });
+    setBusyKey("");
+    if (error) { setMessage(error.message); return; }
+    setMessage(decision === "approved" ? "Avaliação publicada." : "Avaliação rejeitada.");
+    await loadQueue();
+  }
   if (!checked || !allowed) return null;
 
   const grouped = Array.from(new Map(rows.map(row => [row.submission_id, row])).values());
@@ -181,6 +214,22 @@ export default function AdminPage({ onAdminChange }: Props) {
             </article>
           );
         })}
+      </div>
+      <div className="admin-reviews">
+        <div className="admin-heading"><div><h2><MessageSquareText size={21}/> Avaliações pendentes</h2><p>Revise comentários e notas de produtos e estabelecimentos.</p></div><span>{productReviewRows.length+placeReviewRows.length} pendentes</span></div>
+        {productReviewRows.map(review=><article className="admin-card" key={review.id}>
+          <div className="admin-card-top"><div><span className="admin-status">Avaliação de produto</span><h3>{review.products?.name||"Produto sem nome relacionado"}</h3><p>{review.products?.brand||"Marca não informada"} · {new Date(review.created_at).toLocaleDateString("pt-BR")}</p><div className="admin-review-stars>{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</div></div>
+          {review.products?.image_url&&<img className="admin-photo" src={review.products.image_url} alt={"Foto de "+review.products.name}/>}</div>
+          {review.comment&&<p className="admin-experience-caption">{review.comment}</p>}
+          <div className="admin-actions"><button type="button" className="admin-approve" disabled={busyKey===review.id} onClick={()=>void moderateReview(review.id,"product","approved")}><Check size={16}/> Publicar</button><button type="button" className="admin-reject" disabled={busyKey===review.id} onClick={()=>void moderateReview(review.id,"product","rejected")}><X size={16}/> Rejeitar</button></div>
+        </article>)}
+        {placeReviewRows.map(review=><article className="admin-card" key={review.id}>
+          <div className="admin-card-top"><div><span className="admin-status">Avaliação de estabelecimento</span><h3>{review.establishment_name}</h3><p>{review.city}/{review.state} · {new Date(review.created_at).toLocaleDateString("pt-BR")}</p><div className="admin-review-stars>{"★".repeat(review.overall_rating)}{"☆".repeat(5-review.overall_rating)}</div></div></div>
+          <p className="admin-experience-caption">Opções sem glúten: {review.gluten_safety_category} · Contato cruzado: {review.cross_contact_experience}</p>
+          {review.comment&&<p className="admin-experience-caption">{review.comment}</p>}
+          <div className="admin-actions"><button type="button" className="admin-approve" disabled={busyKey===review.id} onClick={()=>void moderateReview(review.id,"establishment","approved")}><Check size={16}/> Publicar</button><button type="button" className="admin-reject" disabled={busyKey===review.id} onClick={()=>void moderateReview(review.id,"establishment","rejected")}><X size={16}/> Rejeitar</button></div>
+        </article>)}
+        {productReviewRows.length+placeReviewRows.length===0&&<div className="admin-empty">Nenhuma avaliação aguardando revisão.</div>}
       </div>
       <div className="admin-experiences">
         <div className="admin-heading"><div><h2><ImageIcon size={21}/> Experiências com fotos</h2><p>Revise relatos e imagens antes de publicar no mural da comunidade.</p></div><span>{experienceRows.length} pendentes</span></div>
