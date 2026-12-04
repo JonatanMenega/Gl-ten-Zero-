@@ -8,6 +8,7 @@ type Rank = { id: string; name: string; total: number };
 type Day = { day: string; total: number };
 type Metrics = {
   total_users: number;
+  new_users_30d: number;
   active_users_7d: number;
   active_users_30d: number;
   total_events: number;
@@ -20,7 +21,7 @@ type Metrics = {
 };
 
 const empty: Metrics = {
-  total_users: 0, active_users_7d: 0, active_users_30d: 0,
+  total_users: 0, new_users_30d: 0, active_users_7d: 0, active_users_30d: 0,
   total_events: 0, page_views: 0, interactions: 0,
   events_14d: [], top_pages: [], top_products: [], top_stores: [],
 };
@@ -67,6 +68,7 @@ export default function AdminMetricsPage() {
       {error && <div className="admin-message" role="alert">{error}</div>}
       <div className="metrics-grid">
         <Metric icon={<Users/>} label="Usuários cadastrados" value={number(metrics.total_users)} detail="Contas existentes no Supabase"/>
+        <Metric icon={<Users/>} label="Novos usuários (30 dias)" value={number(metrics.new_users_30d)} detail="Contas criadas nos últimos 30 dias"/>
         <Metric icon={<Activity/>} label="Ativos nos últimos 7 dias" value={number(metrics.active_users_7d)} detail="Usuários com atividade registrada"/>
         <Metric icon={<Users/>} label="Ativos nos últimos 30 dias" value={number(metrics.active_users_30d)} detail="Usuários com atividade registrada"/>
         <Metric icon={<Eye/>} label="Visualizações de páginas" value={number(metrics.page_views)} detail="Eventos de navegação registrados"/>
