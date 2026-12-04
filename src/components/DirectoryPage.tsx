@@ -20,6 +20,9 @@ type Establishment = {
   source_name: string;
   source_url: string;
   source_checked_at: string;
+  image_url: string | null;
+  image_source_url: string | null;
+  image_source_name: string | null;
 };
 
 const typeLabel: Record<Establishment["establishment_type"], string> = {
@@ -66,7 +69,7 @@ export default function DirectoryPage() {
       }
       const { data, error: queryError } = await supabase
         .from("establishments")
-        .select("id,name,establishment_type,address,neighborhood,city,state,postal_code,phone,whatsapp,website,opening_hours,gluten_category,gluten_details,source_name,source_url,source_checked_at")
+        .select("id,name,establishment_type,address,neighborhood,city,state,postal_code,phone,whatsapp,website,opening_hours,gluten_category,gluten_details,source_name,source_url,source_checked_at,image_url,image_source_url,image_source_name")
         .eq("is_published", true)
         .order("city")
         .order("name");
@@ -112,6 +115,7 @@ export default function DirectoryPage() {
     {!loading && !error && visible.length === 0 && <p className="directory-message">Nenhum estabelecimento encontrado com esse filtro.</p>}
     <div className="directory-grid">
       {visible.map(place => <article className="directory-card" key={place.id}>
+        <div className="directory-photo-wrap">{place.image_url ? <img className="directory-photo" src={place.image_url} alt={"Foto de "+place.name} loading="lazy" onError={event => { event.currentTarget.style.display="none"; }} /> : <div className="directory-photo-placeholder"><Store size={34}/><strong>{place.name}</strong><small>Foto do estabelecimento em atualização</small></div>}</div>
         <div className="directory-card-top">
           <span className="directory-type">{typeLabel[place.establishment_type]}</span>
           <span className="directory-pin"><MapPin size={15}/>{place.city}/{place.state}</span>
@@ -133,7 +137,7 @@ export default function DirectoryPage() {
           <a className="directory-secondary" href={mapSearch(place)} target="_blank" rel="noreferrer"><MapPin size={16}/> Ver mapa</a>
           <a className="directory-secondary" href={wazeRoute(place)} target="_blank" rel="noreferrer">Waze</a>
         </div>
-        <div className="directory-source">Fonte: <a href={place.source_url} target="_blank" rel="noreferrer">{place.source_name} <ExternalLink size={12}/></a> · Consultado em {new Date(place.source_checked_at + "T12:00:00").toLocaleDateString("pt-BR")}</div>
+        <div className="directory-source">{place.image_source_url && place.image_source_name ? <>Foto: <a href={place.image_source_url} target="_blank" rel="noreferrer">{place.image_source_name} <ExternalLink size={12}/></a> · </> : null}Fonte: <a href={place.source_url} target="_blank" rel="noreferrer">{place.source_name} <ExternalLink size={12}/></a> · Consultado em {new Date(place.source_checked_at + "T12:00:00").toLocaleDateString("pt-BR")}</div>
       </article>)}
     </div>
     <p className="directory-disclaimer">Informações públicas podem mudar. Confirme telefone, horário, estoque e disponibilidade antes de sair. A classificação sem glúten descreve o que a fonte informa; não substitui a confirmação direta dos procedimentos contra contaminação cruzada.</p>
