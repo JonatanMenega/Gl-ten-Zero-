@@ -13,7 +13,7 @@ import ReviewsPage from "./components/ReviewsPage";
 import CommunityExperiencePage from "./components/CommunityExperiencePage";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, Download, LogOut, Share2,
+  ArrowDownUp, ArrowRight, Bookmark, Camera, Check, CheckCircle2, Download, LogOut, Share2,
   CircleHelp, Clock3, Heart, Info, MapPin, Menu, Plus, Search,
   ShieldAlert, ShieldCheck, Sparkles, Store, X, BookOpen, Users, ShoppingBasket, Star
 } from "lucide-react";
