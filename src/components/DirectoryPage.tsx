@@ -124,7 +124,7 @@ export default function DirectoryPage() {
         {place.gluten_details && <p className="directory-details">{place.gluten_details}</p>}
         <div className="directory-meta">
           <span><MapPin size={16}/><span>{addressOf(place)}</span></span>
-          {place.phone && <a href={"tel:" + place.phone.replace(/[^+\\d]/g, "")}><Phone size={16}/>{place.phone}</a>}
+          {place.phone && <a href={"tel:" + place.phone.replace(/[^+\d]/g, "")}><Phone size={16}/>{place.phone}</a>}
           {place.opening_hours && <span><Clock3 size={16}/><span>{place.opening_hours}</span></span>}
           {place.website && <a href={place.website} target="_blank" rel="noreferrer"><Globe size={16}/>Site oficial</a>}
         </div>
