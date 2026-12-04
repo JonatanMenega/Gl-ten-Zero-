@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Clock3, ExternalLink, Globe, MapPin, Navigation, Phone, Search, ShieldCheck, Store, Utensils, Wheat } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
+type UserLocality = { latitude:number; longitude:number; accuracy:number };
 type Establishment = {
   id: string;
   name: string;
@@ -20,6 +21,8 @@ type Establishment = {
   source_name: string;
   source_url: string;
   source_checked_at: string;
+  latitude: number | null;
+  longitude: number | null;
   image_url: string | null;
   image_source_url: string | null;
   image_source_name: string | null;
@@ -53,12 +56,14 @@ const mapRoute = (place: Establishment) =>
 const wazeRoute = (place: Establishment) =>
   "https://waze.com/ul?q=" + encodeURIComponent(addressOf(place)) + "&navigate=yes";
 
-export default function DirectoryPage() {
+export default function DirectoryPage({ location }: { location: UserLocality }) {
   const [items, setItems] = useState<Establishment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [kind, setKind] = useState<"all" | "restaurants" | "markets" | "specialty">("all");
   const [search, setSearch] = useState("");
+  const [showOtherRegions, setShowOtherRegions] = useState(false);
+  const distanceKm = (lat:number,lng:number) => { const rad=(n:number)=>n*Math.PI/180; const dLat=rad(lat-location.latitude),dLng=rad(lng-location.longitude); const a=Math.sin(dLat/2)**2+Math.cos(rad(location.latitude))*Math.cos(rad(lat))*Math.sin(dLng/2)**2; return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)); };
 
   useEffect(() => {
     let active = true;
@@ -69,7 +74,7 @@ export default function DirectoryPage() {
       }
       const { data, error: queryError } = await supabase
         .from("establishments")
-        .select("id,name,establishment_type,address,neighborhood,city,state,postal_code,phone,whatsapp,website,opening_hours,gluten_category,gluten_details,source_name,source_url,source_checked_at,image_url,image_source_url,image_source_name")
+        .select("id,name,establishment_type,address,neighborhood,city,state,postal_code,phone,whatsapp,website,opening_hours,gluten_category,gluten_details,source_name,source_url,source_checked_at,image_url,image_source_url,image_source_name,latitude,longitude")
         .eq("is_published", true)
         .order("city")
         .order("name");
@@ -87,9 +92,11 @@ export default function DirectoryPage() {
     return items.filter(place => {
       const matchesKind = kind === "all" || (kind === "restaurants" ? place.establishment_type === "restaurant" : kind === "markets" ? place.establishment_type === "market" : ["bakery", "health_store", "food_supplier"].includes(place.establishment_type));
       const matchesTerm = !term || [place.name, place.address, place.neighborhood || "", place.city, typeLabel[place.establishment_type], glutenLabel[place.gluten_category]].join(" ").toLocaleLowerCase("pt-BR").includes(term);
-      return matchesKind && matchesTerm;
+      const hasCoordinates = place.latitude !== null && place.longitude !== null;
+      const isNearby = hasCoordinates && distanceKm(Number(place.latitude),Number(place.longitude)) <= 30;
+      return matchesKind && matchesTerm && (showOtherRegions || isNearby);
     });
-  }, [items, kind, search]);
+  }, [items, kind, search, location.latitude, location.longitude, showOtherRegions]);
 
   return <section className="directory-section" id="onde-encontrar">
     <div className="directory-heading">
@@ -98,8 +105,10 @@ export default function DirectoryPage() {
         <h2>Onde encontrar</h2>
         <p>Restaurantes, padarias, mercados e lojas com opções sem glúten.</p>
       </div>
-      <span className="directory-count"><MapPin size={15}/>{items.length} locais cadastrados</span>
+      <span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span>
     </div>
+    <div className="directory-location-note"><MapPin size={15}/> Busca baseada na localização atual, atualizada enquanto você se desloca.</div>
+    <button type="button" className="directory-region-toggle" onClick={()=>setShowOtherRegions(value=>!value)}>{showOtherRegions ? "Voltar aos locais próximos" : "Ver estabelecimentos de outras regiões"}</button>
     <label className="directory-search">
       <Search size={19}/>
       <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar por nome, bairro ou cidade" aria-label="Buscar estabelecimentos"/>
