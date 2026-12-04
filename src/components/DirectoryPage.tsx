@@ -142,7 +142,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   const [cityDropdownOpen,setCityDropdownOpen]=useState(false);
   const [showOtherRegions,setShowOtherRegions]=useState(false);
   const [nearbyStatus,setNearbyStatus]=useState("Buscando locais próximos pela sua localização…");
-  const [nearbyProducts,setNearbyProducts]=useState<Array<{id:string;price:number;observed_at:string;valid_until:string|null;source_url:string|null;products:{id:string;name:string;brand:string|null;quantity:string|null;gluten_evidence:string;category:string|null}[];stores:{name:string;city:string;state:string}[]}>>([]);
+  const [nearbyProducts,setNearbyProducts]=useState<Array<{id:string;name:string;brand:string|null;quantity:string|null;gluten_evidence:string;category:string|null;price:number|null;observed_at:string|null;valid_until:string|null;source_url:string|null;store_name:string|null;store_city:string|null;store_state:string|null}>>([]);
   const [productsStatus,setProductsStatus]=useState("Localizando produtos com preço informado nas lojas próximas…");
 
   useEffect(()=>{setCurrentLocation(location);setCityQuery(location.city ? `${location.city}${location.state ? ", "+location.state : ""}` : "");},[location.latitude,location.longitude,location.city,location.state,location.neighborhood]);
@@ -254,21 +254,49 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     if(!locationReady||!supabase)return;
     let active=true;
     void (async()=>{
-      setProductsStatus("Buscando produtos sem glúten com preço vigente em lojas próximas…");
-      const {data:ids,error:idsError}=await supabase.rpc("nearby_store_ids",{p_lat:currentLocation.latitude,p_lng:currentLocation.longitude,p_radius_m:30000,p_city:currentLocation.city||null,p_state:currentLocation.state||null,p_neighborhood:currentLocation.neighborhood||null});
+      setProductsStatus("Buscando produtos sem glúten cadastrados e ofertas nas lojas próximas…");
+      const evidence=["certified_gluten_free","manufacturer_confirmed","label_claim_found"];
+      const {data:products,error:productsError}=await supabase.from("products")
+        .select("id,name,brand,quantity,gluten_evidence,category")
+        .in("gluten_evidence",evidence).order("name").limit(200);
       if(!active)return;
-      if(idsError){setNearbyProducts([]);setProductsStatus("Não foi possível consultar os preços das lojas próximas.");return;}
-      const storeIds=(ids||[]).map((row:{store_id:string})=>row.store_id);
-      if(!storeIds.length){setNearbyProducts([]);setProductsStatus("Ainda não há lojas cadastradas com preços na região identificada.");return;}
+      if(productsError){setNearbyProducts([]);setProductsStatus("Não foi possível carregar o catálogo de produtos sem glúten.");return;}
+      const catalog=(products||[]) as Array<{id:string;name:string;brand:string|null;quantity:string|null;gluten_evidence:string;category:string|null}>;
+      if(!catalog.length){setNearbyProducts([]);setProductsStatus("Ainda não há produtos com informação de glúten cadastrados no catálogo.");return;}
+
       const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-      const freshness=new Date(Date.now()-7*86400000).toISOString();
-      const {data,error}=await supabase.from("price_observations").select("id,price,observed_at,valid_until,source_url,products!inner(id,name,brand,quantity,gluten_evidence,category),stores!inner(name,city,state)").in("store_id",storeIds).in("verification_status",["source_verified","receipt_verified","retailer_confirmed"]).not("valid_until","is",null).gte("valid_until",today).gte("observed_at",freshness).order("observed_at",{ascending:false});
+      const freshness=new Date(Date.now()-30*86400000).toISOString();
+      let priceRows:Array<{id:string;price:number;observed_at:string;valid_until:string|null;source_url:string|null;products:{id:string}[];stores:{name:string;city:string;state:string}[]}>=[];
+      const {data:ids}=await supabase.rpc("nearby_store_ids",{p_lat:currentLocation.latitude,p_lng:currentLocation.longitude,p_radius_m:30000,p_city:currentLocation.city||null,p_state:currentLocation.state||null,p_neighborhood:currentLocation.neighborhood||null});
+      if(active){
+        const storeIds=(ids||[]).map((row:{store_id:string})=>row.store_id);
+        if(storeIds.length){
+          const {data}=await supabase.from("price_observations")
+            .select("id,price,observed_at,valid_until,source_url,products!inner(id),stores!inner(name,city,state)")
+            .in("store_id",storeIds)
+            .in("verification_status",["source_verified","receipt_verified","retailer_confirmed"])
+            .gte("observed_at",freshness).order("observed_at",{ascending:false});
+          if(data) priceRows=data as typeof priceRows;
+        }
+      }
       if(!active)return;
-      if(error){setNearbyProducts([]);setProductsStatus("Não foi possível carregar os preços verificados agora.");return;}
-      const rows=(data||[]) as typeof nearbyProducts;
-      const glutenRows=rows.filter(row=>["certified_gluten_free","manufacturer_confirmed","label_claim_found"].includes(row.products?.[0]?.gluten_evidence||""));
-      setNearbyProducts(glutenRows);
-      setProductsStatus(glutenRows.length?glutenRows.length+" produtos sem glúten com preço vigente encontrados em lojas próximas.":"Nenhum preço verificado e vigente de produto sem glúten foi encontrado nas lojas próximas.");
+      const productsWithPrices=catalog.map(product=>{
+        const matching=priceRows.filter(row=>row.products?.[0]?.id===product.id&&(!row.valid_until||row.valid_until>=today));
+        const best=matching.sort((a,b)=>Number(a.price)-Number(b.price))[0];
+        return {
+          ...product,
+          price:best?Number(best.price):null,
+          observed_at:best?.observed_at||null,
+          valid_until:best?.valid_until||null,
+          source_url:best?.source_url||null,
+          store_name:best?.stores?.[0]?.name||null,
+          store_city:best?.stores?.[0]?.city||null,
+          store_state:best?.stores?.[0]?.state||null
+        };
+      });
+      setNearbyProducts(productsWithPrices);
+      const withPrice=productsWithPrices.filter(product=>product.price!=null).length;
+      setProductsStatus(catalog.length+" produtos no catálogo; "+withPrice+" com preço verificado registrado em lojas próximas. Os demais aparecem para consulta, mesmo sem preço.");
     })();
     return()=>{active=false;};
   },[locationReady,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood]);
@@ -329,15 +357,15 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       </article>)}
     </div>
 <section className="nearby-gluten-products" aria-label="Produtos sem glúten disponíveis em lojas próximas">
-      <div className="directory-heading"><div><span className="section-kicker">DISPONIBILIDADE NA REGIÃO</span><h2>Produtos sem glúten em lojas próximas</h2><p>Somente registros com preço, fonte e validade conferidos.</p></div></div>
+      <div className="directory-heading"><div><span className="section-kicker">DISPONIBILIDADE NA REGIÃO</span><h2>Produtos sem glúten para consultar na região</h2><p>O catálogo não depende de preço ou foto; ofertas locais aparecem quando há registro verificado.</p></div></div>
       <p className="directory-message">{productsStatus}</p>
       {nearbyProducts.length>0&&<div className="directory-grid">{nearbyProducts.map(row=><article className="directory-card nearby-product-card" key={row.id}>
-        <span className="directory-type">{row.products?.[0]?.category||"Produto"}</span><h3>{row.products?.[0]?.name||"Produto sem nome"}</h3>
-        <p className="directory-details">{row.products?.[0]?.brand||"Marca não informada"}{row.products?.[0]?.quantity?" · "+row.products[0].quantity:""}</p>
-        <div className="gluten-status gluten-gluten_free_options"><ShieldCheck size={16}/><span>{row.products?.[0]?.gluten_evidence==="certified_gluten_free"?"Sem glúten — evidência cadastrada":row.products?.[0]?.gluten_evidence==="manufacturer_confirmed"?"Fabricante confirmou":"Fonte informa alegação sem glúten; confira o rótulo"}</span></div>
-        <strong className="nearby-product-price">{Number(row.price).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong>
-        <p className="directory-details">{row.stores?.[0]?.name||"Loja"} · {row.stores?.[0]?.city||currentLocation.city}/{row.stores?.[0]?.state||currentLocation.state}</p>
-        <p className="directory-source">Preço observado em {new Date(row.observed_at).toLocaleDateString("pt-BR")}{row.valid_until?" · válido até "+new Date(row.valid_until+"T12:00:00").toLocaleDateString("pt-BR"):""}</p>
+        <span className="directory-type">{row.category||"Produto"}</span><h3>{row.name||"Produto sem nome"}</h3>
+        <p className="directory-details">{row.brand||"Marca não informada"}{row.quantity?" · "+row.quantity:""}</p>
+        <div className="gluten-status gluten-gluten_free_options"><ShieldCheck size={16}/><span>{row.gluten_evidence==="certified_gluten_free"?"Sem glúten — evidência cadastrada":row.gluten_evidence==="manufacturer_confirmed"?"Fabricante confirmou":"Fonte informa alegação sem glúten; confira o rótulo"}</span></div>
+        <strong className="nearby-product-price">{row.price!=null?Number(row.price).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):"Conferir preços"}</strong>
+        <p className="directory-details">{row.store_name?row.store_name+" · "+[row.store_city,row.store_state].filter(Boolean).join("/"):"Conferir disponibilidade nas lojas próximas"}</p>
+        {row.observed_at&&<p className="directory-source">Preço observado em {new Date(row.observed_at).toLocaleDateString("pt-BR")}{row.valid_until?" · válido até "+new Date(row.valid_until+"T12:00:00").toLocaleDateString("pt-BR"):""}</p>}
         {row.source_url&&<a className="directory-secondary" href={row.source_url} target="_blank" rel="noreferrer">Consultar fonte</a>}
       </article>)}</div>}
     </section>
