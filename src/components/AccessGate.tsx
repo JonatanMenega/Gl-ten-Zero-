@@ -75,13 +75,18 @@ export default function AccessGate({ children }: Props) {
     try {
       if (mode === "signup") {
         const { data, error: authError } = await supabase.auth.signUp({
-          email, password,
+          email: email.trim().toLowerCase(), password,
           options: { data: { full_name: name.trim() } },
         });
         if (authError) throw authError;
-        setMessage(data.session ? "Conta criada. Bem-vindo ao Glúten Zero!" : "Conta criada. Confirme seu e-mail para entrar.");
+        if (data.session) {
+          setSession(data.session);
+          setMessage("Conta criada e acesso liberado. Bem-vindo ao Glúten Zero!");
+        } else {
+          setMessage("O cadastro foi recebido, mas o Supabase não liberou uma sessão. Confira se a opção de confirmação de e-mail continua desativada no projeto e tente entrar.");
+        }
       } else {
-        const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+        const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
         if (authError) throw authError;
       }
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível concluir o cadastro."); }
