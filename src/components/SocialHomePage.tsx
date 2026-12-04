@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Camera, ChevronRight, MapPin, MessageCircle, RefreshCw, Share2, ShoppingBasket, Star, Utensils } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
-type Place={id:string;name:string;city:string|null;state:string|null;establishment_type:string|null;image_url:string|null;gluten_safety_category:string|null};
+type Place={id:string;name:string;city:string|null;state:string|null;establishment_type:string|null;image_url:string|null;gluten_category:string|null};
 type Product={id:string;name:string;brand:string|null;image_url:string|null;gluten_evidence:string|null};
 type Post={id:string;establishment_name:string|null;city:string|null;state:string|null;caption:string;photo_urls:string[];created_at:string;photos:string[]};
 
@@ -23,7 +23,7 @@ export default function SocialHomePage(){
   if(!supabase){setError("Não foi possível conectar ao catálogo.");setLoading(false);return;}
   setLoading(true);setError("");
   const [placeResult,productResult,postResult]=await Promise.all([
-   supabase.from("establishments").select("id,name,city,state,establishment_type,image_url,gluten_safety_category").eq("is_published",true).not("image_url","is",null).order("name").limit(12),
+   supabase.from("establishments").select("id,name,city,state,establishment_type,image_url,gluten_category").eq("is_published",true).not("image_url","is",null).order("name").limit(12),
    supabase.from("products").select("id,name,brand,image_url,gluten_evidence").not("image_url","is",null).order("name").limit(8),
    supabase.from("community_posts").select("id,establishment_name,city,state,caption,photo_urls,created_at").eq("moderation_status","approved").order("created_at",{ascending:false}).limit(12)
   ]);
