@@ -78,7 +78,6 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
   const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria e biscoitos"});
 
   useEffect(()=>storage.write("gz:offers:"+userId,offers),[offers]);
-  useEffect(()=>{ if(supabase) void supabase.rpc("track_analytics_event",{p_event_name:"page_view",p_page_name:page,p_entity_type:null,p_entity_id:null}); },[page,userId]);
   useEffect(()=>{if(!supabase)return;void supabase.rpc("track_analytics_event",{p_event_name:"page_view",p_page_name:page});},[page,userId]);
   useEffect(()=>{const term=search.trim();const client=supabase;if(term.length<2||!client)return;const timer=window.setTimeout(()=>{void client.rpc("track_analytics_event",{p_event_name:"search",p_page_name:page});},900);return()=>window.clearTimeout(timer);},[search,page,userId]);
   useEffect(() => {
