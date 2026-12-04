@@ -71,26 +71,6 @@ export default function AdminPage({ onAdminChange }: Props) {
     if (!placeReviewsResult.error) setPlaceReviewRows((placeReviewsResult.data || []) as EstablishmentReviewRow[]);
     else setMessage(placeReviewsResult.error.message);
     setLoading(false);
-      return;
-    }
-    const base = (data ?? []) as QueueItem[];
-    const hydrated = await Promise.all(base.map(async (item) => {
-      const path = item.photo_urls?.[0];
-      if (!path) return item;
-      const { data: signed } = await client.storage.from("community-products").createSignedUrl(path, 900);
-      return { ...item, photoUrl: signed?.signedUrl };
-    }));
-    setRows(hydrated);
-    const { data: experienceData, error: experienceError } = await client.from("community_posts")
-      .select("id,establishment_name,city,state,caption,photo_urls,created_at")
-      .eq("moderation_status","pending").order("created_at",{ascending:false}).limit(50);
-    if (!experienceError) {
-      setExperienceRows((experienceData || []).map((post:any) => ({
-        ...post,
-        photos: (post.photo_urls || []).map((path:string) => client.storage.from("community-experiences").getPublicUrl(path).data.publicUrl)
-      })) as ExperienceRow[]);
-    }
-    setLoading(false);
   }, []);
 
   useEffect(() => {
