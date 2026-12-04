@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Bookmark, Camera, CheckCircle2, CircleHelp,
+  ArrowLeft, ArrowRight, Bookmark, Camera, CheckCircle2,
   MapPin, MessageSquareText, Search, ShieldCheck, SkipForward, Store,
-  Utensils, X
+  Utensils
 } from "lucide-react";
 import "./tutorial.css";
 
