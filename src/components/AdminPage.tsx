@@ -26,6 +26,8 @@ type QueueItem = {
   photoUrl?: string;
 };
 
+type ExperienceRow = { id:string; establishment_name:string|null; city:string|null; state:string|null; caption:string; photo_urls:string[]; created_at:string; photos:string[] };
+
 type Props = { onAdminChange: (value: boolean) => void };
 
 export default function AdminPage({ onAdminChange }: Props) {
@@ -35,6 +37,7 @@ export default function AdminPage({ onAdminChange }: Props) {
   const [loading, setLoading] = useState(false);
   const [busyKey, setBusyKey] = useState("");
   const [message, setMessage] = useState("");
+  const [experienceRows, setExperienceRows] = useState<ExperienceRow[]>([]);
 
   const loadQueue = useCallback(async () => {
     const client = supabase;
@@ -55,6 +58,15 @@ export default function AdminPage({ onAdminChange }: Props) {
       return { ...item, photoUrl: signed?.signedUrl };
     }));
     setRows(hydrated);
+    const { data: experienceData, error: experienceError } = await client.from("community_posts")
+      .select("id,establishment_name,city,state,caption,photo_urls,created_at")
+      .eq("moderation_status","pending").order("created_at",{ascending:false}).limit(50);
+    if (!experienceError) {
+      setExperienceRows((experienceData || []).map((post:any) => ({
+        ...post,
+        photos: (post.photo_urls || []).map((path:string) => client.storage.from("community-experiences").getPublicUrl(path).data.publicUrl)
+      })) as ExperienceRow[]);
+    }
     setLoading(false);
   }, []);
 
@@ -103,6 +115,17 @@ export default function AdminPage({ onAdminChange }: Props) {
     setBusyKey("");
     if (error) { setMessage(error.message); return; }
     setMessage(decision === "verified" ? "Preço verificado." : "Preço rejeitado.");
+    await loadQueue();
+  }
+
+  async function moderateExperience(id:string, decision:"approved"|"rejected") {
+    if (!supabase) return;
+    setBusyKey(id);
+    setMessage("");
+    const { error } = await supabase.rpc("moderate_community_post", { p_post_id:id, p_decision:decision });
+    setBusyKey("");
+    if (error) { setMessage(error.message); return; }
+    setMessage(decision === "approved" ? "Experiência publicada no mural." : "Experiência rejeitada.");
     await loadQueue();
   }
 
@@ -158,6 +181,19 @@ export default function AdminPage({ onAdminChange }: Props) {
             </article>
           );
         })}
+      </div>
+      <div className="admin-experiences">
+        <div className="admin-heading"><div><h2><ImageIcon size={21}/> Experiências com fotos</h2><p>Revise relatos e imagens antes de publicar no mural da comunidade.</p></div><span>{experienceRows.length} pendentes</span></div>
+        {experienceRows.length===0 && <div className="admin-empty">Nenhuma experiência aguardando revisão.</div>}
+        {experienceRows.map(post=><article className="admin-card" key={post.id}>
+          <div className="admin-card-top"><div><span className="admin-status">Experiência aguardando revisão</span><h3>{post.establishment_name||"Local não informado"}</h3><p>{post.city?post.city+"/"+post.state:"Sem localização"} · {new Date(post.created_at).toLocaleDateString("pt-BR")}</p></div></div>
+          <div className="admin-experience-photos">{post.photos.map((url,index)=><a href={url} target="_blank" rel="noreferrer" key={url}><img src={url} alt={"Foto enviada "+(index+1)}/></a>)}</div>
+          <p className="admin-experience-caption">{post.caption}</p>
+          <div className="admin-actions">
+            <button type="button" className="admin-approve" disabled={busyKey===post.id} onClick={()=>void moderateExperience(post.id,"approved")}><Check size={16}/> Publicar</button>
+            <button type="button" className="admin-reject" disabled={busyKey===post.id} onClick={()=>void moderateExperience(post.id,"rejected")}><X size={16}/> Rejeitar</button>
+          </div>
+        </article>)}
       </div>
     </section>
   );
