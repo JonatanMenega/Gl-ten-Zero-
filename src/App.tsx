@@ -64,7 +64,7 @@ function MarketplaceApp({userId}:{userId:string}) {
     const syncPage=()=>{
       const next=window.location.hash.replace("#","")||"inicio";
       setPage(next);
-      window.scrollTo({top:0,behavior:"instant"});
+      window.scrollTo({top:0,behavior:"auto"});
     };
     window.addEventListener("hashchange",syncPage);
     return()=>window.removeEventListener("hashchange",syncPage);
