@@ -59,6 +59,16 @@ function MarketplaceApp({userId}:{userId:string}) {
   const [showSubmit,setShowSubmit]=useState(false);
   const [showInfo,setShowInfo]=useState(false);
   const [mobileMenu,setMobileMenu]=useState(false);
+  const [page,setPage]=useState(()=>window.location.hash.replace("#","")||"inicio");
+  useEffect(()=>{
+    const syncPage=()=>{
+      const next=window.location.hash.replace("#","")||"inicio";
+      setPage(next);
+      window.scrollTo({top:0,behavior:"instant"});
+    };
+    window.addEventListener("hashchange",syncPage);
+    return()=>window.removeEventListener("hashchange",syncPage);
+  },[]);
   const [isAdmin,setIsAdmin]=useState(false);
   const [notice,setNotice]=useState("");
   const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria e biscoitos"});
@@ -137,24 +147,25 @@ function MarketplaceApp({userId}:{userId:string}) {
     <header className="topbar">
       <a className="brand" href="#inicio" aria-label="Glúten Zero início"><img className="brand-image" src="/brand-logo.svg" alt="Glúten Zero" /></a>
       <nav className={mobileMenu?"desktop-nav open":"desktop-nav"} aria-label="Navegação principal">
-        <a className="active nav-products" href="#ofertas" onClick={()=>setMobileMenu(false)}>Produtos e ofertas</a>
-        <a className="nav-places" href="#onde-encontrar" onClick={()=>setMobileMenu(false)}>Onde encontrar</a><a className="nav-recipes" href="#receitas" onClick={()=>setMobileMenu(false)}>Receitas</a><a className="nav-community" href="#comunidade" onClick={()=>setMobileMenu(false)}>Contribuições</a><a className="nav-experiences" href="#experiencias" onClick={()=>setMobileMenu(false)}>Experiências</a><a className="nav-reviews" href="#avaliacoes" onClick={()=>setMobileMenu(false)}>Avaliações</a>{isAdmin&&<a href="#admin" onClick={()=>setMobileMenu(false)}>Moderação</a>}<a href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
+        <a className={page==="produtos"?"active nav-products":"nav-products"} href="#produtos" onClick={()=>setMobileMenu(false)}>Produtos e ofertas</a>
+        <a className={page==="onde-encontrar"?"active nav-places":"nav-places"} href="#onde-encontrar" onClick={()=>setMobileMenu(false)}>Onde encontrar</a><a className={page==="receitas"?"active nav-recipes":"nav-recipes"} href="#receitas" onClick={()=>setMobileMenu(false)}>Receitas</a><a className={page==="contribuicoes"?"active nav-community":"nav-community"} href="#contribuicoes" onClick={()=>setMobileMenu(false)}>Contribuições</a><a className={page==="experiencias"?"active nav-experiences":"nav-experiences"} href="#experiencias" onClick={()=>setMobileMenu(false)}>Experiências</a><a className={page==="avaliacoes"?"active nav-reviews":"nav-reviews"} href="#avaliacoes" onClick={()=>setMobileMenu(false)}>Avaliações</a>{isAdmin&&<a className={page==="admin"?"active":""} href="#admin" onClick={()=>setMobileMenu(false)}>Moderação</a>}<a className={page==="como-funciona"?"active":""} href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
         <span className="nav-location"><MapPin size={15}/> Sua região autorizada</span>
       </nav>
       <div className="top-actions">
-        <button className={onlySaved?"saved-button active":"saved-button"} type="button" onClick={()=>{setOnlySaved(!onlySaved);setCategory("Todos");}} aria-pressed={onlySaved}><Bookmark size={16}/><span>Salvos</span><b>{saved.length}</b></button>
+        <button className={onlySaved?"saved-button active":"saved-button"} type="button" onClick={()=>{setOnlySaved(!onlySaved);setCategory("Todos");window.location.hash="#produtos";}} aria-pressed={onlySaved}><Bookmark size={16}/><span>Salvos</span><b>{saved.length}</b></button>
         <button className="account-exit" type="button" onClick={()=>{void supabase?.auth.signOut();}} aria-label="Sair da conta" title="Sair da conta"><LogOut size={16}/></button><button className="mobile-menu" type="button" aria-label="Abrir menu" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button>
       </div>
     </header>
 
-    <main id="inicio">
+    <main className="page-main">
+      {page==="inicio"&&<>
       <section className="hero">
         <div className="hero-copy">
           <div className="eyebrow"><Sparkles size={14}/> LIBERDADE PARA ESCOLHER MELHOR</div>
           <h1>Encontrar produtos<br/><em>sem glúten ficou fácil.</em></h1>
           <p>Descubra opções, acompanhe preços e encontre oportunidades em um só lugar.</p>
           <div className="hero-actions">
-            <a className="hero-link" href="#ofertas">Encontrar ofertas <ArrowRight size={17}/></a>
+            <a className="hero-link" href="#produtos">Encontrar ofertas <ArrowRight size={17}/></a>
             <button className="hero-share-button" type="button" onClick={()=>void shareApp()}><Share2 size={17}/> Compartilhar</button>
             <a className="hero-download-button" href="/?baixar=1"><Download size={17}/> Baixar o app</a>
           </div>
@@ -164,17 +175,19 @@ function MarketplaceApp({userId}:{userId:string}) {
       </section>
 
       <nav className="sector-shortcuts" aria-label="Acesso rápido às áreas do Glúten Zero">
-        <a className="shortcut-products" href="#ofertas"><span><ShoppingBasket size={23}/></span><strong>Produtos e ofertas</strong><small>Catálogo e preços</small></a>
+        <a className="shortcut-products" href="#produtos"><span><ShoppingBasket size={23}/></span><strong>Produtos e ofertas</strong><small>Catálogo e preços</small></a>
         <a className="shortcut-places" href="#onde-encontrar"><span><MapPin size={23}/></span><strong>Onde encontrar</strong><small>Mercados e restaurantes</small></a>
         <a className="shortcut-recipes" href="#receitas"><span><BookOpen size={23}/></span><strong>Receitas</strong><small>Ideias para cozinhar</small></a>
-        <a className="shortcut-community" href="#comunidade"><span><Users size={23}/></span><strong>Contribuições</strong><small>Cadastre produtos</small></a>
+        <a className="shortcut-community" href="#contribuicoes"><span><Users size={23}/></span><strong>Contribuições</strong><small>Cadastre produtos</small></a>
         <a className="shortcut-experiences" href="#experiencias"><span><Camera size={23}/></span><strong>Experiências</strong><small>Fotos e relatos</small></a>
         <a className="shortcut-reviews" href="#avaliacoes"><span><Star size={23}/></span><strong>Avaliações</strong><small>Opine sobre produtos e locais</small></a>
       </nav>
+      </>}
 
+      {page==="produtos"&&<>
       {notice&&<div className="notice" role="status"><Info size={17}/>{notice}<button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={16}/></button></div>}
 
-      <section className="search-panel" id="ofertas">
+      <section className="search-panel" id="produtos">
         <div className="search-heading"><div><span className="section-kicker">DESCUBRA O QUE ESTÁ PERTO</span><h2>Ofertas e produtos</h2></div><span className="demo-pill"><span className="live-dot"/> Catálogo público + ofertas locais</span></div>
         <label className="search-box"><Search size={20}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Busque produto, marca ou mercado..." aria-label="Buscar produto, marca ou mercado"/>{search&&<button type="button" aria-label="Limpar busca" onClick={()=>setSearch("")}><X size={17}/></button>}</label>
         <div className="toolbar"><div className="category-row" aria-label="Filtrar por categoria">{categories.map(item=><button key={item} type="button" className={category===item?"category-chip selected":"category-chip"} onClick={()=>setCategory(item)}>{item}</button>)}</div><label className="sort-control"><ArrowDownUp size={15}/><span>Ordenar:</span><select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Ordenar ofertas"><option value="relevance">Relevância</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option><option value="discount">Maior desconto</option></select></label></div>
@@ -211,14 +224,14 @@ function MarketplaceApp({userId}:{userId:string}) {
         </article>)}</div>:<div className="empty-state"><Search size={26}/><strong>Nenhum produto encontrado</strong><span>Altere a busca ou os filtros para ver outros itens.</span><button type="button" onClick={()=>{setSearch("");setCategory("Todos");setOnlySaved(false);}}>Limpar filtros</button></div>}
       </section>
 
-      <div className="sector-places"><DirectoryPage/></div>
-      <div className="sector-recipes"><RecipesPage userId={userId}/></div>
-      <div className="sector-community"><CommunityPage userId={userId}/></div>
-      <div className="sector-reviews"><ReviewsPage userId={userId}/></div>
-      <div className="sector-experiences"><CommunityExperiencePage userId={userId}/></div>
-      <AdminPage onAdminChange={setIsAdmin}/>
-
-      <section className="safety-panel" id="como-funciona"><div className="safety-icon"><ShieldCheck size={24}/></div><div className="safety-copy"><h3>Segurança vem antes do preço</h3><p>Um produto só deve ser considerado adequado após conferir as informações da embalagem e do fabricante. Preços e itens demonstrativos não representam ofertas reais.</p></div><button type="button" onClick={()=>setShowInfo(!showInfo)} aria-expanded={showInfo}><CircleHelp size={17}/> Entenda</button>{showInfo&&<div className="safety-extra">O Glúten Zero não presume que um alimento é livre de glúten pelo nome, categoria ou aparência. Cada informação deverá indicar sua fonte, data e nível de verificação. Em caso de dúvida, não considere o produto seguro apenas com base neste aplicativo.</div>}</section>
+      </>}
+      {page==="onde-encontrar"&&<div className="page-sector sector-places"><DirectoryPage/></div>}
+      {page==="receitas"&&<div className="page-sector sector-recipes"><RecipesPage userId={userId}/></div>}
+      {page==="contribuicoes"&&<div className="page-sector sector-community"><CommunityPage userId={userId}/></div>}
+      {page==="avaliacoes"&&<div className="page-sector sector-reviews"><ReviewsPage userId={userId}/></div>}
+      {page==="experiencias"&&<div className="page-sector sector-experiences"><CommunityExperiencePage userId={userId}/></div>}
+      {page==="como-funciona"&&<section className="safety-panel page-safety" id="como-funciona"><div className="safety-icon"><ShieldCheck size={24}/></div><div className="safety-copy"><h3>Segurança vem antes do preço</h3><p>Um produto só deve ser considerado adequado após conferir as informações da embalagem e do fabricante. Preços e itens demonstrativos não representam ofertas reais.</p></div><button type="button" onClick={()=>setShowInfo(!showInfo)} aria-expanded={showInfo}><CircleHelp size={17}/> Entenda</button>{showInfo&&<div className="safety-extra">O Glúten Zero não presume que um alimento é livre de glúten pelo nome, categoria ou aparência. Cada informação deverá indicar sua fonte, data e nível de verificação. Em caso de dúvida, não considere o produto seguro apenas com base neste aplicativo.</div>}</section>}
+      <div className="admin-route" style={{display:page==="admin"?"block":"none"}}><AdminPage onAdminChange={setIsAdmin}/></div>
     </main>
     <footer><a className="brand footer-brand" href="#inicio"><img className="brand-image" src="/brand-logo.svg" alt="Glúten Zero" /></a><span>Informação clara. Escolhas conscientes.</span><span>© {new Date().getFullYear()} Glúten Zero</span></footer>
 
