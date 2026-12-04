@@ -8,6 +8,7 @@ import ShareLanding from "./components/ShareLanding";
 import DownloadLanding from "./components/DownloadLanding";
 import CommunityPage from "./components/CommunityPage";
 import AdminPage from "./components/AdminPage";
+import AdminMetricsPage from "./components/AdminMetricsPage";
 import MetricsPage from "./components/MetricsPage";
 import DirectoryPage from "./components/DirectoryPage";
 import ReviewsPage from "./components/ReviewsPage";
@@ -76,6 +77,7 @@ function MarketplaceApp({userId}:{userId:string}) {
   const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria e biscoitos"});
 
   useEffect(()=>storage.write("gz:offers:"+userId,offers),[offers]);
+  useEffect(()=>{ if(supabase) void supabase.rpc("track_analytics_event",{p_event_name:"page_view",p_page_name:page,p_entity_type:null,p_entity_id:null}); },[page,userId]);
   useEffect(()=>{if(!supabase)return;void supabase.rpc("track_analytics_event",{p_event_name:"page_view",p_page_name:page});},[page,userId]);
   useEffect(()=>{const term=search.trim();if(term.length<2||!supabase)return;const timer=window.setTimeout(()=>{void supabase.rpc("track_analytics_event",{p_event_name:"search",p_page_name:page});},900);return()=>window.clearTimeout(timer);},[search,page,userId]);
   useEffect(() => {
@@ -84,6 +86,7 @@ function MarketplaceApp({userId}:{userId:string}) {
     const controller = new AbortController();
     const timeout = window.setTimeout(async () => {
       setCatalogLoading(true); setCatalogError("");
+      if (supabase) void supabase.rpc("track_analytics_event",{p_event_name:"search",p_page_name:page,p_entity_type:null,p_entity_id:null});
       try { setCatalogProducts(await searchOpenFoodFacts(term, controller.signal)); }
       catch (error) { if (!controller.signal.aborted) setCatalogError(error instanceof Error ? error.message : "Falha na consulta ao catálogo público."); }
       finally { if (!controller.signal.aborted) setCatalogLoading(false); }
@@ -200,6 +203,7 @@ function MarketplaceApp({userId}:{userId:string}) {
       {page==="avaliacoes"&&<div className="page-sector sector-reviews"><ReviewsPage userId={userId}/></div>}
       {page==="experiencias"&&<div className="page-sector sector-experiences"><CommunityExperiencePage userId={userId}/></div>}
       {page==="metricas"&&isAdmin&&<MetricsPage/>}\n      {page==="como-funciona"&&<section className="safety-panel page-safety" id="como-funciona"><div className="safety-icon"><ShieldCheck size={24}/></div><div className="safety-copy"><h3>Segurança vem antes do preço</h3><p>Um produto só deve ser considerado adequado após conferir as informações da embalagem e do fabricante. Preços e itens demonstrativos não representam ofertas reais.</p></div><button type="button" onClick={()=>setShowInfo(!showInfo)} aria-expanded={showInfo}><CircleHelp size={17}/> Entenda</button>{showInfo&&<div className="safety-extra">O Glúten Zero não presume que um alimento é livre de glúten pelo nome, categoria ou aparência. Cada informação deverá indicar sua fonte, data e nível de verificação. Em caso de dúvida, não considere o produto seguro apenas com base neste aplicativo.</div>}</section>}
+      <div className="admin-route" style={{display:page==="metricas"?"block":"none"}}><AdminMetricsPage/></div>
       <div className="admin-route" style={{display:page==="admin"?"block":"none"}}><AdminPage onAdminChange={setIsAdmin}/></div>
     </main>
     <footer><a className="brand footer-brand" href="#inicio"><img className="brand-image" src="/brand-logo.svg" alt="Glúten Zero" /></a><span>Informação clara. Escolhas conscientes.</span><span>© {new Date().getFullYear()} Glúten Zero</span></footer>
