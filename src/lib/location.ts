@@ -4,6 +4,7 @@ export type UserLocality = {
   accuracy: number;
   city?: string | null;
   state?: string | null;
+  neighborhood?: string | null;
 };
 
 export function requestUserLocation(): Promise<UserLocality> {
@@ -32,15 +33,19 @@ export function requestUserLocation(): Promise<UserLocality> {
 }
 
 
-export async function resolveUserRegion(location: UserLocality): Promise<Pick<UserLocality, "city" | "state">> {
+export async function resolveUserRegion(location: UserLocality): Promise<Pick<UserLocality, "city" | "state" | "neighborhood">> {
   const endpoint = new URL("https://api.bigdatacloud.net/data/reverse-geocode-client");
   endpoint.searchParams.set("latitude", String(location.latitude));
   endpoint.searchParams.set("longitude", String(location.longitude));
   endpoint.searchParams.set("localityLanguage", "pt");
   const response = await fetch(endpoint.toString(), { headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Não foi possível identificar a cidade da localização atual.");
-  const data = await response.json() as { city?: string; locality?: string; principalSubdivisionCode?: string; principalSubdivision?: string };
+  const data = await response.json() as { city?: string; locality?: string; localityInfo?: { administrative?: Array<{ name?: string; adminLevel?: number }> }; principalSubdivisionCode?: string; principalSubdivision?: string };
   const city = data.city || data.locality || "";
   const state = data.principalSubdivisionCode?.split("-").pop() || data.principalSubdivision || "";
-  return { city: city || null, state: state || null };
+  const administrative = data.localityInfo?.administrative || [];
+  const neighborhood = data.locality && data.city && data.locality.toLocaleLowerCase("pt-BR") !== data.city.toLocaleLowerCase("pt-BR")
+    ? data.locality
+    : administrative.find(item => item.adminLevel === 5 || item.adminLevel === 6)?.name || null;
+  return { city: city || null, state: state || null, neighborhood: neighborhood || null };
 }
