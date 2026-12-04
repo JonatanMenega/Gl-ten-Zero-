@@ -7,52 +7,40 @@ export type UserLocality = {
   neighborhood?: string | null;
 };
 
-export function requestUserLocation(forceFresh = false): Promise<UserLocality> {
+export function requestUserLocation(_forceFresh = false): Promise<UserLocality> {
   return new Promise((resolve, reject) => {
     if (!("geolocation" in navigator)) {
       reject(new Error("Este navegador não oferece suporte à localização. Abra o Glúten Zero no Chrome atualizado."));
       return;
     }
 
-    const readPosition = (highAccuracy: boolean, timeout: number, maximumAge: number) =>
-      new Promise<UserLocality>((resolvePosition, rejectPosition) => {
-        navigator.geolocation.getCurrentPosition(
-          ({ coords }) => resolvePosition({
-            latitude: coords.latitude,
-            longitude: coords.longitude,
-            accuracy: coords.accuracy,
-          }),
-          rejectPosition,
-          { enableHighAccuracy: highAccuracy, timeout, maximumAge },
-        );
-      });
-
-    // Primeiro tenta GPS preciso. Em ambientes internos ou com GPS fraco,
-    // usa a localização de rede/Wi-Fi como alternativa em vez de falhar direto.
-    void (async () => {
-      try {
-        const current = await readPosition(true, 15000, forceFresh ? 0 : 120000);
-        resolve(current);
-      } catch (firstError) {
-        const code = (firstError as GeolocationPositionError)?.code;
-        if (code === 1) {
-          reject(new Error("A permissão de localização foi negada. No Android, abra Configurações > Aplicativos > Chrome (ou Glúten Zero) > Permissões > Localização, permita durante o uso e ative localização precisa."));
+    // Solicita uma leitura nova com alta precisão. Não aceita fallback por IP/rede,
+    // pois isso pode posicionar o usuário em outro bairro ou município.
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const accuracy = coords.accuracy;
+        if (!Number.isFinite(accuracy) || accuracy > 100) {
+          reject(new Error(
+            `O GPS retornou uma posição aproximada (precisão de ${Math.round(accuracy || 0)} m). Ative "Localização precisa" nas permissões do Android, ligue a localização do aparelho e tente novamente em um local com melhor sinal.`
+          ));
           return;
         }
-        try {
-          const fallback = await readPosition(false, 15000, 180000);
-          resolve(fallback);
-        } catch (fallbackError) {
-          const fallbackCode = (fallbackError as GeolocationPositionError)?.code;
-          const messages: Record<number, string> = {
-            1: "A permissão de localização foi negada. Autorize a localização nas configurações do Android e do navegador.",
-            2: "O aparelho não conseguiu determinar a localização por GPS nem por rede. Ative a localização do Android, Wi-Fi e dados móveis e tente novamente.",
-            3: "A localização demorou demais. Vá para um local com melhor sinal e tente novamente.",
-          };
-          reject(new Error(messages[fallbackCode] ?? (firstError instanceof Error ? firstError.message : "Não foi possível obter sua localização.")));
-        }
-      }
-    })();
+        resolve({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          accuracy,
+        });
+      },
+      (error) => {
+        const messages: Record<number, string> = {
+          1: "A permissão de localização foi negada. No Android, abra Configurações > Aplicativos > Chrome (ou Glúten Zero) > Permissões > Localização, permita durante o uso e ative Localização precisa.",
+          2: "O aparelho não conseguiu obter uma posição GPS precisa. Ative a localização do Android e tente novamente em um local com melhor sinal.",
+          3: "O GPS demorou para responder. Tente novamente em uma área aberta, com melhor sinal.",
+        };
+        reject(new Error(messages[error.code] || "Não foi possível obter sua localização GPS precisa."));
+      },
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 },
+    );
   });
 }
 
