@@ -102,11 +102,12 @@ async function searchNearbyOSM(location:UserLocality):Promise<Establishment[]> {
   let lastError:unknown;
   for(const endpoint of endpoints){
     try{
-      const response=await fetch(endpoint,{
-        method:"POST",
-        headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","Accept":"application/json"},
-        body:"data="+encodeURIComponent(query),
-        signal:AbortSignal.timeout(18000)
+      // GET evita falhas de preflight/CORS que ocorrem com POST em alguns navegadores móveis.
+      const url=endpoint+"?data="+encodeURIComponent(query);
+      const response=await fetch(url,{
+        method:"GET",
+        headers:{"Accept":"application/json"},
+        signal:AbortSignal.timeout(60000)
       });
       if(!response.ok) throw new Error("Servidor de mapas respondeu "+response.status);
       const json=await response.json() as {elements?:OSMElement[];remark?:string};
@@ -234,10 +235,10 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       const deduped=nearby.filter(ext=>!saved.some(p=>p.name.trim().toLocaleLowerCase("pt-BR")===ext.name.trim().toLocaleLowerCase("pt-BR") && p.city.trim().toLocaleLowerCase("pt-BR")===ext.city.trim().toLocaleLowerCase("pt-BR")));
       const combined=[...saved,...deduped];
       setItems(combined);
-      if(osmResult.status==="fulfilled") setNearbyStatus(nearby.length+" locais encontrados em até 10 km pela base pública de mapas.");
+      if(osmResult.status==="fulfilled") setNearbyStatus(nearby.length+" locais encontrados em até 30 km pela base pública de mapas.");
       else setNearbyStatus("Não foi possível consultar o mapa público agora. Exibindo os estabelecimentos já cadastrados.");
       if(dbResult.status==="rejected"&&osmResult.status==="rejected")setError("Não foi possível carregar o diretório nem consultar os mapas. Verifique sua conexão e tente novamente.");
-      else if(osmResult.status==="rejected")setError("A busca automática no mapa está temporariamente indisponível; os locais cadastrados continuam disponíveis.");
+      else if(osmResult.status==="rejected")setError("A busca automática no mapa falhou: "+(osmResult.reason instanceof Error?osmResult.reason.message:"serviço público de mapas indisponível")+". Os locais cadastrados continuam disponíveis.");
       setLoading(false);
     }
     void load();
@@ -249,7 +250,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     return items.filter(place=>{
       const matchesKind=kind==="all"||(kind==="restaurants"?place.establishment_type==="restaurant":kind==="markets"?place.establishment_type==="market":["bakery","health_store","food_supplier","other"].includes(place.establishment_type));
       const matchesTerm=!term||[place.name,place.address,place.neighborhood||"",place.city,typeLabel[place.establishment_type],glutenLabel[place.gluten_category],place.public_details||""].join(" ").toLocaleLowerCase("pt-BR").includes(term);
-      const nearby=place.external ? (place.distance_km??999)<=10 : (
+      const nearby=place.external ? (place.distance_km??999)<=30 : (
         (place.latitude!=null&&place.longitude!=null&&distanceBetween(currentLocation.latitude,currentLocation.longitude,Number(place.latitude),Number(place.longitude))<=30) ||
         Boolean(currentLocation.city&&currentLocation.state&&place.city.trim().toLocaleLowerCase("pt-BR")===currentLocation.city.trim().toLocaleLowerCase("pt-BR")&&place.state.trim().toUpperCase()===currentLocation.state.trim().toUpperCase())
       );
