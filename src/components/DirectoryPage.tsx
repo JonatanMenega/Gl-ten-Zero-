@@ -54,7 +54,7 @@ export default function DirectoryPage() {
   const [items, setItems] = useState<Establishment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [kind, setKind] = useState<"all" | "food" | "shops">("all");
+  const [kind, setKind] = useState<"all" | "restaurants" | "markets" | "specialty">("all");
   const [search, setSearch] = useState("");
 
   useEffect(() => {
@@ -82,8 +82,7 @@ export default function DirectoryPage() {
   const visible = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("pt-BR");
     return items.filter(place => {
-      const food = ["restaurant", "bakery"].includes(place.establishment_type);
-      const matchesKind = kind === "all" || (kind === "food" ? food : !food);
+      const matchesKind = kind === "all" || (kind === "restaurants" ? place.establishment_type === "restaurant" : kind === "markets" ? place.establishment_type === "market" : ["bakery", "health_store", "food_supplier"].includes(place.establishment_type));
       const matchesTerm = !term || [place.name, place.address, place.neighborhood || "", place.city, typeLabel[place.establishment_type], glutenLabel[place.gluten_category]].join(" ").toLocaleLowerCase("pt-BR").includes(term);
       return matchesKind && matchesTerm;
     });
@@ -104,8 +103,9 @@ export default function DirectoryPage() {
     </label>
     <div className="directory-filters" role="group" aria-label="Filtrar estabelecimentos">
       <button type="button" className={kind === "all" ? "selected" : ""} onClick={() => setKind("all")}>Todos</button>
-      <button type="button" className={kind === "food" ? "selected" : ""} onClick={() => setKind("food")}><Utensils size={15}/> Restaurantes</button>
-      <button type="button" className={kind === "shops" ? "selected" : ""} onClick={() => setKind("shops")}><Store size={15}/> Mercados e lojas</button>
+      <button type="button" className={kind === "restaurants" ? "selected" : ""} onClick={() => setKind("restaurants")}><Utensils size={15}/> Restaurantes</button>
+      <button type="button" className={kind === "markets" ? "selected" : ""} onClick={() => setKind("markets")}><Store size={15}/> Supermercados</button>
+      <button type="button" className={kind === "specialty" ? "selected" : ""} onClick={() => setKind("specialty")}><Wheat size={15}/> Padarias e lojas</button>
     </div>
     {loading && <p className="directory-message">Carregando diretório público…</p>}
     {error && <p className="directory-error" role="alert">{error}</p>}
