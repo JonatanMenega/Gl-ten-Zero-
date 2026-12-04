@@ -143,7 +143,7 @@ export default function ReviewsPage({userId}:{userId:string}){
    <h3><Utensils size={18}/> Avaliações recentes de estabelecimentos</h3>
    {placeReviews.filter(r=>r.moderation_status==="approved").length?placeReviews.filter(r=>r.moderation_status==="approved").map(r=><article key={r.id}><div><strong>{r.establishment_name}</strong><span>{r.city} · {"★".repeat(r.overall_rating)}{"☆".repeat(5-r.overall_rating)}</span></div>{r.comment&&<p>{r.comment}</p>}</article>):<p className="reviews-empty">Ainda não há avaliações públicas de estabelecimentos.</p>}
    <h3><Package size={18}/> Avaliações recentes de produtos</h3>
-   {productReviews.filter(r=>r.moderation_status==="approved").length?productReviews.filter(r=>r.moderation_status==="approved").map(r=><article key={r.id}><div><strong>{r.products?.[0]?.name||"Produto"}</strong><span>{"★".repeat(r.rating)}{"☆".repeat(5-r.rating)}</span></div>{r.comment&&<p>{r.comment}</p>}</article>):<p className="reviews-empty">Ainda não há avaliações públicas de produtos.</p>}
+   {productReviews.filter(r=>r.moderation_status==="approved").length?productReviews.filter(r=>r.moderation_status==="approved").map(r=><article key={r.id}><div><strong>{r.products?.[0]?.name||"Produto"}</strong><span>{"★".repeat(r.rating)}{"☆".repeat(5-r.rating)}</span></div>{r.products?.[0]?.image_url&&<img className="review-public-product-photo" src={r.products[0].image_url} alt={"Foto de "+(r.products[0].name||"produto")}/ >}{r.comment&&<p>{r.comment}</p>}</article>):<p className="reviews-empty">Ainda não há avaliações públicas de produtos.</p>}
   </div>
  </section>;
 }
