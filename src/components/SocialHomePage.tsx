@@ -8,7 +8,7 @@ type Post={id:string;establishment_name:string|null;city:string|null;state:strin
 
 const promos=[
  {tag:"DESCUBRA",title:"Um mundo de opções sem glúten",text:"Explore produtos, lugares e experiências compartilhadas pela comunidade.",image:"https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1400&q=85",href:"#onde-encontrar",cta:"Explorar lugares"},
- {tag:"NA SUA REGIÃO",title:"Encontre onde comprar e comer",text:"Conheça estabelecimentos, consulte informações públicas e trace sua rota.",image:"https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1400&q=85",href:"#onde-encontrar",cta:"Ver estabelecimentos"},
+ {tag:"NA SUA REGIÃO",title:"Encontre onde comprar e comer",text:"Conheça estabelecimentos, consulte informações públicas e trace sua rota.",image:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1400&q=85",href:"#onde-encontrar",cta:"Ver estabelecimentos"},
  {tag:"COMUNIDADE",title:"Compartilhe sua experiência",text:"Publique fotos dos pratos e ajude outras pessoas a descobrir novos lugares.",image:"https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1400&q=85",href:"#experiencias",cta:"Publicar experiência"}
 ];
 
@@ -35,6 +35,7 @@ export default function SocialHomePage(){
   setLoading(false);
  }
  useEffect(()=>{void load();},[]);
+ useEffect(()=>{const timer=window.setInterval(()=>setSlide(s=>(s+1)%promos.length),6500);return()=>window.clearInterval(timer);},[]);
  const active=promos[slide];
  async function share(){
   const url=window.location.origin+"/?baixar=1";
