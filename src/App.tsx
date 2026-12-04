@@ -5,11 +5,12 @@ import RecipesPage from "./components/RecipesPage";
 import ProductImage from "./components/ProductImage";
 import ProductShare, { type ShareProduct } from "./components/ProductShare";
 import ShareLanding from "./components/ShareLanding";
+import DownloadLanding from "./components/DownloadLanding";
 import CommunityPage from "./components/CommunityPage";
 import AdminPage from "./components/AdminPage";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, LogOut, Share2,
+  ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, Download, LogOut, Share2,
   CircleHelp, Clock3, Heart, Info, MapPin, Menu, Plus, Search,
   ShieldAlert, ShieldCheck, Sparkles, Store, X
 } from "lucide-react";
@@ -107,6 +108,18 @@ function MarketplaceApp({userId}:{userId:string}) {
     return filtered;
   },[offers,search,category,onlySaved,saved,sort]);
 
+  async function shareApp() {
+    const url = `${window.location.origin}/?baixar=1`;
+    const data = { title: "Glúten Zero", text: "Conheça o Glúten Zero: encontre produtos, consulte informações e descubra como instalar o aplicativo.", url };
+    try {
+      if (navigator.share) await navigator.share(data);
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); setNotice("Link do Glúten Zero copiado. Agora você pode colar em qualquer rede social."); }
+      else setNotice(`Compartilhe este link: ${url}`);
+    } catch (error) {
+      if (error instanceof Error && error.name !== "AbortError") setNotice("Não foi possível abrir o compartilhamento. Copie o link da página de instalação.");
+    }
+  }
+
   function toggleSaved(id:string) { setSaved(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]); }
   function submitOffer(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -137,7 +150,11 @@ function MarketplaceApp({userId}:{userId:string}) {
           <div className="eyebrow"><Sparkles size={14}/> LIBERDADE PARA ESCOLHER MELHOR</div>
           <h1>Encontrar produtos<br/><em>sem glúten ficou fácil.</em></h1>
           <p>Descubra opções, acompanhe preços e encontre oportunidades em um só lugar.</p>
-          <a className="hero-link" href="#ofertas">Encontrar ofertas <ArrowRight size={17}/></a>
+          <div className="hero-actions">
+            <a className="hero-link" href="#ofertas">Encontrar ofertas <ArrowRight size={17}/></a>
+            <button className="hero-share-button" type="button" onClick={()=>void shareApp()}><Share2 size={17}/> Compartilhar</button>
+            <a className="hero-download-button" href="/?baixar=1"><Download size={17}/> Baixar o app</a>
+          </div>
           <div className="trust-line"><ShieldCheck size={16}/> Informação transparente para escolhas conscientes.</div>
         </div>
         <div className="hero-art" aria-hidden="true"><div className="art-circle circle-one"/><div className="art-circle circle-two"/><div className="food-card"><span className="food-sun">✳</span><span className="food-bread">🥖</span><span className="food-label">ESCOLHAS<br/>CONSCIENTES</span></div><div className="floating-note"><CheckCircle2 size={17}/> Mais praticidade no dia a dia</div></div>
@@ -198,6 +215,7 @@ function MarketplaceApp({userId}:{userId:string}) {
 }
 
 export default function App() {
+  if (new URLSearchParams(window.location.search).has("baixar")) return <DownloadLanding/>;
   if (new URLSearchParams(window.location.search).has("sharedProduct")) return <ShareLanding/>;
   return <AccessGate>{userId=><MarketplaceApp userId={userId}/>}</AccessGate>;
 }
