@@ -97,7 +97,7 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
       const isNearby = (hasCoordinates && distanceKm(Number(place.latitude),Number(place.longitude)) <= 30) || sameCity;
       return matchesKind && matchesTerm && (showOtherRegions || isNearby);
     });
-  }, [items, kind, search, location.latitude, location.longitude, showOtherRegions]);
+  }, [items, kind, search, location.latitude, location.longitude, location.city, location.state, showOtherRegions]);
 
   return <section className="directory-section" id="onde-encontrar">
     <div className="directory-heading">
