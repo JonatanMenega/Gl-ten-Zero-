@@ -11,6 +11,7 @@ import AdminPage from "./components/AdminPage";
 import DirectoryPage from "./components/DirectoryPage";
 import ReviewsPage from "./components/ReviewsPage";
 import CommunityExperiencePage from "./components/CommunityExperiencePage";
+import SocialHomePage from "./components/SocialHomePage";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownUp, ArrowRight, Bookmark, Camera, Check, CheckCircle2, Download, LogOut, Share2,
@@ -158,31 +159,8 @@ function MarketplaceApp({userId}:{userId:string}) {
     </header>
 
     <main className="page-main">
-      {page==="inicio"&&<>
-      <section className="hero">
-        <div className="hero-copy">
-          <div className="eyebrow"><Sparkles size={14}/> LIBERDADE PARA ESCOLHER MELHOR</div>
-          <h1>Encontrar produtos<br/><em>sem glúten ficou fácil.</em></h1>
-          <p>Descubra opções, acompanhe preços e encontre oportunidades em um só lugar.</p>
-          <div className="hero-actions">
-            <a className="hero-link" href="#produtos">Encontrar ofertas <ArrowRight size={17}/></a>
-            <button className="hero-share-button" type="button" onClick={()=>void shareApp()}><Share2 size={17}/> Compartilhar</button>
-            <a className="hero-download-button" href="/?baixar=1"><Download size={17}/> Baixar o app</a>
-          </div>
-          <div className="trust-line"><ShieldCheck size={16}/> Informação transparente para escolhas conscientes.</div>
-        </div>
-        <div className="hero-art" aria-hidden="true"><div className="art-circle circle-one"/><div className="art-circle circle-two"/><div className="food-card"><span className="food-sun">✳</span><span className="food-bread">🥖</span><span className="food-label">ESCOLHAS<br/>CONSCIENTES</span></div><div className="floating-note"><CheckCircle2 size={17}/> Mais praticidade no dia a dia</div></div>
-      </section>
-
-      <nav className="sector-shortcuts" aria-label="Acesso rápido às áreas do Glúten Zero">
-        <a className="shortcut-products" href="#produtos"><span><ShoppingBasket size={23}/></span><strong>Produtos e ofertas</strong><small>Catálogo e preços</small></a>
-        <a className="shortcut-places" href="#onde-encontrar"><span><MapPin size={23}/></span><strong>Onde encontrar</strong><small>Mercados e restaurantes</small></a>
-        <a className="shortcut-recipes" href="#receitas"><span><BookOpen size={23}/></span><strong>Receitas</strong><small>Ideias para cozinhar</small></a>
-        <a className="shortcut-community" href="#contribuicoes"><span><Users size={23}/></span><strong>Contribuições</strong><small>Cadastre produtos</small></a>
-        <a className="shortcut-experiences" href="#experiencias"><span><Camera size={23}/></span><strong>Experiências</strong><small>Fotos e relatos</small></a>
-        <a className="shortcut-reviews" href="#avaliacoes"><span><Star size={23}/></span><strong>Avaliações</strong><small>Opine sobre produtos e locais</small></a>
-      </nav>
-      </>}
+      {page==="inicio"&&<SocialHomePage/>}
+}
 
       {page==="produtos"&&<>
       {notice&&<div className="notice" role="status"><Info size={17}/>{notice}<button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={16}/></button></div>}
