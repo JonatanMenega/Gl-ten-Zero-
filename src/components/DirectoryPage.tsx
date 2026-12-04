@@ -55,8 +55,11 @@ const mapRoute = (p:Establishment) => "https://www.google.com/maps/dir/?api=1&de
 const wazeRoute = (p:Establishment) => "https://waze.com/ul?"+(p.latitude!=null&&p.longitude!=null ? "ll="+p.latitude+"%2C"+p.longitude+"&navigate=yes" : "q="+encodeURIComponent(addressOf(p))+"&navigate=yes");
 const first = (...values:(string|null|undefined)[]) => values.find(v=>v && v.trim())?.trim() || "";
 function osmToPlace(el:OSMElement, location:UserLocality):Establishment|null {
-  const t=el.tags||{}, lat=el.lat??el.center?.lat, lon=el.lon??el.center?.lon, name=first(t.name,t["name:pt"]);
-  if(!name || lat==null || lon==null) return null;
+  const t=el.tags||{}, lat=el.lat??el.center?.lat, lon=el.lon??el.center?.lon;
+  if(lat==null || lon==null) return null;
+  const amenity=t.amenity||"", shop=t.shop||"";
+  const genericType=shop==="supermarket"?"Supermercado sem nome":shop==="convenience"?"Mercado/loja de conveniência sem nome":shop==="bakery"||amenity==="bakery"?"Padaria sem nome":["restaurant","fast_food","cafe","food_court","ice_cream"].includes(amenity)?"Estabelecimento de alimentação sem nome":shop==="health_food"||shop==="organic"?"Loja de produtos naturais sem nome":shop?"Comércio ("+shop+") sem nome":"Estabelecimento ("+amenity+") sem nome";
+  const name=first(t.name,t["name:pt"],t.brand,t.operator,genericType);
   const amenity=t.amenity||"", shop=t.shop||"";
   const type:Establishment["establishment_type"] =
     ["restaurant","fast_food","cafe","food_court","ice_cream"].includes(amenity) ? "restaurant" :
@@ -237,7 +240,10 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       if(!active)return;
       const saved=dbResult.status==="fulfilled"?dbResult.value:[];
       const nearby=osmResult.status==="fulfilled"?osmResult.value:[];
-      const deduped=nearby.filter(ext=>!saved.some(p=>p.name.trim().toLocaleLowerCase("pt-BR")===ext.name.trim().toLocaleLowerCase("pt-BR") && p.city.trim().toLocaleLowerCase("pt-BR")===ext.city.trim().toLocaleLowerCase("pt-BR")));
+      const deduped=nearby.filter(ext=>!saved.some(p=>
+        (p.latitude!=null&&p.longitude!=null&&Math.abs(Number(p.latitude)-Number(ext.latitude))<0.00015&&Math.abs(Number(p.longitude)-Number(ext.longitude))<0.00015) ||
+        (p.name.trim().toLocaleLowerCase("pt-BR")===ext.name.trim().toLocaleLowerCase("pt-BR") && p.city.trim().toLocaleLowerCase("pt-BR")===ext.city.trim().toLocaleLowerCase("pt-BR"))
+      ));
       const combined=[...saved,...deduped];
       setItems(combined);
       if(osmResult.status==="fulfilled") setNearbyStatus(nearby.length+" locais encontrados em até 30 km pela base pública de mapas.");
