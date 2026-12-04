@@ -111,7 +111,7 @@ async function searchNearbyOSM(location:UserLocality):Promise<Establishment[]> {
   throw lastError instanceof Error ? lastError : new Error("Não foi possível consultar o mapa público.");
 }
 
-type CitySuggestion = { label:string; city:string; state:string; latitude:number; longitude:number; neighborhood?:string|null };
+type CitySuggestion = { label:string; city:string; state:string; country:string; latitude:number; longitude:number; neighborhood?:string|null };
 
 export default function DirectoryPage({ location, onLocationChange }: { location: UserLocality; onLocationChange?: (location:UserLocality)=>void }) {
   const [currentLocation,setCurrentLocation]=useState<UserLocality>(location);
@@ -147,8 +147,8 @@ export default function DirectoryPage({ location, onLocationChange }: { location
         const suggestions=(data.features||[]).map(feature=>{
           const p=feature.properties, city=p.city||p.name||p.locality||p.county||"";
           const state=p.state||"", country=p.country||"";
-          return {label:[city,state,country].filter(Boolean).join(", "),city,state,latitude:feature.geometry.coordinates[1],longitude:feature.geometry.coordinates[0],neighborhood:p.district||p.suburb||null};
-        }).filter(item=>item.city&&item.country?.toLocaleLowerCase("pt-BR")==="brasil"&&Number.isFinite(item.latitude)&&Number.isFinite(item.longitude));
+          return {label:[city,state,country].filter(Boolean).join(", "),city,state,country,latitude:feature.geometry.coordinates[1],longitude:feature.geometry.coordinates[0],neighborhood:p.district||p.suburb||null};
+        }).filter(item=>item.city&&["brasil","brazil"].includes(item.country.toLocaleLowerCase("pt-BR"))&&Number.isFinite(item.latitude)&&Number.isFinite(item.longitude));
         const unique=suggestions.filter((item,index)=>suggestions.findIndex(other=>other.city===item.city&&other.state===item.state)===index);
         if(!controller.signal.aborted){setCitySuggestions(unique);setCityDropdownOpen(true);}
       }catch(error){if(!controller.signal.aborted){setCitySuggestions([]);}}
