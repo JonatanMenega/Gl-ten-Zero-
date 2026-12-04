@@ -5,7 +5,7 @@ import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import { requestUserLocation, type UserLocality } from "../lib/location";
 import type { Session } from "@supabase/supabase-js";
 
-type Props = { children: (userId: string) => ReactNode };
+type Props = { children: (userId: string, location: UserLocality) => ReactNode };
 
 export default function AccessGate({ children }: Props) {
   const [session, setSession] = useState<Session | null>(null);
@@ -44,6 +44,12 @@ export default function AccessGate({ children }: Props) {
     });
   }, [session, location]);
 
+  useEffect(() => {
+    if (!session || !location || !("geolocation" in navigator)) return;
+    const watchId = navigator.geolocation.watchPosition(({ coords }) => setLocation({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy }), () => { /* mantém a última posição autorizada */ }, { enableHighAccuracy: false, maximumAge: 120000, timeout: 15000 });
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [session?.user.id, Boolean(location)]);
+
   async function locate() {
     setError(""); setLocating(true);
     try { setLocation(await requestUserLocation()); }
@@ -72,7 +78,7 @@ export default function AccessGate({ children }: Props) {
   }
 
   if (loading) return <GateShell><LoaderCircle className="gate-spin" />Carregando sua sessão…</GateShell>;
-  if (session && location) return <>{children(session.user.id)}</>;
+  if (session && location) return <>{children(session.user.id, location)}</>;
   return <GateShell>
     <div className="gate-logo"><span>GZ</span><strong>glúten<span>zero</span></strong></div>
     <div className="gate-step"><span className="step-number">01</span><span>Localização</span><i/><span className={location ? "step-done" : ""}>02 Conta</span></div>
