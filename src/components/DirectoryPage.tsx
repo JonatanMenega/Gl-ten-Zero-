@@ -95,7 +95,7 @@ export default function DirectoryPage({ location }: { location: UserLocality }) 
       const hasCoordinates = place.latitude !== null && place.longitude !== null;
       const sameCity = Boolean(location.city && location.state && place.city.trim().toLocaleLowerCase("pt-BR") === location.city.trim().toLocaleLowerCase("pt-BR") && place.state.trim().toUpperCase() === location.state.trim().toUpperCase());
       const sameNeighborhood = Boolean(location.neighborhood && place.neighborhood && place.neighborhood.trim().toLocaleLowerCase("pt-BR") === location.neighborhood.trim().toLocaleLowerCase("pt-BR") && sameCity);
-      const isNearby = (hasCoordinates && distanceKm(Number(place.latitude),Number(place.longitude)) <= 30) || sameCity;
+      const isNearby = sameNeighborhood || (hasCoordinates && distanceKm(Number(place.latitude),Number(place.longitude)) <= 30) || sameCity;
       return matchesKind && matchesTerm && (showOtherRegions || isNearby);
     });
   }, [items, kind, search, location.latitude, location.longitude, location.city, location.state, location.neighborhood, showOtherRegions]);
