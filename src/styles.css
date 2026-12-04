@@ -475,3 +475,15 @@ button.share-install-cta{border:0;cursor:pointer;font-family:Manrope,sans-serif}
 .review-product-photo{display:block;width:100%;max-width:210px;height:170px;object-fit:contain;background:#f4faf8;border:1px solid #e0efea;border-radius:10px;margin:10px 0}
 .review-public-product-photo{display:block;width:100%;max-width:150px;height:125px;object-fit:contain;background:#f5faf8;border-radius:8px;margin-top:10px}
 @media(max-width:620px){.sector-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* App-style independent page navigation */
+.page-main{min-height:calc(100vh - 150px);padding-bottom:28px}
+.page-sector{max-width:1240px;margin:0 auto;padding-top:22px}
+.page-sector.sector-places,.page-sector.sector-recipes,.page-sector.sector-community,.page-sector.sector-reviews,.page-sector.sector-experiences{margin-top:0;margin-bottom:24px}
+.page-safety{max-width:1120px;margin:42px auto 26px}
+.desktop-nav a.active{font-weight:900;position:relative}
+.desktop-nav a.active:after{content:"";position:absolute;left:8px;right:8px;bottom:-9px;height:3px;border-radius:4px;background:currentColor}
+.topbar{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px)}
+.admin-route{max-width:1240px;margin:0 auto;padding:22px 0}
+@media(max-width:900px){.page-sector{padding-top:12px}.admin-route{padding:12px 0}}
+@media(max-width:620px){.page-main{min-height:calc(100vh - 125px)}.page-sector{padding-top:8px}.page-safety{margin:22px auto}.topbar{position:sticky;top:0}}
