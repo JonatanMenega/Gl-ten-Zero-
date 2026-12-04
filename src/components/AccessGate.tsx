@@ -48,7 +48,7 @@ export default function AccessGate({ children }: Props) {
     if (!session || !location || !("geolocation" in navigator)) return;
     let lastRegionLookup = { latitude: location.latitude, longitude: location.longitude };
     const watchId = navigator.geolocation.watchPosition(({ coords }) => {
-      const next = { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy, city: location.city, state: location.state };
+      const next = { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy };
       setLocation(current => ({ ...current, ...next }));
       const rad = (n:number) => n * Math.PI / 180;
       const dLat = rad(coords.latitude - lastRegionLookup.latitude), dLng = rad(coords.longitude - lastRegionLookup.longitude);
