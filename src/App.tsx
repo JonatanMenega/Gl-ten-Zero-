@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownUp, ArrowRight, Bookmark, Check, CheckCircle2, Download, LogOut, Share2,
   CircleHelp, Clock3, Heart, Info, MapPin, Menu, Plus, Search,
-  ShieldAlert, ShieldCheck, Sparkles, Store, X, Utensils, BookOpen, Users, ShoppingBasket
+  ShieldAlert, ShieldCheck, Sparkles, Store, X, BookOpen, Users, ShoppingBasket
 } from "lucide-react";
 
 type Category = "Todos" | "Padaria e biscoitos" | "Massas e grãos" | "Snacks" | "Laticínios" | "Carnes e frios" | "Hortifruti" | "Enlatados e conservas" | "Congelados" | "Bebidas" | "Mercearia";
