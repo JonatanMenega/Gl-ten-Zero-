@@ -7,7 +7,7 @@ type UserLocality = { latitude:number; longitude:number; accuracy:number; city?:
 type Establishment = {
   id: string;
   name: string;
-  establishment_type: "restaurant" | "bakery" | "market" | "health_store" | "food_supplier";
+  establishment_type: "restaurant" | "bakery" | "market" | "health_store" | "food_supplier" | "other";
   address: string;
   neighborhood: string | null;
   city: string;
@@ -35,7 +35,7 @@ type Establishment = {
 type OSMElement = { type:string; id:number; lat?:number; lon?:number; center?:{lat:number;lon:number}; tags?:Record<string,string> };
 const typeLabel: Record<Establishment["establishment_type"], string> = {
   restaurant: "Restaurante", bakery: "Padaria e confeitaria", market: "Supermercado e mercado",
-  health_store: "Loja de produtos naturais", food_supplier: "Fornecedor de alimentos"
+  health_store: "Loja de produtos naturais", food_supplier: "Fornecedor de alimentos", other: "Comércio e serviços"
 };
 const glutenLabel: Record<Establishment["gluten_category"], string> = {
   dedicated_gluten_free: "100% sem glúten — declaração pública",
@@ -59,10 +59,11 @@ function osmToPlace(el:OSMElement, location:UserLocality):Establishment|null {
   if(!name || lat==null || lon==null) return null;
   const amenity=t.amenity||"", shop=t.shop||"";
   const type:Establishment["establishment_type"] =
-    amenity==="restaurant"||amenity==="fast_food"||amenity==="cafe"||amenity==="food_court" ? "restaurant" :
+    ["restaurant","fast_food","cafe","food_court","ice_cream"].includes(amenity) ? "restaurant" :
     shop==="bakery"||amenity==="bakery" ? "bakery" :
     ["supermarket","convenience","grocery","greengrocer"].includes(shop) ? "market" :
-    ["health_food","organic"].includes(shop) ? "health_store" : "food_supplier";
+    ["health_food","organic"].includes(shop) ? "health_store" :
+    ["wholesale","food","deli","butcher","cheese","seafood","farm"].includes(shop) ? "food_supplier" : "other";
   const city=first(t["addr:city"],location.city,"");
   const state=first(t["addr:state"],location.state,"");
   const street=[first(t["addr:street"]),first(t["addr:housenumber"])].filter(Boolean).join(", ") || first(t["addr:place"],t["addr:suburb"],"Endereço não informado no mapa");
@@ -88,9 +89,10 @@ function osmToPlace(el:OSMElement, location:UserLocality):Establishment|null {
   };
 }
 async function searchNearbyOSM(location:UserLocality):Promise<Establishment[]> {
-  const around=25000, lat=location.latitude, lon=location.longitude;
-  // Uma consulta compacta reduz o trabalho do Overpass e inclui nós, áreas e relações.
-  const query='[out:json][timeout:40];(nwr(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery|ice_cream"];nwr(around:'+around+','+lat+','+lon+')["shop"~"supermarket|convenience|grocery|greengrocer|bakery|health_food|organic|deli"];);out center tags;';
+  const around=30000, lat=location.latitude, lon=location.longitude;
+  // Inclui todas as categorias shop=* cadastradas no OpenStreetMap, não apenas supermercados.
+  // Também inclui estabelecimentos de alimentação marcados em amenity=*.
+  const query='[out:json][timeout:60];(nwr(around:'+around+','+lat+','+lon+')["shop"];nwr(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery|ice_cream|marketplace"];);out center tags;';
   const endpoints=[
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
@@ -245,7 +247,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   const visible=useMemo(()=>{
     const term=search.trim().toLocaleLowerCase("pt-BR");
     return items.filter(place=>{
-      const matchesKind=kind==="all"||(kind==="restaurants"?place.establishment_type==="restaurant":kind==="markets"?place.establishment_type==="market":["bakery","health_store","food_supplier"].includes(place.establishment_type));
+      const matchesKind=kind==="all"||(kind==="restaurants"?place.establishment_type==="restaurant":kind==="markets"?place.establishment_type==="market":["bakery","health_store","food_supplier","other"].includes(place.establishment_type));
       const matchesTerm=!term||[place.name,place.address,place.neighborhood||"",place.city,typeLabel[place.establishment_type],glutenLabel[place.gluten_category],place.public_details||""].join(" ").toLocaleLowerCase("pt-BR").includes(term);
       const nearby=place.external ? (place.distance_km??999)<=10 : (
         (place.latitude!=null&&place.longitude!=null&&distanceBetween(currentLocation.latitude,currentLocation.longitude,Number(place.latitude),Number(place.longitude))<=30) ||
