@@ -2,6 +2,8 @@ export type UserLocality = {
   latitude: number;
   longitude: number;
   accuracy: number;
+  city?: string | null;
+  state?: string | null;
 };
 
 export function requestUserLocation(): Promise<UserLocality> {
@@ -27,4 +29,18 @@ export function requestUserLocation(): Promise<UserLocality> {
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
     );
   });
+}
+
+
+export async function resolveUserRegion(location: UserLocality): Promise<Pick<UserLocality, "city" | "state">> {
+  const endpoint = new URL("https://api.bigdatacloud.net/data/reverse-geocode-client");
+  endpoint.searchParams.set("latitude", String(location.latitude));
+  endpoint.searchParams.set("longitude", String(location.longitude));
+  endpoint.searchParams.set("localityLanguage", "pt");
+  const response = await fetch(endpoint.toString(), { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Não foi possível identificar a cidade da localização atual.");
+  const data = await response.json() as { city?: string; locality?: string; principalSubdivisionCode?: string; principalSubdivision?: string };
+  const city = data.city || data.locality || "";
+  const state = data.principalSubdivisionCode?.split("-").pop() || data.principalSubdivision || "";
+  return { city: city || null, state: state || null };
 }
