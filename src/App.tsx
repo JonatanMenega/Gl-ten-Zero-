@@ -16,6 +16,7 @@ const DirectoryPage = lazy(() => import("./components/DirectoryPage"));
 const ReviewsPage = lazy(() => import("./components/ReviewsPage"));
 const CommunityExperiencePage = lazy(() => import("./components/CommunityExperiencePage"));
 const SocialHomePage = lazy(() => import("./components/SocialHomePage"));
+const Tutorial = lazy(() => import("./components/Tutorial"));
 import type { UserLocality } from "./lib/location";
 import {
   ArrowDownUp, ArrowRight, Bookmark, Check, LogOut, Share2,
@@ -64,6 +65,12 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
   const [showSubmit,setShowSubmit]=useState(false);
   const [showInfo,setShowInfo]=useState(false);
   const [mobileMenu,setMobileMenu]=useState(false);
+  const [tutorialOpen,setTutorialOpen]=useState(false);
+  useEffect(()=>{
+    try {
+      if(localStorage.getItem("gz:tutorial-completed:"+userId)!=="1") setTutorialOpen(true);
+    } catch { setTutorialOpen(true); }
+  },[userId]);
   const [page,setPage]=useState(()=>window.location.hash.replace("#","")||"inicio");
   useEffect(()=>{
     const syncPage=()=>{
@@ -159,6 +166,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
       <nav className={mobileMenu?"desktop-nav open":"desktop-nav"} aria-label="Navegação principal">
         <a className={page==="produtos"?"active nav-products":"nav-products"} href="#produtos" onClick={()=>setMobileMenu(false)}>Produtos e ofertas</a>
         <a className={page==="onde-encontrar"?"active nav-places":"nav-places"} href="#onde-encontrar" onClick={()=>setMobileMenu(false)}>Onde encontrar</a><a className={page==="receitas"?"active nav-recipes":"nav-recipes"} href="#receitas" onClick={()=>setMobileMenu(false)}>Receitas</a><a className={page==="contribuicoes"?"active nav-community":"nav-community"} href="#contribuicoes" onClick={()=>setMobileMenu(false)}>Contribuições</a><a className={page==="experiencias"?"active nav-experiences":"nav-experiences"} href="#experiencias" onClick={()=>setMobileMenu(false)}>Experiências</a><a className={page==="avaliacoes"?"active nav-reviews":"nav-reviews"} href="#avaliacoes" onClick={()=>setMobileMenu(false)}>Avaliações</a>{isAdmin&&<><a className={page==="admin"?"active":""} href="#admin" onClick={()=>setMobileMenu(false)}>Moderação</a><a className={page==="metricas"?"active":""} href="#metricas" onClick={()=>setMobileMenu(false)}>Métricas</a></>}<a className={page==="como-funciona"?"active":""} href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
+        <button className="gz-tutorial-menu-link" type="button" onClick={()=>{setTutorialOpen(true);setMobileMenu(false);}}><CircleHelp size={16}/> Ajuda / Tutorial</button>
         <span className="nav-location"><MapPin size={15}/> Sua região autorizada</span>
       </nav>
       <div className="top-actions">
@@ -223,6 +231,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
 
     {selected&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" type="button" onClick={()=>setSelected(null)} aria-label="Fechar"><X/></button><span className="section-kicker">DETALHES DO PRODUTO</span><h2 id="detail-title">{selected.name}</h2><p className="modal-brand">{selected.brand} · {selected.category}</p><div className="modal-price">{money(selected.price)} {selected.previousPrice&&<del>{money(selected.previousPrice)}</del>}</div><div className="modal-meta"><span><Store size={15}/>{selected.store}</span><span><MapPin size={15}/>{selected.city}</span><span><Clock3 size={15}/>Atualizado em {selected.updatedAt}</span></div><div className="verification-box"><ShieldAlert size={19}/><div><strong>Status: {verificationLabel(selected.verification)}</strong><p>{selected.description} Este cadastro não comprova ausência de glúten.</p></div></div><p className="modal-disclaimer">Antes de consumir, confira a lista de ingredientes, os alertas de alergênicos e a declaração sobre glúten na embalagem. Em caso de dúvida, consulte o fabricante.</p><button className="primary-action" type="button" onClick={()=>toggleSaved(selected.id)}>{saved.includes(selected.id)?<Check size={17}/>:<Bookmark size={17}/>} {saved.includes(selected.id)?"Salvo nos favoritos":"Salvar nos favoritos"}</button></section></div>}
 
+    {tutorialOpen&&<Tutorial userId={userId} onClose={()=>setTutorialOpen(false)}/>}
     {shareProduct&&<ProductShare product={shareProduct} onClose={()=>setShareProduct(null)}/>}
     {showSubmit&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setShowSubmit(false);}}><section className="modal submit-modal" role="dialog" aria-modal="true" aria-labelledby="submit-title"><button className="modal-close" type="button" onClick={()=>setShowSubmit(false)} aria-label="Fechar"><X/></button><span className="section-kicker">AJUDE A COMUNIDADE</span><h2 id="submit-title">Sugerir uma oferta</h2><p className="modal-brand">O envio ficará salvo somente neste dispositivo. Ainda não será publicado como oferta regional.</p><form onSubmit={submitOffer} className="offer-form"><label>Nome do produto<input required maxLength={90} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Ex.: Biscoito de arroz"/></label><label>Marca<input maxLength={60} value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})} placeholder="Nome da marca"/></label><label>Mercado ou loja<input required maxLength={80} value={form.store} onChange={e=>setForm({...form,store:e.target.value})} placeholder="Onde encontrou?"/></label><div className="form-row"><label>Preço (R$)<input required inputMode="decimal" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="0,00"/></label><label>Categoria<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{categories.filter(x=>x!=="Todos").map(x=><option key={x}>{x}</option>)}</select></label></div><div className="form-warning"><ShieldAlert size={16}/> A oferta será marcada como não verificada. Não use este cadastro como confirmação de que o produto é seguro para consumo.</div><button className="primary-action" type="submit"><Plus size={17}/> Salvar sugestão neste dispositivo</button></form></section></div>}
   </div>;
