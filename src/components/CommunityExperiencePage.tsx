@@ -48,6 +48,7 @@ export default function CommunityExperiencePage({userId}:{userId:string}) {
   const visiblePosts=posts.filter(post=>post.moderation_status==="approved"||post.user_id===userId);
 
   async function submit(){
+    if(userId.startsWith("visitor-")){setMessage("Você pode preencher o relato como visitante. Para publicar e acompanhar a moderação, entre ou crie uma conta.");return;}
     if(!supabase){setError("Banco de dados indisponível.");return;}
     if(!caption.trim()){setError("Escreva um relato curto sobre sua experiência.");return;}
     if(files.length<1||files.length>5){setError("Adicione de 1 a 5 fotos da experiência.");return;}
@@ -109,7 +110,7 @@ export default function CommunityExperiencePage({userId}:{userId:string}) {
         <label className="experience-upload"><ImagePlus size={20}/><span>Adicionar fotos (1 a 5, até 10 MB cada)</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event=>setFiles(Array.from(event.target.files||[]).slice(0,5))}/></label>
         {previews.length>0&&<div className="experience-preview">{previews.map((url,index)=><img key={url} src={url} alt={"Prévia da foto "+(index+1)}/>)}</div>}
         {error&&<p className="experience-error" role="alert">{error}</p>}
-        {message&&<p className="experience-message" role="status">{message}</p>}
+        {message&&<p className="experience-message" role="status">{message} {userId.startsWith("visitor-")&&<a href="/?login=1">Entrar ou criar conta</a>}</p>}
         <button className="experience-submit" type="button" disabled={busy} onClick={()=>void submit()}>{busy?"Enviando fotos…":<><Send size={16}/> Publicar experiência</>}</button>
         <p className="experience-note">As publicações passam por moderação antes de aparecer no mural. Não inclua rostos de outras pessoas sem autorização, dados pessoais ou informações privadas. Relatos sobre segurança alimentar são experiências individuais, não garantias de ausência de contaminação cruzada.</p>
       </div>
