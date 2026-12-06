@@ -433,7 +433,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
         <div className="directory-meta">
           <a href={mapSearch(place)} onClick={()=>track(place,"map_click")} target="_blank" rel="noreferrer"><MapPin size={16}/><span>{addressOf(place)}</span></a>
           {place.distance_km!=null&&<span><Navigation size={16}/><span>{place.distance_km.toFixed(1).replace(".",",")} km em linha reta</span></span>}
-          {place.phone&&<a href={"tel:"+place.phone.replace(/[^+\d]/g,"")}><Phone size={16}/>{place.phone}</a>}
+          {place.phone&&<a href={"tel:"+place.phone.replace(/[^+\d]/g,"")} onClick={()=>track(place,"phone_click")}><Phone size={16}/>{place.phone}</a>}
           {place.opening_hours&&<span><Clock3 size={16}/><span>{place.opening_hours}</span></span>}
           {place.website&&<a href={place.website} target="_blank" rel="noreferrer"><Globe size={16}/>Site oficial</a>}
           {place.whatsapp&&<a href={"https://wa.me/"+place.whatsapp.replace(/\D/g,"")} target="_blank" rel="noreferrer">WhatsApp</a>}
