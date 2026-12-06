@@ -101,7 +101,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
   const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria e biscoitos"});
 
   useEffect(()=>storage.write("gz:offers:"+userId,offers),[offers]);
-  useEffect(()=>{if(!supabase)return;void supabase.rpc("track_analytics_event",{p_event_name:"page_view",p_page_name:page});},[page,userId]);
+
   useEffect(()=>{const term=search.trim();const client=supabase;if(term.length<2||!client)return;const timer=window.setTimeout(()=>{void client.rpc("track_analytics_event",{p_event_name:"search",p_page_name:page});},900);return()=>window.clearTimeout(timer);},[search,page,userId]);
   useEffect(() => {
     const term = search.trim();
@@ -240,6 +240,50 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
 }
 
 export default function App() {
+  useEffect(() => {
+    const client = supabase;
+    if (!client) return;
+    let sessionId = "";
+    try {
+      sessionId = sessionStorage.getItem("gz:analytics-session") || crypto.randomUUID();
+      sessionStorage.setItem("gz:analytics-session", sessionId);
+    } catch {
+      sessionId = crypto.randomUUID();
+    }
+    const recordPageView = async () => {
+      const params = new URLSearchParams(window.location.search);
+      const pageName = params.has("baixar")
+        ? "download"
+        : params.has("sharedProduct")
+          ? "compartilhamento"
+          : (window.location.hash.replace(/^#/, "") || "inicio").slice(0, 80);
+      try {
+        const { data } = await client.auth.getSession();
+        if (data.session) {
+          const { error } = await client.rpc("track_analytics_event", {
+            p_event_name: "page_view",
+            p_page_name: pageName,
+          });
+          if (error) console.warn("Falha ao registrar visualização:", error.message);
+        } else {
+          const { error } = await client.from("analytics_events").insert({
+            user_id: null,
+            event_name: "page_view",
+            page_name: pageName,
+            session_id: sessionId,
+            entity_type: null,
+            entity_id: null,
+          });
+          if (error) console.warn("Falha ao registrar visita anônima:", error.message);
+        }
+      } catch (error) {
+        console.warn("Não foi possível registrar a visita:", error);
+      }
+    };
+    void recordPageView();
+    window.addEventListener("hashchange", recordPageView);
+    return () => window.removeEventListener("hashchange", recordPageView);
+  }, []);
   const params = new URLSearchParams(window.location.search);
   return <Suspense fallback={<main role="status" style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:24,color:"#24543b",fontWeight:700}}>Carregando Glúten Zero…</main>}>
     {params.has("baixar")
