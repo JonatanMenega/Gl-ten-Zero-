@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Clock3, ExternalLink, Globe, LoaderCircle, LocateFixed, MapPin, Navigation, Phone, Search, ShieldCheck, Store, Utensils, Wheat } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Bookmark, Clock3, ExternalLink, Globe, LoaderCircle, LocateFixed, MapPin, Navigation, Phone, Search, ShieldCheck, Store, Utensils, Wheat } from "lucide-react";
 import { requestUserLocation, resolveUserRegion } from "../lib/location";
 import { supabase } from "../lib/supabase";
 
@@ -105,6 +105,9 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   const [error,setError]=useState("");
   const [kind,setKind]=useState<"all"|"restaurants"|"markets"|"specialty">("all");
   const [search,setSearch]=useState("");
+  const [savedPlaces,setSavedPlaces]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("gz:establishment-saved")||"[]") as string[];}catch{return [];}});
+  const [selectedPlace,setSelectedPlace]=useState<Establishment|null>(null);
+  const lastSearchKey=useRef("");
   const [cityQuery,setCityQuery]=useState(location.city ? `${location.city}${location.state ? ", "+location.state : ""}` : "");
   const [citySuggestions,setCitySuggestions]=useState<CitySuggestion[]>([]);
   const [pendingCity,setPendingCity]=useState<CitySuggestion|null>(null);
@@ -370,7 +373,37 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     }).sort((a,b)=>(a.distance_km??999)-(b.distance_km??999));
   },[items,kind,search,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,showOtherRegions,radiusKm]);
 
-  const track=(place:Establishment)=>{if(!place.external&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(place.id))void supabase?.rpc("track_analytics_event",{p_event_name:"store_open",p_page_name:"onde-encontrar",p_entity_type:"store",p_entity_id:place.id});};
+  useEffect(()=>{try{localStorage.setItem("gz:establishment-saved",JSON.stringify(savedPlaces));}catch{/* armazenamento local indisponível */}},[savedPlaces]);
+  const isLinked=(place:Establishment)=>!place.external&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(place.id);
+  const track=(place:Establishment,eventName:"establishment_click"|"phone_click"|"map_click"|"route_click"|"favorite_add"|"favorite_remove",channel?: "google_maps"|"waze")=>{
+    if(!isLinked(place)||!supabase)return;
+    void supabase.rpc("track_establishment_event",{p_establishment_id:place.id,p_event_name:eventName,p_search_term:search.trim()||null,p_channel:channel||null});
+  };
+  const toggleSavedPlace=(place:Establishment)=>{
+    if(!isLinked(place))return;
+    const wasSaved=savedPlaces.includes(place.id);
+    setSavedPlaces(current=>wasSaved?current.filter(id=>id!==place.id):[...current,place.id]);
+    track(place,wasSaved?"favorite_remove":"favorite_add");
+  };
+  useEffect(()=>{
+    const term=search.trim();
+    if(term.length<2){lastSearchKey.current="";return;}
+    if(loading)return;
+    const matches=visible.filter(isLinked);
+    const ids=matches.map(place=>place.id).sort();
+    if(!ids.length)return;
+    const key=term.toLocaleLowerCase("pt-BR")+"|"+ids.join(",");
+    if(lastSearchKey.current===key)return;
+    const timer=window.setTimeout(()=>{
+      matches.forEach(place=>{
+        void supabase?.rpc("track_establishment_event",{
+          p_establishment_id:place.id,p_event_name:"search_result",p_search_term:term
+        });
+      });
+      lastSearchKey.current=key;
+    },500);
+    return()=>window.clearTimeout(timer);
+  },[search,visible,loading]);
 
   return <section className="directory-section" id="onde-encontrar">
     <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Onde encontrar</h2><p>Locais com informação cadastrada ou indicação explícita de especialidade sem glúten no nome. Resultados de busca genérica ficam ocultos por padrão; confirme sempre os produtos e os cuidados contra contaminação cruzada.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
@@ -393,23 +426,24 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       {visible.map(place=><article className="directory-card" key={place.id}>
         <div className="directory-photo-wrap">{place.image_url?<img className="directory-photo" src={place.image_url} alt={"Foto de "+place.name} loading="lazy" onError={e=>{e.currentTarget.style.display="none";}}/>:<div className="directory-photo-placeholder"><Store size={34}/><strong>{place.name}</strong><small>Foto pública não cadastrada</small></div>}</div>
         <div className="directory-card-top"><span className="directory-type">{typeLabel[place.establishment_type]}</span><span className="directory-pin"><MapPin size={15}/>{place.neighborhood?place.neighborhood+" · ":""}{place.city}/{place.state}</span></div>
-        <h3>{place.name}</h3>
+        <h3><button type="button" className="directory-title-button" onClick={()=>{track(place,"establishment_click");setSelectedPlace(place);}}>{place.name}</button></h3>
         <div className={"gluten-status gluten-"+place.gluten_category}>{place.gluten_category==="dedicated_gluten_free"?<ShieldCheck size={16}/>:<Wheat size={16}/>}<span>{glutenLabel[place.gluten_category]}</span></div>
         {place.gluten_details&&<p className="directory-details">{place.gluten_details}</p>}
         {place.public_details&&<p className="directory-details">{place.public_details}</p>}
         <div className="directory-meta">
-          <span><MapPin size={16}/><span>{addressOf(place)}</span></span>
+          <a href={mapSearch(place)} onClick={()=>track(place,"map_click")} target="_blank" rel="noreferrer"><MapPin size={16}/><span>{addressOf(place)}</span></a>
           {place.distance_km!=null&&<span><Navigation size={16}/><span>{place.distance_km.toFixed(1).replace(".",",")} km em linha reta</span></span>}
           {place.phone&&<a href={"tel:"+place.phone.replace(/[^+\d]/g,"")}><Phone size={16}/>{place.phone}</a>}
           {place.opening_hours&&<span><Clock3 size={16}/><span>{place.opening_hours}</span></span>}
           {place.website&&<a href={place.website} target="_blank" rel="noreferrer"><Globe size={16}/>Site oficial</a>}
           {place.whatsapp&&<a href={"https://wa.me/"+place.whatsapp.replace(/\D/g,"")} target="_blank" rel="noreferrer">WhatsApp</a>}
         </div>
-        <div className="directory-actions"><a className="directory-primary" href={mapRoute(place)} onClick={()=>track(place)} target="_blank" rel="noreferrer"><Navigation size={17}/> Como chegar</a><a className="directory-secondary" href={mapSearch(place)} onClick={()=>track(place)} target="_blank" rel="noreferrer"><MapPin size={16}/> Ver mapa</a><a className="directory-secondary" href={wazeRoute(place)} onClick={()=>track(place)} target="_blank" rel="noreferrer">Waze</a></div>
+        <div className="directory-actions"><a className="directory-primary" href={mapRoute(place)} onClick={()=>track(place,"route_click","google_maps")} target="_blank" rel="noreferrer"><Navigation size={17}/> Como chegar</a><a className="directory-secondary" href={mapSearch(place)} onClick={()=>track(place,"map_click")} target="_blank" rel="noreferrer"><MapPin size={16}/> Ver mapa</a><a className="directory-secondary" href={wazeRoute(place)} onClick={()=>track(place,"route_click","waze")} target="_blank" rel="noreferrer">Waze</a><button type="button" className="directory-secondary" aria-pressed={savedPlaces.includes(place.id)} onClick={()=>toggleSavedPlace(place)}><Bookmark size={16}/>{savedPlaces.includes(place.id)?"Salvo":"Salvar local"}</button></div>
         <div className="directory-source">{place.image_source_name?<>Foto: {place.image_source_url?<a href={place.image_source_url} target="_blank" rel="noreferrer">{place.image_source_name} <ExternalLink size={12}/></a>:place.image_source_name} · </>:null}Fonte: <a href={place.source_url} target="_blank" rel="noreferrer">{place.source_name} <ExternalLink size={12}/></a> · Consultado em {new Date(place.source_checked_at+"T12:00:00").toLocaleDateString("pt-BR")}</div>
       </article>)}
     </div>
-<section className="nearby-gluten-products" aria-label="Produtos sem glúten disponíveis em lojas próximas">
+{selectedPlace&&<div className="modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setSelectedPlace(null);}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="establishment-detail-title"><button className="modal-close" type="button" onClick={()=>setSelectedPlace(null)} aria-label="Fechar">×</button><span className="section-kicker">DETALHES DO ESTABELECIMENTO</span><h2 id="establishment-detail-title">{selectedPlace.name}</h2><p className="modal-brand">{typeLabel[selectedPlace.establishment_type]} · {selectedPlace.city}/{selectedPlace.state}</p><p>{addressOf(selectedPlace)}</p>{selectedPlace.phone&&<a className="directory-primary" href={"tel:"+selectedPlace.phone.replace(/[^+\\d]/g,"")} onClick={()=>track(selectedPlace,"phone_click")}><Phone size={16}/> Ligar</a>}<div className="directory-actions"><a className="directory-primary" href={mapRoute(selectedPlace)} onClick={()=>track(selectedPlace,"route_click","google_maps")} target="_blank" rel="noreferrer"><Navigation size={16}/> Abrir rota</a><a className="directory-secondary" href={mapSearch(selectedPlace)} onClick={()=>track(selectedPlace,"map_click")} target="_blank" rel="noreferrer"><MapPin size={16}/> Ver no mapa</a></div></section></div>}
+    <section className="nearby-gluten-products" aria-label="Produtos sem glúten disponíveis em lojas próximas">
       <div className="directory-heading"><div><span className="section-kicker">DISPONIBILIDADE NA REGIÃO</span><h2>Produtos sem glúten para consultar na região</h2><p>O catálogo não depende de preço ou foto; ofertas locais aparecem quando há registro verificado.</p></div></div>
       <p className="directory-message">{productsStatus}</p>
       {nearbyProducts.length>0&&<div className="directory-grid">{nearbyProducts.map(row=><article className="directory-card nearby-product-card" key={row.id}>
