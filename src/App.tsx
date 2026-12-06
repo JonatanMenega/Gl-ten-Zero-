@@ -66,7 +66,6 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
   const [selectedCatalogProduct,setSelectedCatalogProduct]=useState<(typeof databaseProducts)[number]|null>(null);
   const [shareProduct,setShareProduct]=useState<ShareProduct|null>(null);
   const [showSubmit,setShowSubmit]=useState(false);
-  const [showInfo,setShowInfo]=useState(false);
   const [mobileMenu,setMobileMenu]=useState(false);
   const [tutorialOpen,setTutorialOpen]=useState(false);
   useEffect(()=>{
@@ -101,7 +100,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
     })();
     return ()=>{active=false;};
   },[userId]);
-  useEffect(()=>{let active=true;if(!supabase){setIsMetricsAdmin(false);return()=>{active=false;};}void supabase.rpc("is_primary_metrics_admin").then(({data,error})=>{if(active)setIsMetricsAdmin(!error&&data===true);}).catch(()=>{if(active)setIsMetricsAdmin(false);});return()=>{active=false;};},[userId]);
+  useEffect(()=>{let active=true;if(!supabase){setIsMetricsAdmin(false);return()=>{active=false;};}void supabase.rpc("is_primary_metrics_admin").then(({data,error})=>{if(active)setIsMetricsAdmin(!error&&data===true);});return()=>{active=false;};},[userId]);
   const [notice,setNotice]=useState("");
   const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria e biscoitos"});
 
