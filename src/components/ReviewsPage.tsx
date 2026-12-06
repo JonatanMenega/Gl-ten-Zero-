@@ -53,6 +53,7 @@ export default function ReviewsPage({userId}:{userId:string}){
  const myProductReviews=useMemo(()=>productReviews.filter(r=>r.moderation_status==="pending"),[productReviews]);
 
  async function submit(){
+  if(userId.startsWith("visitor-")){setMessage("Você pode preencher a avaliação como visitante. Para enviar e acompanhar a moderação, entre ou crie uma conta.");return;}
   if(!supabase){setError("Banco de dados indisponível.");return;}
   if(tab==="places"&&!placeId){setError("Escolha o estabelecimento que deseja avaliar.");return;}
   if(tab==="products"&&!productId){setError("Escolha o produto que deseja avaliar.");return;}
@@ -129,7 +130,7 @@ export default function ReviewsPage({userId}:{userId:string}){
      <textarea value={comment} onChange={e=>setComment(e.target.value)} maxLength={tab==="places"?2000:1500} rows={4} placeholder="Conte sua experiência de forma respeitosa e objetiva…"/>
     </label>
     {error&&<p className="reviews-error" role="alert">{error}</p>}
-    {message&&<p className="reviews-message" role="status">{message}</p>}
+    {message&&<p className="reviews-message" role="status">{message} {userId.startsWith("visitor-")&&<a href="/?login=1">Entrar ou criar conta</a>}</p>}
     <button className="reviews-submit" type="button" disabled={busy} onClick={()=>void submit()}>{busy?"Enviando…":<><Send size={16}/> Enviar para moderação</>}</button>
     <p className="reviews-note">Não publique dados pessoais. Relatos sobre segurança alimentar são experiências individuais e não substituem a confirmação dos procedimentos diretamente com o estabelecimento ou fabricante.</p>
    </div>
