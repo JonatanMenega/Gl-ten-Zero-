@@ -110,7 +110,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   const [citySearching,setCitySearching]=useState(false);
   const [cityDropdownOpen,setCityDropdownOpen]=useState(false);
   const [showOtherRegions,setShowOtherRegions]=useState(false);
-  const [showAllNearby,setShowAllNearby]=useState(false);
+  const [showAllNearby,setShowAllNearby]=useState(true);
   const [nearbyStatus,setNearbyStatus]=useState("Buscando locais próximos pela sua localização…");
   const [nearbyProducts,setNearbyProducts]=useState<Array<{id:string;name:string;brand:string|null;quantity:string|null;gluten_evidence:string;category:string|null;price:number|null;observed_at:string|null;valid_until:string|null;source_url:string|null;store_name:string|null;store_city:string|null;store_state:string|null}>>([]);
   const [productsStatus,setProductsStatus]=useState("Localizando produtos com preço informado nas lojas próximas…");
@@ -283,7 +283,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       // Para locais externos, só mostrar na lista principal quando o próprio nome
       // declarar explicitamente uma especialidade sem glúten. Os demais ficam
       // acessíveis apenas no botão opcional de comércios comuns.
-      const explicitGlutenName = /sem[\\s-]*gl[uú]ten|gluten[\\s-]*free|glutenfrei/i.test(place.name);
+      const explicitGlutenName = /sem[\s-]*gl[uú]ten|gluten[\s-]*free|glutenfrei/i.test(place.name);
       const hasGlutenSignal=place.external
         ? explicitGlutenName
         : ["dedicated_gluten_free","controlled_cross_contact","gluten_free_options","shared_kitchen"].includes(place.gluten_category);
