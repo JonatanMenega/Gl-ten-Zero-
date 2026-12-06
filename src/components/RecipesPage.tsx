@@ -16,15 +16,15 @@ const recipes:Recipe[]=[
 ];
 const categories=["Todas","Café da manhã","Almoço","Jantar","Lanches"] as const;
 type Props={userId:string};
-export default function RecipesPage({userId}:Props){
+export default function RecipesPage({userId, onSavedChange, onlySaved=false}:Props & {onSavedChange?:(ids:string[])=>void; onlySaved?:boolean}){
  const [category,setCategory]=useState<(typeof categories)[number]>("Todas");
  const [query,setQuery]=useState("");
  const [expanded,setExpanded]=useState<string|null>(null);
  const [saved,setSaved]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("gz:recipes:"+userId)||"[]")}catch{return[]}});
  const [added,setAdded]=useState<string[]>([]);
  const [notice,setNotice]=useState("");
- const filtered=useMemo(()=>recipes.filter(r=>(category==="Todas"||r.category===category)&&(!query||[r.title,r.description,...r.ingredients.map(i=>i.name),...r.tags].join(" ").toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")))),[category,query]);
- function toggleSaved(id:string){setSaved(current=>{const next=current.includes(id)?current.filter(x=>x!==id):[...current,id];try{localStorage.setItem("gz:recipes:"+userId,JSON.stringify(next))}catch{}return next})}
+ const filtered=useMemo(()=>recipes.filter(r=>(!onlySaved||saved.includes(r.id))&&(category==="Todas"||r.category===category)&&(!query||[r.title,r.description,...r.ingredients.map(i=>i.name),...r.tags].join(" ").toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")))),[category,query,onlySaved,saved]);
+ function toggleSaved(id:string){setSaved(current=>{const next=current.includes(id)?current.filter(x=>x!==id):[...current,id];try{localStorage.setItem("gz:recipes:"+userId,JSON.stringify(next))}catch{}onSavedChange?.(next);return next})}
  function addIngredients(recipe:Recipe){
    const key="gz:shopping:"+userId;let current:{name:string;quantity:string;source:string;checked:boolean}[]=[];
    try{current=JSON.parse(localStorage.getItem(key)||"[]")}catch{}
