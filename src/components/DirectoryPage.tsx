@@ -103,7 +103,6 @@ async function searchNearbyOSM(location:UserLocality,radiusKm:number):Promise<Es
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
-    "https://overpass.nchc.org.tw/api/interpreter"
   ];
   let lastError:unknown;
   for(const endpoint of endpoints){
@@ -113,7 +112,7 @@ async function searchNearbyOSM(location:UserLocality,radiusKm:number):Promise<Es
       const response=await fetch(url,{
         method:"GET",
         headers:{"Accept":"application/json"},
-        signal:AbortSignal.timeout(60000)
+        signal:AbortSignal.timeout(12000)
       });
       if(!response.ok) throw new Error("Servidor de mapas respondeu "+response.status);
       const json=await response.json() as {elements?:OSMElement[];remark?:string};
@@ -136,6 +135,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   const [locationMessage,setLocationMessage]=useState("");
   const [items,setItems]=useState<Establishment[]>([]);
   const [radiusKm,setRadiusKm]=useState(10);
+  const [searchTrigger,setSearchTrigger]=useState(0);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [kind,setKind]=useState<"all"|"restaurants"|"markets"|"specialty">("all");
@@ -255,7 +255,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     }
     void load();
     return()=>{active=false;};
-  },[locationReady,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,radiusKm]);
+  },[locationReady,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,radiusKm,searchTrigger]);
 
   useEffect(()=>{
     if(!locationReady||!supabase)return;
@@ -328,7 +328,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   return <section className="directory-section" id="onde-encontrar">
     <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Onde encontrar</h2><p>Estabelecimentos próximos encontrados automaticamente pela sua localização.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
     <div className="directory-location-note"><MapPin size={15}/> {currentLocation.neighborhood?currentLocation.neighborhood+", ":""}{currentLocation.city||"Sua posição GPS"}{currentLocation.state?"/"+currentLocation.state:""} · Precisão GPS: ±{Math.round(currentLocation.accuracy)} m · {nearbyStatus}</div>
-    <div className="directory-radius-control"><div><label htmlFor="directory-radius">Raio de busca</label><strong>{radiusKm} km</strong></div><input id="directory-radius" type="range" min="1" max="50" step="1" value={radiusKm} onChange={event=>setRadiusKm(Number(event.target.value))} aria-label="Raio de busca em quilômetros"/><div className="directory-radius-scale"><span>1 km</span><span>50 km</span></div><small>Os resultados são atualizados automaticamente ao ajustar o raio.</small></div>
+    <div className="directory-radius-control"><div><label htmlFor="directory-radius">Raio de busca</label><strong>{radiusKm} km</strong></div><input id="directory-radius" type="range" min="1" max="50" step="1" value={radiusKm} onChange={event=>setRadiusKm(Number(event.target.value))} aria-label="Raio de busca em quilômetros"/><div className="directory-radius-scale"><span>1 km</span><span>50 km</span></div><small>Escolha a distância e toque em buscar para atualizar os resultados.</small><button type="button" className="directory-search-button" onClick={()=>{setLocationReady(true);setSearchTrigger(value=>value+1);}} disabled={loading}>{loading?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>} {loading?"Buscando…":"Buscar nesta região"}</button></div>
     <div className="directory-location-controls"><div className="directory-city-autocomplete"><label className="directory-city-search"><Search size={18}/><input value={cityQuery} onFocus={()=>{if(citySuggestions.length)setCityDropdownOpen(true);}} onChange={event=>{setCityQuery(event.target.value);setCityDropdownOpen(true);}} placeholder="Digite sua cidade ou bairro…" aria-label="Pesquisar cidade ou bairro"/><span>{citySearching?"Buscando…":"Cidade"}</span></label>{cityDropdownOpen&&citySuggestions.length>0&&<div className="directory-city-suggestions" role="listbox" aria-label="Sugestões de cidades">{citySuggestions.map((city,index)=><button type="button" role="option" key={`${city.city}-${city.state}-${index}`} onClick={()=>chooseCity(city)}><MapPin size={16}/><span><strong>{city.city}</strong><small>{[city.state, "Brasil"].filter(Boolean).join(" · ")}</small></span></button>)}</div>}{cityDropdownOpen&&cityQuery.trim().length>=2&&!citySearching&&citySuggestions.length===0&&<div className="directory-city-empty">Nenhuma cidade sugerida. Tente incluir o estado.</div>}</div><button type="button" className="directory-refresh-location" onClick={()=>void refreshCurrentLocation()} disabled={refreshingLocation} aria-label="Usar minha localização atual" title="Usar minha localização atual">{refreshingLocation?<LoaderCircle className="directory-spin"/>:<LocateFixed size={19}/>}<span>{refreshingLocation?"Localizando…":"Minha localização"}</span></button></div>
     {locationMessage&&<p className="directory-message" role="status">{locationMessage}</p>}
     <button type="button" className="directory-region-toggle" onClick={()=>setShowOtherRegions(v=>!v)}>{showOtherRegions?"Voltar aos locais próximos":"Ver estabelecimentos de outras regiões"}</button>
