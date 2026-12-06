@@ -32,98 +32,25 @@ type Establishment = {
   external?: boolean;
 };
 
-type OSMElement = { type:string; id:number; lat?:number; lon?:number; center?:{lat:number;lon:number}; tags?:Record<string,string> };
-const typeLabel: Record<Establishment["establishment_type"], string> = {
-  restaurant: "Restaurante", bakery: "Padaria e confeitaria", market: "Supermercado e mercado",
-  health_store: "Loja de produtos naturais", food_supplier: "Fornecedor de alimentos", other: "Comércio e serviços"
-};
-const glutenLabel: Record<Establishment["gluten_category"], string> = {
-  dedicated_gluten_free: "100% sem glúten — declaração pública",
-  controlled_cross_contact: "Controle de contaminação informado",
-  gluten_free_options: "Oferece opções sem glúten",
-  availability_unconfirmed: "Opções sem glúten não confirmadas",
-  shared_kitchen: "Cozinha compartilhada"
-};
-const distanceBetween = (a:number,b:number,c:number,d:number) => {
-  const rad=(n:number)=>n*Math.PI/180, dl=rad(c-a), dn=rad(d-b);
-  const h=Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dn/2)**2;
-  return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
-};
-const addressOf = (p:Establishment) => [p.address,p.neighborhood,p.city,p.state,p.postal_code,"Brasil"].filter(Boolean).join(", ");
-const mapSearch = (p:Establishment) => "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : p.name+", "+addressOf(p));
-const mapRoute = (p:Establishment) => "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : addressOf(p))+"&travelmode=driving";
-const wazeRoute = (p:Establishment) => "https://waze.com/ul?"+(p.latitude!=null&&p.longitude!=null ? "ll="+p.latitude+"%2C"+p.longitude+"&navigate=yes" : "q="+encodeURIComponent(addressOf(p))+"&navigate=yes");
+type GooglePlace = {id:string;displayName?:{text?:string};formattedAddress?:string;addressComponents?:Array<{longText?:string;shortText?:string;types?:string[]}>;location?:{latitude:number;longitude:number};types?:string[];nationalPhoneNumber?:string;websiteUri?:string;regularOpeningHours?:{weekdayDescriptions?:string[]};googleMapsUri?:string};
 const first = (...values:(string|null|undefined)[]) => values.find(v=>v && v.trim())?.trim() || "";
-function osmToPlace(el:OSMElement, location:UserLocality):Establishment|null {
-  const t=el.tags||{}, lat=el.lat??el.center?.lat, lon=el.lon??el.center?.lon;
-  if(lat==null || lon==null) return null;
-  const amenity=t.amenity||"", shop=t.shop||"";
-  // Reutiliza as tags já extraídas; evita redeclarar amenity e shop no mesmo escopo.
-  const genericType=shop==="supermarket"?"Supermercado sem nome":shop==="convenience"?"Mercado/loja de conveniência sem nome":shop==="bakery"||amenity==="bakery"?"Padaria sem nome":["restaurant","fast_food","cafe","food_court","ice_cream"].includes(amenity)?"Estabelecimento de alimentação sem nome":shop==="health_food"||shop==="organic"?"Loja de produtos naturais sem nome":shop?"Comércio ("+shop+") sem nome":"Estabelecimento ("+amenity+") sem nome";
-  const name=first(t.name,t["name:pt"],t.brand,t.operator,genericType);
-  const type:Establishment["establishment_type"] =
-    ["restaurant","fast_food","cafe","food_court","ice_cream"].includes(amenity) ? "restaurant" :
-    shop==="bakery"||amenity==="bakery" ? "bakery" :
-    ["supermarket","convenience","grocery","greengrocer"].includes(shop) ? "market" :
-    ["health_food","organic"].includes(shop) ? "health_store" :
-    ["wholesale","food","deli","butcher","cheese","seafood","farm"].includes(shop) ? "food_supplier" : "other";
-  const city=first(t["addr:city"],location.city,"");
-  const state=first(t["addr:state"],location.state,"");
-  const street=[first(t["addr:street"]),first(t["addr:housenumber"])].filter(Boolean).join(", ") || first(t["addr:place"],t["addr:suburb"],"Endereço não informado no mapa");
-  const neighborhood=first(t["addr:suburb"],t["addr:neighbourhood"],t["addr:district"])||null;
-  const commons=first(t.wikimedia_commons);
-  const image=first(t.image,commons ? "https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(commons.replace(/^File:/,"")) : "");
-  const glutenTag=first(t["diet:gluten_free"],t["diet:gluten_free:only"],t["gluten_free"]).toLowerCase();
-  const dedicated=glutenTag==="only"||t["diet:gluten_free:only"]==="yes";
-  const glutenCategory:Establishment["gluten_category"]=dedicated?"dedicated_gluten_free":(["yes","designated","available"].includes(glutenTag)?"gluten_free_options":"availability_unconfirmed");
-  const details=[
-    t.cuisine ? "Tipo de comida: "+t.cuisine : "",
-    t.brand ? "Bandeira: "+t.brand : "",
-    t.description ? t.description : "",
-    glutenTag ? "Informação de dieta sem glúten cadastrada no OpenStreetMap: "+glutenTag : ""
-  ].filter(Boolean).join(" · ");
-  return {
-    id:"osm-"+el.type+"-"+el.id,name,establishment_type:type,address:street,neighborhood,city,state,
-    postal_code:first(t["addr:postcode"])||null,phone:first(t.phone,t["contact:phone"])||null,
-    whatsapp:first(t["contact:whatsapp"])||null,website:first(t.website,t["contact:website"])||null,
-    opening_hours:first(t.opening_hours)||null,gluten_category:glutenCategory,
-    gluten_details:glutenCategory==="dedicated_gluten_free"?"A fonte pública indica atendimento exclusivamente sem glúten; confirme diretamente os procedimentos e a informação atual.":glutenCategory==="gluten_free_options"?"A fonte pública informa opção sem glúten; confirme ingredientes e prevenção de contaminação cruzada.":"Estabelecimento encontrado por localização. A fonte não confirma opções sem glúten; consulte antes de ir.",
-    source_name:"OpenStreetMap",source_url:"https://www.openstreetmap.org/"+el.type+"/"+el.id,
-    source_checked_at:new Date().toISOString().slice(0,10),latitude:lat,longitude:lon,
-    image_url:image||null,image_source_url:image||null,image_source_name:image?"OpenStreetMap / Wikimedia Commons":null,
-    public_details:details||null,distance_km:distanceBetween(location.latitude,location.longitude,lat,lon),external:true
-  };
+function googleToPlace(place:GooglePlace, location:UserLocality):Establishment|null {
+  const lat=place.location?.latitude,lon=place.location?.longitude;if(lat==null||lon==null)return null;
+  const components=place.addressComponents||[];
+  const component=(type:string)=>components.find(item=>item.types?.includes(type));
+  const city=first(component("locality")?.longText,component("administrative_area_level_2")?.longText,location.city);
+  const state=first(component("administrative_area_level_1")?.shortText,location.state);
+  const neighborhood=first(component("sublocality")?.longText,component("sublocality_level_1")?.longText,component("neighborhood")?.longText,location.neighborhood)||null;
+  const types=place.types||[];
+  const type:Establishment["establishment_type"]=types.some(t=>["restaurant","cafe","meal_takeaway","meal_delivery"].includes(t))?"restaurant":types.includes("bakery")?"bakery":types.some(t=>["supermarket","grocery_store","convenience_store"].includes(t))?"market":types.includes("food_store")?"food_supplier":"other";
+  const name=first(place.displayName?.text,"Estabelecimento sem nome"),address=first(place.formattedAddress,"Endereço não informado");
+  const mapUrl=first(place.googleMapsUri,"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(name+" "+address));
+  return {id:"google-"+place.id,name,establishment_type:type,address,neighborhood,city,state,postal_code:component("postal_code")?.longText||null,phone:place.nationalPhoneNumber||null,whatsapp:null,website:place.websiteUri||null,opening_hours:place.regularOpeningHours?.weekdayDescriptions?.join(" · ")||null,gluten_category:"availability_unconfirmed",gluten_details:"O Google Maps localizou este estabelecimento, mas a presença no mapa não confirma opções sem glúten. Consulte o local sobre ingredientes e prevenção de contaminação cruzada.",source_name:"Google Maps",source_url:mapUrl,source_checked_at:new Date().toISOString().slice(0,10),latitude:lat,longitude:lon,image_url:null,image_source_url:null,image_source_name:null,public_details:types.length?"Categorias públicas: "+types.join(", "):null,distance_km:distanceBetween(location.latitude,location.longitude,lat,lon),external:true};
 }
-async function searchNearbyOSM(location:UserLocality,radiusKm:number):Promise<Establishment[]> {
-  const around=Math.round(radiusKm*1000), lat=location.latitude, lon=location.longitude;
-  // Busca apenas comércio alimentar e locais de alimentação; lojas sem relação com comida são excluídas.
-  // A presença no mapa não comprova que o local tenha opções sem glúten: isso permanece sinalizado no cartão.
-  const query='[out:json][timeout:60];(nwr(around:'+around+','+lat+','+lon+')["shop"~"supermarket|convenience|grocery|greengrocer|bakery|health_food|organic|deli|butcher|cheese|food|farm|beverages|confectionery|chocolate|frozen_food|pastry|tea|coffee"];nwr(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery|ice_cream|marketplace"];);out center tags;';
-  const endpoints=[
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter",
-  ];
-  let lastError:unknown;
-  for(const endpoint of endpoints){
-    try{
-      // GET evita falhas de preflight/CORS que ocorrem com POST em alguns navegadores móveis.
-      const url=endpoint+"?data="+encodeURIComponent(query);
-      const response=await fetch(url,{
-        method:"GET",
-        headers:{"Accept":"application/json"},
-        signal:AbortSignal.timeout(12000)
-      });
-      if(!response.ok) throw new Error("Servidor de mapas respondeu "+response.status);
-      const json=await response.json() as {elements?:OSMElement[];remark?:string};
-      if(json.remark) throw new Error("A base pública limitou esta consulta.");
-      return (json.elements||[])
-        .map(el=>osmToPlace(el,location))
-        .filter((p):p is Establishment=>Boolean(p))
-        .sort((a,b)=>(a.distance_km??999)-(b.distance_km??999));
-    }catch(error){lastError=error;}
-  }
-  throw lastError instanceof Error ? lastError : new Error("Os servidores públicos de mapas não responderam.");
+async function searchNearbyGoogle(location:UserLocality,radiusKm:number):Promise<Establishment[]> {
+  const response=await fetch("/api/places",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({latitude:location.latitude,longitude:location.longitude,radiusKm}),signal:AbortSignal.timeout(20000)});
+  const data=await response.json() as {places?:GooglePlace[];error?:string};if(!response.ok)throw new Error(data.error||"O Google Maps não conseguiu concluir a busca.");
+  return (data.places||[]).map(place=>googleToPlace(place,location)).filter((place):place is Establishment=>Boolean(place)).sort((a,b)=>(a.distance_km??999)-(b.distance_km??999));
 }
 
 type CitySuggestion = { label:string; city:string; state:string; country:string; latitude:number; longitude:number; neighborhood?:string|null };
@@ -236,8 +163,8 @@ export default function DirectoryPage({ location, onLocationChange }: { location
         if(error) throw error;
         return (data||[]) as Establishment[];
       })();
-      const osmPromise=searchNearbyOSM(currentLocation,radiusKm);
-      const [dbResult,osmResult]=await Promise.allSettled([dbPromise,osmPromise]);
+      const mapsPromise=searchNearbyGoogle(currentLocation,radiusKm);
+      const [dbResult,mapsResult]=await Promise.allSettled([dbPromise,mapsPromise]);
       if(!active)return;
       const saved=dbResult.status==="fulfilled"?dbResult.value:[];
       const nearby=osmResult.status==="fulfilled"?osmResult.value:[];
@@ -248,7 +175,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       const combined=[...saved,...deduped];
       setItems(combined);
       if(osmResult.status==="fulfilled") setNearbyStatus(nearby.length+" locais encontrados em até "+radiusKm+" km pela base pública de mapas.");
-      else setNearbyStatus("Não foi possível consultar o mapa público agora. Exibindo os estabelecimentos já cadastrados.");
+      else setNearbyStatus("Não foi possível consultar o Google Maps agora. Exibindo os estabelecimentos já cadastrados.");
       if(dbResult.status==="rejected"&&osmResult.status==="rejected")setError("Não foi possível carregar o diretório nem consultar os mapas. Verifique sua conexão e tente novamente.");
       else if(osmResult.status==="rejected")setError("A busca automática no mapa falhou: "+(osmResult.reason instanceof Error?osmResult.reason.message:"serviço público de mapas indisponível")+". Os locais cadastrados continuam disponíveis.");
       setLoading(false);
@@ -375,6 +302,6 @@ export default function DirectoryPage({ location, onLocationChange }: { location
         {row.source_url&&<a className="directory-secondary" href={row.source_url} target="_blank" rel="noreferrer">Consultar fonte</a>}
       </article>)}</div>}
     </section>
-    <p className="directory-disclaimer">Os dados são informações públicas do OpenStreetMap e do cadastro do Glúten Zero. Fotos, telefone, horários e outros campos só aparecem quando foram publicados pela fonte; não é possível garantir que todos os estabelecimentos tenham esses dados. A presença no mapa não confirma opções sem glúten: ligue antes e confirme ingredientes e prevenção de contaminação cruzada. A rota abre no Google Maps com o destino do estabelecimento.</p>
+    <p className="directory-disclaimer">Os dados são informações públicas do Google Maps e do cadastro do Glúten Zero. Fotos, telefone, horários e outros campos só aparecem quando foram publicados pela fonte; não é possível garantir que todos os estabelecimentos tenham esses dados. A presença no mapa não confirma opções sem glúten: ligue antes e confirme ingredientes e prevenção de contaminação cruzada. A rota abre no Google Maps com o destino do estabelecimento.</p>
   </section>;
 }
