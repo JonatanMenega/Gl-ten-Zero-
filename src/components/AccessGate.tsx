@@ -10,6 +10,8 @@ type CitySuggestion = { label:string; city:string; state:string; latitude:number
 
 export default function AccessGate({ children }: Props) {
   const [session, setSession] = useState<Session | null>(null);
+  const [visitor, setVisitor] = useState(false);
+  const [visitorId] = useState(() => { try { let id=localStorage.getItem("gz:visitor-id"); if(!id){id="visitor-"+crypto.randomUUID();localStorage.setItem("gz:visitor-id",id);} return id; } catch { return "visitor-session"; } });
   const [loading, setLoading] = useState(true);
   const [location, setLocation] = useState<UserLocality | null>(null);
   const [locating, setLocating] = useState(false);
@@ -172,6 +174,7 @@ export default function AccessGate({ children }: Props) {
   }
 
   if (loading) return <GateShell><LoaderCircle className="gate-spin" />Carregando sua sessão…</GateShell>;
+  if (visitor && location) return <>{children(visitorId, location)}</>;
   if (session && location) return <>{children(session.user.id, location)}</>;
   return <GateShell>
     <div className="gate-logo"><span>GZ</span><strong>glúten<span>zero</span></strong></div>
@@ -183,6 +186,7 @@ export default function AccessGate({ children }: Props) {
       <ul className="gate-points"><li><CheckCircle2/> Comércios, mercados e restaurantes próximos</li><li><ShieldCheck/> Você pode alterar a cidade depois</li><li><LockKeyhole/> Sua localização não aparece publicamente</li></ul>
       <button className="gate-primary" type="button" onClick={locate} disabled={locating}>{locating ? <LoaderCircle className="gate-spin"/> : <MapPin/>}{locating ? "Obtendo localização…" : "Usar minha localização atual"}</button>
       {error && <p className="gate-error" role="alert">{error}</p>}
+      <button className="gate-visitor-button" type="button" onClick={()=>{setVisitor(true);setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});setError("");}}>Entrar como visitante <span>· sem cadastro</span></button>
       <div className="gate-location-divider"><span>ou informe manualmente</span></div>
       <div className="gate-city-field">
         <label htmlFor="gate-city">Cidade e estado</label>
