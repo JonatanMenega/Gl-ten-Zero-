@@ -32,7 +32,7 @@ export default function AccessGate({ children }: Props) {
     if (!supabase) { const register=new URLSearchParams(window.location.search).has("cadastro"); if(register){setMode("signup");setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}else{setVisitor(true);setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});} setLoading(false); return; }
     let active = true;
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (active) { setSession(nextSession); if(nextSession) setVisitor(false); else { setVisitor(true); setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null}); } }
+      if (active) { setSession(nextSession); if(nextSession) setVisitor(false); else if(!new URLSearchParams(window.location.search).has("cadastro")) { setVisitor(true); setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null}); } }
     });
     supabase.auth.getSession()
       .then(({ data: sessionData, error: sessionError }) => {
@@ -161,6 +161,7 @@ export default function AccessGate({ children }: Props) {
         if (authError) throw authError;
         if (data.session) {
           setSession(data.session);
+          setVisitor(false);
           setMessage("Conta criada e acesso liberado. Bem-vindo ao Glúten Zero!");
         } else {
           setMessage("O cadastro foi recebido, mas o Supabase não liberou uma sessão. Confira se a opção de confirmação de e-mail continua desativada no projeto e tente entrar.");
