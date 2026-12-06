@@ -6,6 +6,7 @@ import { requestUserLocation, resolveUserRegion, type UserLocality } from "../li
 import type { Session } from "@supabase/supabase-js";
 
 type Props = { children: (userId: string, location: UserLocality) => ReactNode };
+type CitySuggestion = { label:string; city:string; state:string; latitude:number; longitude:number; neighborhood:string|null };
 
 export default function AccessGate({ children }: Props) {
   const [session, setSession] = useState<Session | null>(null);
@@ -19,6 +20,11 @@ export default function AccessGate({ children }: Props) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [cityQuery, setCityQuery] = useState("");
+  const [citySuggestions, setCitySuggestions] = useState<CitySuggestion[]>([]);
+  const [citySearching, setCitySearching] = useState(false);
+  const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
+  const [manualLocation, setManualLocation] = useState(false);
 
   useEffect(() => {
     if (!supabase) { setLoading(false); return; }
@@ -60,7 +66,7 @@ export default function AccessGate({ children }: Props) {
   }, [session, location]);
 
   useEffect(() => {
-    if (!location || !("geolocation" in navigator)) return;
+    if (!location || manualLocation || !("geolocation" in navigator)) return;
     let lastRegionLookup = { latitude: location.latitude, longitude: location.longitude };
     const watchId = navigator.geolocation.watchPosition(({ coords }) => {
       const next = { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy };
@@ -75,12 +81,54 @@ export default function AccessGate({ children }: Props) {
       }
     }, () => { /* mantém a última posição autorizada; a tela oferece nova tentativa */ }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
     return () => navigator.geolocation.clearWatch(watchId);
-  }, [Boolean(location)]);
+  }, [Boolean(location), manualLocation]);
 
-  // O primeiro acesso e cada nova abertura solicitam uma leitura GPS atualizada.
+  // A localização é opcional: o usuário pode autorizar o GPS ou escolher cidade/UF manualmente.
   useEffect(() => {
-    if (!loading && !location && !locating) void locate();
-  }, [loading]);
+    const term = cityQuery.trim();
+    if (term.length < 2 || location) { setCitySuggestions([]); setCitySearching(false); return; }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setCitySearching(true);
+      try {
+        let results:CitySuggestion[] = [];
+        try {
+          const url = new URL("https://photon.komoot.io/api/");
+          url.searchParams.set("q", term); url.searchParams.set("limit", "15");
+          url.searchParams.set("lang", "pt"); url.searchParams.set("layer", "city");
+          const response = await fetch(url.toString(), {headers:{Accept:"application/json"},signal:controller.signal});
+          if (response.ok) {
+            const data = await response.json() as {features?:Array<{geometry?:{coordinates?:[number,number]};properties?:Record<string,string>}>};
+            results = (data.features||[]).map(feature => {
+              const p=feature.properties||{}, coords=feature.geometry?.coordinates||[];
+              const kind=(p.type||p.osm_value||"").toLowerCase();
+              const city=(p.city||p.town||p.village||p.municipality||(["city","town","village","municipality"].includes(kind)?p.name:"")||"").trim();
+              return {label:[city,(p.state||"").trim(),"Brasil"].filter(Boolean).join(", "),city,state:(p.state||"").trim(),latitude:Number(coords[1]),longitude:Number(coords[0]),neighborhood:p.suburb||p.neighbourhood||p.district||null};
+            }).filter(x=>x.city&&x.state&&Number.isFinite(x.latitude)&&Number.isFinite(x.longitude));
+          }
+        } catch { /* fallback below */ }
+        if (!results.length && !controller.signal.aborted) {
+          const url=new URL("https://nominatim.openstreetmap.org/search");
+          url.searchParams.set("q",term); url.searchParams.set("format","jsonv2");
+          url.searchParams.set("addressdetails","1"); url.searchParams.set("countrycodes","br"); url.searchParams.set("limit","12");
+          const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:controller.signal});
+          if(!response.ok) throw new Error("Busca de cidades indisponível.");
+          const data=await response.json() as Array<{lat:string;lon:string;name?:string;address?:{city?:string;town?:string;village?:string;municipality?:string;state?:string;suburb?:string;neighbourhood?:string}}>;
+          results=data.map(row=>{const a=row.address||{},city=(a.city||a.town||a.village||a.municipality||row.name||"").trim(),state=(a.state||"").trim();return {label:[city,state,"Brasil"].filter(Boolean).join(", "),city,state,latitude:Number(row.lat),longitude:Number(row.lon),neighborhood:a.suburb||a.neighbourhood||null};}).filter(x=>x.city&&x.state&&Number.isFinite(x.latitude)&&Number.isFinite(x.longitude));
+        }
+        const unique=results.filter((x,index,all)=>all.findIndex(y=>y.city.toLowerCase()===x.city.toLowerCase()&&y.state.toLowerCase()===x.state.toLowerCase())===index).slice(0,8);
+        if(!controller.signal.aborted){setCitySuggestions(unique);setCityDropdownOpen(true);}
+      } catch { if(!controller.signal.aborted)setCitySuggestions([]); }
+      finally { if(!controller.signal.aborted)setCitySearching(false); }
+    },450);
+    return ()=>{window.clearTimeout(timer);controller.abort();};
+  },[cityQuery,location]);
+
+  function chooseManualCity(city:CitySuggestion) {
+    setLocation({latitude:city.latitude,longitude:city.longitude,accuracy:0,city:city.city,state:city.state,neighborhood:city.neighborhood});
+    setManualLocation(true);
+    setCityQuery(city.label); setCitySuggestions([]); setCityDropdownOpen(false); setError("");
+  }
 
   async function locate() {
     setError(""); setLocating(true);
@@ -129,12 +177,20 @@ export default function AccessGate({ children }: Props) {
     <div className="gate-step"><span className="step-number">01</span><span>Localização</span><i/><span className={location ? "step-done" : ""}>02 Conta</span></div>
     {!location ? <>
       <div className="gate-icon"><MapPin size={27}/></div>
-      <h1>Ofertas perto de você.</h1>
-      <p className="gate-description">Para continuar, precisamos da permissão de localização precisa. O Glúten Zero atualiza sua posição enquanto estiver aberto para pesquisar automaticamente os estabelecimentos próximos.</p>
-      <ul className="gate-points"><li><CheckCircle2/> Busca automática de comércios próximos</li><li><ShieldCheck/> Atualização da posição enquanto o app estiver aberto</li><li><LockKeyhole/> A localização é usada para resultados regionais</li></ul>
-      <button className="gate-primary" onClick={locate} disabled={locating}>{locating ? <LoaderCircle className="gate-spin"/> : <MapPin/>}{locating ? "Obtendo localização precisa…" : "Tentar novamente / permitir localização"}</button>
+      <h1>Encontre opções na sua região.</h1>
+      <p className="gate-description">Escolha como informar sua localização. Você pode permitir o GPS ou digitar sua cidade e estado — sem precisar liberar a localização precisa.</p>
+      <ul className="gate-points"><li><CheckCircle2/> Comércios, mercados e restaurantes próximos</li><li><ShieldCheck/> Você pode alterar a cidade depois</li><li><LockKeyhole/> Sua localização não aparece publicamente</li></ul>
+      <button className="gate-primary" type="button" onClick={locate} disabled={locating}>{locating ? <LoaderCircle className="gate-spin"/> : <MapPin/>}{locating ? "Obtendo localização…" : "Usar minha localização atual"}</button>
       {error && <p className="gate-error" role="alert">{error}</p>}
-      <small className="gate-privacy">O perfil guarda apenas uma posição aproximada. Para filtrar cadastros sem coordenadas, a cidade e, quando disponível, o bairro são identificados por um serviço de geocodificação. O ponto exato não é exibido a outros usuários.</small>
+      <div className="gate-location-divider"><span>ou informe manualmente</span></div>
+      <div className="gate-city-field">
+        <label htmlFor="gate-city">Cidade e estado</label>
+        <input id="gate-city" value={cityQuery} onChange={e=>{setCityQuery(e.target.value);setCityDropdownOpen(true);}} onFocus={()=>setCityDropdownOpen(true)} placeholder="Ex.: Canoas, Rio Grande do Sul" autoComplete="address-level2"/>
+        {citySearching&&<small>Buscando cidades…</small>}
+        {cityDropdownOpen&&citySuggestions.length>0&&<div className="gate-city-suggestions">{citySuggestions.map((city,index)=><button type="button" key={city.city+"-"+city.state+"-"+index} onClick={()=>chooseManualCity(city)}><MapPin size={15}/><span>{city.city}<small>{city.state}</small></span></button>)}</div>}
+        {cityDropdownOpen&&cityQuery.trim().length>=2&&!citySearching&&citySuggestions.length===0&&<small>Nenhuma cidade encontrada. Tente incluir o estado.</small>}
+      </div>
+      <small className="gate-privacy">Ao escolher uma cidade, a busca será feita pela região informada. A localização por GPS oferece resultados mais precisos, mas é opcional.</small>
     </> : <>
       <div className="gate-icon"><UserRound size={27}/></div>
       <h1>{mode === "signup" ? "Crie sua conta." : "Que bom ter você de volta."}</h1>
