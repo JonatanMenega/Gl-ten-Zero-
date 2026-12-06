@@ -16,7 +16,8 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
     return res.status(400).json({error:"Localização ou raio de busca inválido."});
   }
   try {
-    const response=await fetch("https://places.googleapis.com/v1/places:searchNearby",{
+    // Inicia Nearby Search em paralelo com as consultas especializadas para não somar latências.
+    const nearbyPromise=fetch("https://places.googleapis.com/v1/places:searchNearby",{
       method:"POST",
       headers:{
         "Content-Type":"application/json",
@@ -29,10 +30,8 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
         rankPreference:"DISTANCE",
         locationRestriction:{circle:{center:{latitude,longitude},radius:Math.min(radiusKm*1000,50000)}}
       }),
-      signal:AbortSignal.timeout(15000)
+      signal:AbortSignal.timeout(8000)
     });
-    const data=await response.json() as {places?:any[];error?:{message?:string;status?:string}};
-    if(!response.ok) return res.status(response.status).json({error:data.error?.message||"O Google Places não conseguiu concluir a busca.",status:data.error?.status});
 
     // Pesquisas especializadas por categorias e expressões usadas por consumidores.
     // Os resultados são pistas públicas, nunca confirmação de segurança para celíacos.
@@ -52,7 +51,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
           method:"POST",
           headers:{"Content-Type":"application/json","X-Goog-Api-Key":apiKey,"X-Goog-FieldMask":"places.id,places.displayName,places.formattedAddress,places.addressComponents,places.location,places.types,places.nationalPhoneNumber,places.websiteUri,places.regularOpeningHours,places.googleMapsUri,places.businessStatus"},
           body:JSON.stringify({textQuery:query,maxResultCount:20,locationBias:{circle:{center:{latitude,longitude},radius:Math.min(radiusKm*1000,50000)}}}),
-          signal:AbortSignal.timeout(15000)
+          signal:AbortSignal.timeout(8000)
         });
         const resultData=await result.json() as {places?:any[];error?:{message?:string;status?:string}};
         return {items:result.ok?(resultData.places||[]).map(place=>({place,query})):[],diagnostic:{query,ok:result.ok,count:resultData.places?.length||0,error:result.ok?null:(resultData.error?.status||result.statusText||"Falha na pesquisa")}};
@@ -60,6 +59,9 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
         return {items:[],diagnostic:{query,ok:false,count:0,error:error instanceof Error?error.message:"Falha na pesquisa"}};
       }
     }));
+    const response=await nearbyPromise;
+    const data=await response.json() as {places?:any[];error?:{message?:string;status?:string}};
+    if(!response.ok) return res.status(response.status).json({error:data.error?.message||"O Google Places não conseguiu concluir a busca.",status:data.error?.status});
     const glutenSearchDiagnostics=glutenResults.map(result=>result.diagnostic);
     const matched=new Map<string,{place:any;searchTerms:string[]}>();
     for(const item of glutenResults.flatMap(result=>result.items)){
