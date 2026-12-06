@@ -29,15 +29,15 @@ export default function AccessGate({ children }: Props) {
   const [manualLocation, setManualLocation] = useState(false);
 
   useEffect(() => {
-    if (!supabase) { setLoading(false); return; }
+    if (!supabase) { const register=new URLSearchParams(window.location.search).has("cadastro"); if(register){setMode("signup");setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}else{setVisitor(true);setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});} setLoading(false); return; }
     let active = true;
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (active) setSession(nextSession);
+      if (active) { setSession(nextSession); if(nextSession) setVisitor(false); else { setVisitor(true); setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null}); } }
     });
     supabase.auth.getSession()
       .then(({ data: sessionData, error: sessionError }) => {
         if (sessionError) throw sessionError;
-        if (active) setSession(sessionData.session);
+        if (active) { setSession(sessionData.session); const register=new URLSearchParams(window.location.search).has("cadastro"); if(register){setMode("signup");setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}else if(!sessionData.session){setVisitor(true);setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});} }
       })
       .catch((sessionError: unknown) => {
         if (active) setError(sessionError instanceof Error
@@ -54,7 +54,7 @@ export default function AccessGate({ children }: Props) {
   }, []);
 
   useEffect(() => {
-    if (!supabase || !session || !location) return;
+    if (!supabase || !session || !location || (location.accuracy===0&&!location.city)) return;
     void supabase.from("profiles").upsert({
       id: session.user.id,
       display_name: String(session.user.user_metadata?.full_name ?? ""),
