@@ -279,8 +279,13 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     return items.filter(place=>{
       const matchesKind=kind==="all"||(kind==="restaurants"?place.establishment_type==="restaurant":kind==="markets"?place.establishment_type==="market":["bakery","health_store","food_supplier","other"].includes(place.establishment_type));
       const matchesTerm=!term||[place.name,place.address,place.neighborhood||"",place.city,typeLabel[place.establishment_type],glutenLabel[place.gluten_category],place.public_details||""].join(" ").toLocaleLowerCase("pt-BR").includes(term);
+      // A busca textual do Google pode devolver estabelecimentos genéricos.
+      // Para locais externos, só mostrar na lista principal quando o próprio nome
+      // declarar explicitamente uma especialidade sem glúten. Os demais ficam
+      // acessíveis apenas no botão opcional de comércios comuns.
+      const explicitGlutenName = /sem[\\s-]*gl[uú]ten|gluten[\\s-]*free|glutenfrei/i.test(place.name);
       const hasGlutenSignal=place.external
-        ? Boolean(place.public_details?.startsWith("Busca sem glúten:"))
+        ? explicitGlutenName
         : ["dedicated_gluten_free","controlled_cross_contact","gluten_free_options","shared_kitchen"].includes(place.gluten_category);
       const distance=place.latitude!=null&&place.longitude!=null?distanceBetween(currentLocation.latitude,currentLocation.longitude,Number(place.latitude),Number(place.longitude)):null;
       const nearby=distance!=null&&distance<=radiusKm;
@@ -290,12 +295,12 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       const bN=b.neighborhood&&currentLocation.neighborhood&&b.neighborhood.toLocaleLowerCase("pt-BR")===currentLocation.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
       return aN-bN||(a.distance_km??999)-(b.distance_km??999);
     });
-  },[items,kind,search,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,showOtherRegions,radiusKm]);
+  },[items,kind,search,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,showOtherRegions,showAllNearby,radiusKm]);
 
   const track=(place:Establishment)=>{if(!place.external&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(place.id))void supabase?.rpc("track_analytics_event",{p_event_name:"store_open",p_page_name:"onde-encontrar",p_entity_type:"store",p_entity_id:place.id});};
 
   return <section className="directory-section" id="onde-encontrar">
-    <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Onde encontrar</h2><p>Locais com indicação pública de opções sem glúten ou informações cadastradas. A indicação precisa ser confirmada com o estabelecimento.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
+    <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Onde encontrar</h2><p>Locais com informação cadastrada ou indicação explícita de especialidade sem glúten no nome. Resultados de busca genérica ficam ocultos por padrão; confirme sempre os produtos e os cuidados contra contaminação cruzada.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
     <div className="directory-location-note"><MapPin size={15}/> {currentLocation.neighborhood?currentLocation.neighborhood+", ":""}{currentLocation.city||"Sua posição GPS"}{currentLocation.state?"/"+currentLocation.state:""} · Precisão GPS: ±{Math.round(currentLocation.accuracy)} m · {nearbyStatus}</div>
     <div className="directory-radius-control"><div><label htmlFor="directory-radius">Raio de busca</label><strong>{radiusKm} km</strong></div><input id="directory-radius" type="range" min="1" max="50" step="1" value={radiusKm} onChange={event=>setRadiusKm(Number(event.target.value))} aria-label="Raio de busca em quilômetros"/><div className="directory-radius-scale"><span>1 km</span><span>50 km</span></div><small>Escolha a distância e toque em buscar para atualizar os resultados.</small><button type="button" className="directory-search-button" onClick={()=>void (async()=>{if(!locationReady)await refreshCurrentLocation();setSearchTrigger(value=>value+1);})()} disabled={refreshingLocation||(loading&&locationReady)}>{(refreshingLocation||(loading&&locationReady))?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>} {refreshingLocation?"Localizando…":(loading&&locationReady)?"Buscando…":"Buscar nesta região"}</button></div>
     <div className="directory-location-controls"><div className="directory-city-autocomplete"><label className="directory-city-search"><Search size={18}/><input value={cityQuery} onFocus={()=>{if(citySuggestions.length)setCityDropdownOpen(true);}} onChange={event=>{setCityQuery(event.target.value);setCityDropdownOpen(true);}} placeholder="Digite sua cidade ou bairro…" aria-label="Pesquisar cidade ou bairro"/><span>{citySearching?"Buscando…":"Cidade"}</span></label>{cityDropdownOpen&&citySuggestions.length>0&&<div className="directory-city-suggestions" role="listbox" aria-label="Sugestões de cidades">{citySuggestions.map((city,index)=><button type="button" role="option" key={`${city.city}-${city.state}-${index}`} onClick={()=>chooseCity(city)}><MapPin size={16}/><span><strong>{city.city}</strong><small>{[city.state, "Brasil"].filter(Boolean).join(" · ")}</small></span></button>)}</div>}{cityDropdownOpen&&cityQuery.trim().length>=2&&!citySearching&&citySuggestions.length===0&&<div className="directory-city-empty">Nenhuma cidade sugerida. Tente incluir o estado.</div>}</div><button type="button" className="directory-refresh-location" onClick={()=>void refreshCurrentLocation()} disabled={refreshingLocation} aria-label="Usar minha localização atual" title="Usar minha localização atual">{refreshingLocation?<LoaderCircle className="directory-spin"/>:<LocateFixed size={19}/>}<span>{refreshingLocation?"Localizando…":"Minha localização"}</span></button></div>
@@ -311,7 +316,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     </div>
     {loading&&<p className="directory-message">{nearbyStatus}</p>}
     {error&&<p className="directory-error" role="status">{error}</p>}
-    {!loading&&!error&&visible.length===0&&<p className="directory-message">Nenhum estabelecimento encontrado nessa região. Tente ampliar a busca para outras regiões.</p>}
+    {!loading&&!error&&visible.length===0&&<p className="directory-message">Nenhum local com indicação explícita de opções sem glúten foi identificado nesta região. Você pode ampliar o raio ou consultar separadamente os comércios comuns próximos.</p>}
     <div className="directory-grid">
       {visible.map(place=><article className="directory-card" key={place.id}>
         <div className="directory-photo-wrap">{place.image_url?<img className="directory-photo" src={place.image_url} alt={"Foto de "+place.name} loading="lazy" onError={e=>{e.currentTarget.style.display="none";}}/>:<div className="directory-photo-placeholder"><Store size={34}/><strong>{place.name}</strong><small>Foto pública não cadastrada</small></div>}</div>
