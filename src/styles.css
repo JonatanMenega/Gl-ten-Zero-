@@ -640,3 +640,5 @@ button.share-install-cta{border:0;cursor:pointer;font-family:Manrope,sans-serif}
 .directory-search-button:disabled{opacity:.65;cursor:wait}
 .directory-search-button .directory-spin{animation:directory-spin 1s linear infinite}
 @keyframes directory-spin{to{transform:rotate(360deg)}}
+
+.visitor-prompt{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px auto;padding:13px 17px;max-width:1180px;border:1px solid #dce9d9;border-radius:12px;background:#f2f8ef;color:#28543a}.visitor-prompt div{display:grid;gap:3px}.visitor-prompt strong{font-size:13px}.visitor-prompt span{font-size:12px;color:#647c68}.visitor-prompt a{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:#176b4a;font-size:12px;font-weight:800;text-decoration:none}.visitor-prompt a:hover{text-decoration:underline}@media(max-width:600px){.visitor-prompt{align-items:flex-start;flex-direction:column}.visitor-prompt a{padding-top:3px}}
