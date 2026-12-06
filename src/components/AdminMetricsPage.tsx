@@ -44,7 +44,7 @@ export default function AdminMetricsPage() {
     setLoading(true);
     setError("");
     try {
-      const { data: permission, error: permissionError } = await supabase.rpc("is_app_admin");
+      const { data: permission, error: permissionError } = await supabase.rpc("is_primary_metrics_admin");
       if (permissionError) throw new Error("Não foi possível validar seu acesso: " + permissionError.message);
       if (permission !== true) {
         setAllowed(false);
