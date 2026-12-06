@@ -71,15 +71,24 @@ function googleToPlace(place:GooglePlace, location:UserLocality):Establishment|n
     :"O Google Maps localizou este estabelecimento, mas não encontrou uma indicação específica de opções sem glúten. Consulte o local sobre ingredientes e prevenção de contaminação cruzada.";
   return {id:"google-"+place.id,name,establishment_type:type,address,neighborhood,city,state,postal_code:component("postal_code")?.longText||null,phone:place.nationalPhoneNumber||null,whatsapp:null,website:place.websiteUri||null,opening_hours:place.regularOpeningHours?.weekdayDescriptions?.join(" · ")||null,gluten_category:"availability_unconfirmed",gluten_details:glutenDetails,source_name:"Google Maps",source_url:mapUrl,source_checked_at:new Date().toISOString().slice(0,10),latitude:lat,longitude:lon,image_url:null,image_source_url:null,image_source_name:null,public_details:(glutenTerms.length?"Busca sem glúten: "+glutenTerms.join(", ")+". ":"")+(types.length?"Categorias públicas: "+types.join(", "):null),distance_km:distanceBetween(location.latitude,location.longitude,lat,lon),external:true};
 }
-async function searchNearbyGoogle(location:UserLocality,radiusKm:number):Promise<Establishment[]> {
-  const response=await fetch("/api/places",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({latitude:location.latitude,longitude:location.longitude,radiusKm}),signal:AbortSignal.timeout(20000)});
-  const data=await response.json() as {places?:GooglePlace[];glutenMatches?:Array<{placeId:string;searchTerms:string[]}>;error?:string};if(!response.ok)throw new Error(data.error||"O Google Maps não conseguiu concluir a busca.");
+async function searchNearbyGoogle(location:UserLocality,radiusKm:number):Promise<{places:Establishment[];glutenSearchStatus:string}> {
+  const response=await fetch("/api/places",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({latitude:location.latitude,longitude:location.longitude,radiusKm}),signal:AbortSignal.timeout(30000)});
+  const data=await response.json() as {places?:GooglePlace[];glutenMatches?:Array<{placeId:string;searchTerms:string[]}>;glutenSearchDiagnostics?:Array<{query:string;ok:boolean;count:number;error?:string|null}>;error?:string};if(!response.ok)throw new Error(data.error||"O Google Maps não conseguiu concluir a busca.");
   const matches=new Map((data.glutenMatches||[]).map(match=>[match.placeId,match.searchTerms]));
-  return (data.places||[]).map(place=>googleToPlace({...place,glutenSearchTerms:matches.get(place.id)||[]},location)).filter((place):place is Establishment=>Boolean(place)).sort((a,b)=>{
+  const places=(data.places||[]).map(place=>googleToPlace({...place,glutenSearchTerms:matches.get(place.id)||[]},location)).filter((place):place is Establishment=>Boolean(place)).sort((a,b)=>{
     const aMatch=a.public_details?.startsWith("Busca sem glúten:")?0:1;
     const bMatch=b.public_details?.startsWith("Busca sem glúten:")?0:1;
     return aMatch-bMatch||(a.distance_km??999)-(b.distance_km??999);
   });
+  const diagnostics=data.glutenSearchDiagnostics||[];
+  const successful=diagnostics.filter(item=>item.ok).length;
+  const matchCount=(data.glutenMatches||[]).length;
+  const glutenSearchStatus=matchCount
+    ? `${matchCount} locais encontrados por buscas específicas de opções sem glúten; ${successful}/${diagnostics.length} consultas concluídas.`
+    : successful===diagnostics.length
+      ? "Nenhum local foi identificado pelas buscas específicas de opções sem glúten. O Google pode não ter esses dados cadastrados."
+      : `A busca especializada falhou parcialmente (${successful}/${diagnostics.length} consultas concluídas); os resultados podem estar incompletos.`;
+  return {places,glutenSearchStatus};
 }
 
 type CitySuggestion = { label:string; city:string; state:string; country:string; latitude:number; longitude:number; neighborhood?:string|null };
@@ -196,14 +205,14 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       const [dbResult,mapsResult]=await Promise.allSettled([dbPromise,mapsPromise]);
       if(!active)return;
       const saved=dbResult.status==="fulfilled"?dbResult.value:[];
-      const nearby=mapsResult.status==="fulfilled"?mapsResult.value:[];
+      const nearby=mapsResult.status==="fulfilled"?mapsResult.value.places:[];
       const deduped=nearby.filter(ext=>!saved.some(p=>
         (p.latitude!=null&&p.longitude!=null&&Math.abs(Number(p.latitude)-Number(ext.latitude))<0.00015&&Math.abs(Number(p.longitude)-Number(ext.longitude))<0.00015) ||
         (p.name.trim().toLocaleLowerCase("pt-BR")===ext.name.trim().toLocaleLowerCase("pt-BR") && p.city.trim().toLocaleLowerCase("pt-BR")===ext.city.trim().toLocaleLowerCase("pt-BR"))
       ));
       const combined=[...saved,...deduped];
       setItems(combined);
-      if(mapsResult.status==="fulfilled") setNearbyStatus(nearby.length+" locais encontrados pelo Google Maps em até "+radiusKm+" km.");
+      if(mapsResult.status==="fulfilled") setNearbyStatus(nearby.length+" locais encontrados pelo Google Maps em até "+radiusKm+" km. "+mapsResult.value.glutenSearchStatus);
       else setNearbyStatus("Não foi possível consultar o Google Maps agora. Exibindo os estabelecimentos já cadastrados.");
       if(dbResult.status==="rejected"&&mapsResult.status==="rejected")setError("Não foi possível carregar o diretório nem consultar o Google Maps. Verifique sua conexão e tente novamente.");
       else if(mapsResult.status==="rejected")setError("A busca automática no Google Maps falhou: "+(mapsResult.reason instanceof Error?mapsResult.reason.message:"serviço de mapas indisponível")+". Os locais cadastrados continuam disponíveis.");
