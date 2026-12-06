@@ -31,9 +31,35 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
       }),
       signal:AbortSignal.timeout(15000)
     });
-    const data=await response.json() as {places?:unknown[];error?:{message?:string;status?:string}};
+    const data=await response.json() as {places?:any[];error?:{message?:string;status?:string}};
     if(!response.ok) return res.status(response.status).json({error:data.error?.message||"O Google Places não conseguiu concluir a busca.",status:data.error?.status});
-    return res.status(200).json({places:data.places||[],source:"Google Maps Platform"});
+
+    // Pesquisa adicional por menções públicas a opções sem glúten.
+    const glutenQueries=["sem glúten","gluten free","cardápio sem glúten"];
+    const glutenResults=await Promise.all(glutenQueries.map(async query=>{
+      try {
+        const result=await fetch("https://places.googleapis.com/v1/places:searchText",{
+          method:"POST",
+          headers:{"Content-Type":"application/json","X-Goog-Api-Key":apiKey,"X-Goog-FieldMask":"places.id,places.displayName,places.formattedAddress,places.addressComponents,places.location,places.types,places.nationalPhoneNumber,places.websiteUri,places.regularOpeningHours,places.googleMapsUri,places.businessStatus"},
+          body:JSON.stringify({textQuery:query,maxResultCount:10,locationBias:{circle:{center:{latitude,longitude},radius:Math.min(radiusKm*1000,50000)}}}),
+          signal:AbortSignal.timeout(15000)
+        });
+        const resultData=await result.json() as {places?:any[]};
+        return result.ok?(resultData.places||[]).map(place=>({place,query})):[];
+      } catch { return []; }
+    }));
+    const matched=new Map<string,{place:any;searchTerms:string[]}>();
+    for(const item of glutenResults.flat()){
+      if(!item.place.id)continue;
+      const existing=matched.get(item.place.id);
+      if(existing)existing.searchTerms.push(item.query);
+      else matched.set(item.place.id,{place:item.place,searchTerms:[item.query]});
+    }
+    const places=new Map<string,any>();
+    for(const place of data.places||[])if(place.id)places.set(place.id,place);
+    for(const item of matched.values())if(item.place.id&&!places.has(item.place.id))places.set(item.place.id,item.place);
+    const glutenMatches=Array.from(matched.values()).map(item=>({placeId:item.place.id,searchTerms:item.searchTerms}));
+    return res.status(200).json({places:Array.from(places.values()),glutenMatches,source:"Google Maps Platform"});
   } catch(error) {
     return res.status(502).json({error:error instanceof Error?error.message:"Falha ao consultar o Google Places."});
   }
