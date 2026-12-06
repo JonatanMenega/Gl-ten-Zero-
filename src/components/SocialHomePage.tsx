@@ -52,9 +52,9 @@ export default function SocialHomePage(){
     // Fallback: envia uma página pública exclusiva com metadados Open Graph e imagem de prévia.
     await navigator.share({title:"Glúten Zero",text,url});
    }else{
-    window.open("/gluten-zero-social-card-2026-12-v4.png","_blank","noopener");
+    window.open(url,"_blank","noopener");
     try{await navigator.clipboard.writeText(text);}catch{}
-    setError("A arte abriu em outra aba. Salve a imagem e compartilhe junto com o link copiado.");
+    setError("O link de acesso foi preparado. Compartilhe o link copiado para que as pessoas cheguem ao aplicativo.");
    }
   }catch(e){
    if(e instanceof Error&&e.name!=="AbortError"){
@@ -62,14 +62,14 @@ export default function SocialHomePage(){
     try{
      if(navigator.share) await navigator.share({title:"Glúten Zero",text,url});
      else {
-      window.open("/gluten-zero-social-card-2026-12-v4.png","_blank","noopener");
+      window.open(url,"_blank","noopener");
       await navigator.clipboard.writeText(text);
-      setError("A arte abriu em outra aba. Salve a imagem e compartilhe junto com o link copiado.");
+      setError("O link de acesso foi preparado. Compartilhe o link copiado para que as pessoas cheguem ao aplicativo.");
      }
     }catch(fallbackError){
      if(fallbackError instanceof Error&&fallbackError.name!=="AbortError"){
       try{await navigator.clipboard.writeText(text);}catch{}
-      setError("Não foi possível abrir o compartilhamento. O link foi copiado; use a arte oficial na publicação.");
+      setError("Não foi possível abrir o compartilhamento. O link do aplicativo foi copiado.");
      }
     }
    }
