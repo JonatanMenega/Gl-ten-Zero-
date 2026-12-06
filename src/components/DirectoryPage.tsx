@@ -32,6 +32,26 @@ type Establishment = {
   external?: boolean;
 };
 
+const typeLabel: Record<Establishment["establishment_type"], string> = {
+  restaurant: "Restaurante", bakery: "Padaria e confeitaria", market: "Supermercado e mercado",
+  health_store: "Loja de produtos naturais", food_supplier: "Fornecedor de alimentos", other: "Comércio e serviços"
+};
+const glutenLabel: Record<Establishment["gluten_category"], string> = {
+  dedicated_gluten_free: "100% sem glúten — declaração pública",
+  controlled_cross_contact: "Controle de contaminação informado",
+  gluten_free_options: "Oferece opções sem glúten",
+  availability_unconfirmed: "Opções sem glúten não confirmadas",
+  shared_kitchen: "Cozinha compartilhada"
+};
+const distanceBetween = (a:number,b:number,c:number,d:number) => {
+  const rad=(n:number)=>n*Math.PI/180, dl=rad(c-a), dn=rad(d-b);
+  const h=Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dn/2)**2;
+  return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
+};
+const addressOf = (p:Establishment) => [p.address,p.neighborhood,p.city,p.state,p.postal_code,"Brasil"].filter(Boolean).join(", ");
+const mapSearch = (p:Establishment) => "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : p.name+", "+addressOf(p));
+const mapRoute = (p:Establishment) => "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : addressOf(p))+"&travelmode=driving";
+const wazeRoute = (p:Establishment) => "https://waze.com/ul?"+(p.latitude!=null&&p.longitude!=null ? "ll="+p.latitude+"%2C"+p.longitude+"&navigate=yes" : "q="+encodeURIComponent(addressOf(p))+"&navigate=yes");
 type GooglePlace = {id:string;displayName?:{text?:string};formattedAddress?:string;addressComponents?:Array<{longText?:string;shortText?:string;types?:string[]}>;location?:{latitude:number;longitude:number};types?:string[];nationalPhoneNumber?:string;websiteUri?:string;regularOpeningHours?:{weekdayDescriptions?:string[]};googleMapsUri?:string};
 const first = (...values:(string|null|undefined)[]) => values.find(v=>v && v.trim())?.trim() || "";
 function googleToPlace(place:GooglePlace, location:UserLocality):Establishment|null {
