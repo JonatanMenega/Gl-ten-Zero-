@@ -56,6 +56,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
   const [catalogLoading,setCatalogLoading]=useState(false);
   const [catalogError,setCatalogError]=useState("");
   const [saved,setSaved]=useState<string[]>(()=>storage.read("gz:saved:"+userId,[]));
+  const [savedRecipes,setSavedRecipes]=useState<string[]>(()=>storage.read("gz:recipes:"+userId,[]));
   const [search,setSearch]=useState("");
   const [category,setCategory]=useState<Category>("Todos");
   const [company,setCompany]=useState("Todas as empresas");
@@ -74,6 +75,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
     } catch { setTutorialOpen(true); }
   },[userId]);
   const [page,setPage]=useState(()=>window.location.hash.replace("#","")||"inicio");
+  const navigate=(next:string)=>{setPage(next);window.history.pushState(null,"","#"+next);setMobileMenu(false);window.scrollTo({top:0,behavior:"smooth"});};
   useEffect(()=>{
     const syncPage=()=>{
       const next=window.location.hash.replace("#","")||"inicio";
@@ -81,7 +83,8 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
       window.scrollTo({top:0,behavior:"auto"});
     };
     window.addEventListener("hashchange",syncPage);
-    return()=>window.removeEventListener("hashchange",syncPage);
+    window.addEventListener("popstate",syncPage);
+    return()=>{window.removeEventListener("hashchange",syncPage);window.removeEventListener("popstate",syncPage);};
   },[]);
   const [isAdmin,setIsAdmin]=useState(false);
   useEffect(()=>{
@@ -117,6 +120,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
     return () => { window.clearTimeout(timeout); controller.abort(); };
   }, [search]);
   useEffect(()=>storage.write("gz:saved:"+userId,saved),[saved]);
+  useEffect(()=>storage.write("gz:recipes:"+userId,savedRecipes),[savedRecipes]);
   useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active){setDatabaseError("Conexão com o banco indisponível.");setDatabaseLoading(false);}return;}const {data,error}=await client.from("products").select("id,barcode,name,brand,quantity,image_url,source,source_url,gluten_evidence,category,package_amount,package_unit,product_description,label_gluten_claim,ingredients,allergens,traces").order("name");if(!active)return;if(error){setDatabaseError("Não foi possível carregar o catálogo do banco: "+error.message);}else{setDatabaseProducts((data||[]) as typeof databaseProducts);}setDatabaseLoading(false);})();return()=>{active=false;};},[]);
   useEffect(()=>{let active=true;(async()=>{const client=supabase;if(!client){if(active)setPriceLoading(false);return;}const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const freshnessCutoff=new Date(Date.now()-7*24*60*60*1000).toISOString();const {data:nearbyIds,error:nearbyError}=await client.rpc("nearby_store_ids",{p_lat:activeLocation.latitude,p_lng:activeLocation.longitude,p_radius_m:30000,p_city:activeLocation.city||null,p_state:activeLocation.state||null,p_neighborhood:activeLocation.neighborhood||null});if(!active)return;if(nearbyError){console.warn("Não foi possível localizar lojas próximas:",nearbyError.message);setDatabasePrices([]);setPriceLoading(false);return;}const storeIds=(nearbyIds||[]).map((row:{store_id:string})=>row.store_id);if(!storeIds.length){setDatabasePrices([]);setPriceLoading(false);return;}const {data,error}=await client.from("price_observations").select("id,price,observed_at,valid_until,source_url,price_basis,price_condition,price_per_kg,price_per_liter,products(id,name,brand,quantity,gluten_evidence,category,package_amount,package_unit),stores!inner(id,name,chain,city,state)").in("store_id",storeIds).in("verification_status",["source_verified","receipt_verified","retailer_confirmed"]).not("valid_until","is",null).gte("valid_until",today).gte("observed_at",freshnessCutoff).order("observed_at",{ascending:false});if(!active)return;if(error){console.warn("Não foi possível carregar preços verificados:",error.message);}else{setDatabasePrices((data||[]) as typeof databasePrices);}setPriceLoading(false);})();return()=>{active=false;};},[activeLocation.latitude,activeLocation.longitude,activeLocation.city,activeLocation.state,activeLocation.neighborhood]);
 
@@ -173,7 +177,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
       </nav>
       <div className="top-actions">
         <a className="download-app-nav" href="/?baixar=1" aria-label="Baixar aplicativo"><Download size={16}/><span>Baixar app</span></a>
-        <button className={onlySaved?"saved-button active":"saved-button"} type="button" onClick={()=>{setOnlySaved(!onlySaved);setCategory("Todos");window.location.hash="#produtos";}} aria-pressed={onlySaved}><Bookmark size={16}/><span>Salvos</span><b>{saved.length}</b></button>
+        <button className={onlySaved?"saved-button active":"saved-button"} type="button" onClick={()=>{setOnlySaved(true);setCategory("Todos");navigate("salvos");}} aria-pressed={page==="salvos"}><Bookmark size={16}/><span>Salvos</span><b>{saved.length+savedRecipes.length}</b></button>
         <button className="account-exit" type="button" onClick={()=>{void supabase?.auth.signOut();}} aria-label="Sair da conta" title="Sair da conta"><LogOut size={16}/></button><button className="mobile-menu" type="button" aria-label="Abrir menu" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button>
       </div>
     </header>
@@ -182,7 +186,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
       {userId.startsWith("visitor-")&&<aside className="visitor-prompt" role="status"><div><strong>Você está no modo visitante.</strong><span>Explore o Glúten Zero sem cadastro. Crie sua conta para ter uma experiência personalizada.</span></div><a href="/?cadastro=1">Criar minha conta <ArrowRight size={15}/></a></aside>}
       {page==="inicio"&&<SocialHomePage/>}
 
-      {page==="produtos"&&<>
+      {(page==="produtos"||page==="salvos")&&<>
       {notice&&<div className="notice" role="status"><Info size={17}/>{notice}<button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={16}/></button></div>}
 
       <section className="search-panel" id="produtos">
@@ -213,7 +217,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
             <div className="catalog-copy"><strong>{row.products?.[0]?.name||"Produto"}</strong><span>{row.products?.[0]?.brand||"Marca não identificada"} · {row.products?.[0]?.quantity||"Quantidade não informada"} · {row.products?.[0]?.category||"Categoria pendente"} · {row.stores?.[0]?.name||"Loja"} — {row.stores?.[0]?.city||"Região não informada"}/{row.stores?.[0]?.state||"RS"}</span><small>Preço {money(Number(row.price))}{unitPriceSummary(row)} · observado em {new Date(row.observed_at).toLocaleDateString("pt-BR")} · válido até {row.valid_until?new Date(row.valid_until+"T12:00:00").toLocaleDateString("pt-BR"):"não informado"}{row.price_condition?" · "+row.price_condition:""} · glúten: {glutenLabel(row.products?.[0]?.gluten_evidence||"unknown")}</small></div>
             {row.source_url&&<a href={row.source_url} target="_blank" rel="noreferrer">Ver encarte</a>}
           </article>)}
-          {!priceLoading&&databasePrices.length===0&&<p className="community-empty">Ainda não há preços verificados e vigentes cadastrados.</p>}
+          {!priceLoading&&databasePrices.length===0&&<div className="community-empty"><p>Ainda não encontramos ofertas ou preços verificados e atualizados nesta região.</p><button type="button" className="add-offer" onClick={()=>{setShowSubmit(true);navigate("produtos");}}><Plus size={16}/> Contribuir com uma oferta</button></div>}
         </section>
         {visibleOffers.length?<div className="offer-grid">{visibleOffers.map(offer=><article className="offer-card" key={offer.id}>
           <button className={saved.includes(offer.id)?"heart-button saved":"heart-button"} type="button" aria-label={saved.includes(offer.id)?"Remover dos favoritos":"Salvar nos favoritos"} aria-pressed={saved.includes(offer.id)} onClick={()=>toggleSaved(offer.id)}><Heart size={18} fill={saved.includes(offer.id)?"currentColor":"none"}/></button>
@@ -224,7 +228,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
 
       </>}
       {page==="onde-encontrar"&&<div className="page-sector sector-places"><DirectoryPage location={activeLocation} onLocationChange={setActiveLocation}/></div>}
-      {page==="receitas"&&<div className="page-sector sector-recipes"><RecipesPage userId={userId}/></div>}
+      {(page==="receitas"||page==="salvos")&&<div className="page-sector sector-recipes"><RecipesPage userId={userId} onlySaved={page==="salvos"} onSavedChange={setSavedRecipes}/></div>}
       {page==="contribuicoes"&&<div className="page-sector sector-community"><CommunityPage userId={userId}/></div>}
       {page==="avaliacoes"&&<div className="page-sector sector-reviews"><ReviewsPage userId={userId}/></div>}
       {page==="experiencias"&&<div className="page-sector sector-experiences"><CommunityExperiencePage userId={userId}/></div>}
