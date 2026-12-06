@@ -1,3 +1,5 @@
+declare const process: { env: Record<string, string | undefined> };
+
 type VercelRequest = { method?: string; body?: unknown; };
 type VercelResponse = { status(code:number): VercelResponse; json(body:unknown): void; setHeader(name:string,value:string): void };
 
