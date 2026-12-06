@@ -352,6 +352,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       const hasGlutenSignal=place.external
         ? explicitGlutenName || googleGlutenSearchMatch
         : ["dedicated_gluten_free","controlled_cross_contact","gluten_free_options","shared_kitchen"].includes(place.gluten_category);
+      return matchesKind&&matchesTerm&&hasGlutenSignal;
     }).map(place=>{
       // Recalcular a distância sempre com a localização atual; não confiar no valor
       // salvo no cadastro, que pode ter sido calculado a partir de outra cidade.
@@ -366,11 +367,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       // com limite máximo explícito de 250 km.
       const withinOtherRegions=distance!=null&&distance>radiusKm&&distance<=250;
       return showOtherRegions?withinOtherRegions:nearby;
-    }).sort((a,b)=>{
-      const aN=a.neighborhood&&currentLocation.neighborhood&&a.neighborhood.toLocaleLowerCase("pt-BR")===currentLocation.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
-      const bN=b.neighborhood&&currentLocation.neighborhood&&b.neighborhood.toLocaleLowerCase("pt-BR")===currentLocation.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
-      return aN-bN||(a.distance_km??999)-(b.distance_km??999);
-    });
+    }).sort((a,b)=>(a.distance_km??999)-(b.distance_km??999));
   },[items,kind,search,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,showOtherRegions,radiusKm]);
 
   const track=(place:Establishment)=>{if(!place.external&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(place.id))void supabase?.rpc("track_analytics_event",{p_event_name:"store_open",p_page_name:"onde-encontrar",p_entity_type:"store",p_entity_id:place.id});};
