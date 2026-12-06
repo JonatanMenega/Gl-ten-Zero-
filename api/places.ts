@@ -80,7 +80,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
     const photoResults=await Promise.all(photoCandidates.map(async place=>{
       try {
         const photoName=String(place.photos[0].name);
-        if(!/^places\\/[A-Za-z0-9_-]+\\/photos\\/[A-Za-z0-9_-]+$/.test(photoName))return null;
+        if(!/^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/.test(photoName))return null;
         const photoResponse=await fetch(`https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=900&maxHeightPx=600&skipHttpRedirect=true&key=${encodeURIComponent(apiKey)}`,{signal:AbortSignal.timeout(7000)});
         if(!photoResponse.ok)return null;
         const photoData=await photoResponse.json() as {photoUri?:string};
