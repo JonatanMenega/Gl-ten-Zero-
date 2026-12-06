@@ -642,3 +642,58 @@ button.share-install-cta{border:0;cursor:pointer;font-family:Manrope,sans-serif}
 @keyframes directory-spin{to{transform:rotate(360deg)}}
 
 .visitor-prompt{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px auto;padding:13px 17px;max-width:1180px;border:1px solid #dce9d9;border-radius:12px;background:#f2f8ef;color:#28543a}.visitor-prompt div{display:grid;gap:3px}.visitor-prompt strong{font-size:13px}.visitor-prompt span{font-size:12px;color:#647c68}.visitor-prompt a{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:#176b4a;font-size:12px;font-weight:800;text-decoration:none}.visitor-prompt a:hover{text-decoration:underline}@media(max-width:600px){.visitor-prompt{align-items:flex-start;flex-direction:column}.visitor-prompt a{padding-top:3px}}
+
+
+/* Visual refresh: richer imagery, gentle transitions and responsive motion */
+.app-shell{background:linear-gradient(180deg,#fbfcf8 0%,#f5f8f2 46%,#fbfcf9 100%)}
+.topbar{backdrop-filter:blur(16px);background:#ffffffed;box-shadow:0 5px 24px #173d2608;transition:box-shadow .25s ease}
+.desktop-nav a,.download-app-nav,.saved-button,.account-exit,.mobile-menu{transition:color .22s ease,background .22s ease,border-color .22s ease,transform .22s ease}
+.desktop-nav a:hover{color:#176b4a;transform:translateY(-1px)}
+.download-app-nav:hover,.hero-link:hover,.social-promo-copy>a:hover,.primary-action:hover{transform:translateY(-2px);box-shadow:0 10px 24px #176b4a30}
+.page-main{animation:gz-page-enter .48s cubic-bezier(.2,.75,.25,1) both}
+.visitor-prompt{border-radius:15px;box-shadow:0 10px 28px #214a3210}
+.social-home{padding-top:22px}
+.social-stories>a{transition:transform .25s ease}
+.social-stories>a:hover{transform:translateY(-4px)}
+.social-stories>a>span:first-child{transition:box-shadow .25s ease,outline-color .25s ease,transform .25s ease}
+.social-stories>a:hover>span:first-child{transform:scale(1.05);box-shadow:0 9px 22px #173d2624}
+.social-promo{border-radius:24px;box-shadow:0 20px 50px #183d2825}
+.social-promo>img{transition:opacity .5s ease,transform 7s ease-in-out}
+.social-promo-copy{animation:social-copy-in .65s cubic-bezier(.2,.75,.25,1) both}
+.social-promo-copy>a{transition:transform .2s ease,box-shadow .2s ease}
+.social-promo-controls>button,.social-promo-controls>div button{transition:width .25s ease,background .25s ease,transform .2s ease}
+.social-promo-controls>button:hover{transform:scale(1.08);background:#ffffff45}
+.social-welcome{padding-top:34px;padding-bottom:28px}
+.social-section{padding-top:28px;padding-bottom:28px}
+.social-place-card,.social-product-card,.social-post,.catalog-product-card,.catalog-list .catalog-item,.offer-card,.directory-card{transition:transform .28s cubic-bezier(.2,.75,.25,1),box-shadow .28s ease,border-color .28s ease}
+.social-place-card:hover,.social-product-card:hover,.catalog-list .catalog-item:hover,.directory-card:hover{transform:translateY(-5px);box-shadow:0 16px 34px #193b261a;border-color:#d5e4d2}
+.social-place-card>img,.social-product-card img,.social-post-photos img,.catalog-thumb img{transition:transform .55s cubic-bezier(.2,.75,.25,1),filter .35s ease}
+.social-place-card:hover>img,.social-product-card:hover img{transform:scale(1.045)}
+.social-product-card{overflow:hidden}
+.social-post{animation:gz-card-enter .55s ease both}
+.social-post-photos{background:#f2f6ef}
+.social-refresh{transition:transform .2s ease,background .2s ease}
+.social-refresh:hover{transform:translateY(-2px);background:#eef5eb}
+.catalog-product-card:hover .catalog-thumb img{transform:scale(1.06)}
+.product-visual-button .product-visual{transition:filter .25s ease,transform .35s ease}
+.product-visual-button:hover .product-visual{filter:saturate(1.08)}
+.heart-button{transition:transform .2s ease,color .2s ease}
+.heart-button:hover{transform:scale(1.12)}
+.category-chip,.add-offer,.details-link,.catalog-detail-button{transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s ease}
+.category-chip:hover,.add-offer:hover{transform:translateY(-1px);border-color:#a9c8a8}
+.modal-backdrop{animation:gz-fade-in .2s ease both}
+.modal{animation:gz-modal-in .28s cubic-bezier(.2,.75,.25,1) both}
+@keyframes gz-page-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes gz-card-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes gz-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes gz-modal-in{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:760px){
+ .social-home{padding-top:10px}
+ .social-promo{border-radius:18px;box-shadow:0 14px 34px #183d2822}
+ .social-section{padding-top:22px;padding-bottom:22px}
+ .social-place-card,.social-product-card{box-shadow:0 5px 17px #193b260d}
+}
+@media(prefers-reduced-motion:reduce){
+ .page-main,.social-post,.modal-backdrop,.modal{animation:none!important}
+ .social-stories>a,.social-stories>a>span:first-child,.social-place-card,.social-product-card,.social-post,.catalog-product-card,.catalog-list .catalog-item,.offer-card,.directory-card,.social-place-card>img,.social-product-card img,.social-post-photos img,.catalog-thumb img,.product-visual-button .product-visual,.heart-button,.category-chip,.add-offer,.details-link,.download-app-nav,.saved-button,.account-exit,.mobile-menu{transition:none!important}
+}
