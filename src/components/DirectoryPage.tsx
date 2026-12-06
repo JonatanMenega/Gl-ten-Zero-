@@ -365,10 +365,14 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       return {...place,distance_km:distance};
     }).filter(place=>{
       const distance=place.distance_km;
-      const nearby=distance!=null&&distance<=radiusKm;
-      // "Outras regiões" mostra somente locais fora do raio selecionado,
-      // com limite máximo explícito de 250 km.
-      const withinOtherRegions=distance!=null&&distance>radiusKm&&distance<=250;
+      const directNameSearch=term.length>=2&&place.name.toLocaleLowerCase("pt-BR").includes(term);
+      const sameCityWithoutCoordinates=distance==null
+        &&place.city.trim().toLocaleLowerCase("pt-BR")===String(currentLocation.city||"").trim().toLocaleLowerCase("pt-BR")
+        &&String(place.state||"").trim().toLocaleLowerCase("pt-BR")===String(currentLocation.state||"").trim().toLocaleLowerCase("pt-BR");
+      const nearby=(distance!=null&&distance<=radiusKm)||sameCityWithoutCoordinates||directNameSearch;
+      // Busca direta pelo nome prevalece sobre o raio; isso permite localizar
+      // estabelecimentos conhecidos mesmo quando faltam coordenadas no cadastro.
+      const withinOtherRegions=(distance!=null&&distance>radiusKm&&distance<=250)||directNameSearch;
       return showOtherRegions?withinOtherRegions:nearby;
     }).sort((a,b)=>(a.distance_km??999)-(b.distance_km??999));
   },[items,kind,search,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,showOtherRegions,radiusKm]);
@@ -432,7 +436,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
         {place.public_details&&<p className="directory-details">{place.public_details}</p>}
         <div className="directory-meta">
           <a href={mapSearch(place)} onClick={()=>track(place,"map_click")} target="_blank" rel="noreferrer"><MapPin size={16}/><span>{addressOf(place)}</span></a>
-          {place.distance_km!=null&&<span><Navigation size={16}/><span>{place.distance_km.toFixed(1).replace(".",",")} km em linha reta</span></span>}
+          {place.distance_km!=null?<span><Navigation size={16}/><span>{place.distance_km.toFixed(1).replace(".",",")} km em linha reta</span></span>:<span><Navigation size={16}/><span>Distância não informada no cadastro</span></span>}
           {place.phone&&<a href={"tel:"+place.phone.replace(/[^+\d]/g,"")} onClick={()=>track(place,"phone_click")}><Phone size={16}/>{place.phone}</a>}
           {place.opening_hours&&<span><Clock3 size={16}/><span>{place.opening_hours}</span></span>}
           {place.website&&<a href={place.website} target="_blank" rel="noreferrer"><Globe size={16}/>Site oficial</a>}
