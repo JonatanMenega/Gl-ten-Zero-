@@ -96,9 +96,9 @@ function osmToPlace(el:OSMElement, location:UserLocality):Establishment|null {
 }
 async function searchNearbyOSM(location:UserLocality,radiusKm:number):Promise<Establishment[]> {
   const around=Math.round(radiusKm*1000), lat=location.latitude, lon=location.longitude;
-  // Inclui todas as categorias shop=* cadastradas no OpenStreetMap, não apenas supermercados.
-  // Também inclui estabelecimentos de alimentação marcados em amenity=*.
-  const query='[out:json][timeout:60];(nwr(around:'+around+','+lat+','+lon+')["shop"];nwr(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery|ice_cream|marketplace"];);out center tags;';
+  // Busca apenas comércio alimentar e locais de alimentação; lojas sem relação com comida são excluídas.
+  // A presença no mapa não comprova que o local tenha opções sem glúten: isso permanece sinalizado no cartão.
+  const query='[out:json][timeout:60];(nwr(around:'+around+','+lat+','+lon+')["shop"~"supermarket|convenience|grocery|greengrocer|bakery|health_food|organic|deli|butcher|cheese|food|farm|beverages|confectionery|chocolate|frozen_food|pastry|tea|coffee"];nwr(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery|ice_cream|marketplace"];);out center tags;';
   const endpoints=[
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
