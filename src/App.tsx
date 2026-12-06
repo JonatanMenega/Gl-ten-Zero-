@@ -100,7 +100,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
     })();
     return ()=>{active=false;};
   },[userId]);
-  useEffect(()=>{let active=true;if(!supabase){setIsMetricsAdmin(false);return()=>{active=false;};}void supabase.rpc("is_primary_metrics_admin").then(({data,error})=>{if(active)setIsMetricsAdmin(!error&&data===true);});return()=>{active=false;};},[userId]);
+  useEffect(()=>{let active=true;if(!supabase){setIsMetricsAdmin(false);return()=>{active=false;};}void (async()=>{try{const {data,error}=await supabase.rpc("is_primary_metrics_admin");if(active)setIsMetricsAdmin(!error&&data===true);}catch{if(active)setIsMetricsAdmin(false);}})();return()=>{active=false;};},[userId]);
   const [notice,setNotice]=useState("");
   const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria e biscoitos"});
 
