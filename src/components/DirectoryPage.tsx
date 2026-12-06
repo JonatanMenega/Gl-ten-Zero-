@@ -283,9 +283,13 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       // Para locais externos, só mostrar na lista principal quando o próprio nome
       // declarar explicitamente uma especialidade sem glúten. Os demais ficam
       // acessíveis apenas no botão opcional de comércios comuns.
+      // Exibir somente locais com indício específico de oferta sem glúten:
+      // cadastro com categoria relevante ou retorno de busca especializada do Google.
+      // A busca especializada é uma pista pública, não confirmação de ingredientes.
       const explicitGlutenName = /sem[\s-]*gl[uú]ten|gluten[\s-]*free|glutenfrei/i.test(place.name);
+      const googleGlutenSearchMatch = place.external && (place.public_details||"").startsWith("Busca sem glúten:");
       const hasGlutenSignal=place.external
-        ? explicitGlutenName
+        ? explicitGlutenName || googleGlutenSearchMatch
         : ["dedicated_gluten_free","controlled_cross_contact","gluten_free_options","shared_kitchen"].includes(place.gluten_category);
       const distance=place.latitude!=null&&place.longitude!=null?distanceBetween(currentLocation.latitude,currentLocation.longitude,Number(place.latitude),Number(place.longitude)):null;
       const nearby=distance!=null&&distance<=radiusKm;
