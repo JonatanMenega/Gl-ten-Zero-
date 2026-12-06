@@ -38,7 +38,7 @@ export default function SocialHomePage(){
  useEffect(()=>{const timer=window.setInterval(()=>setSlide(s=>(s+1)%promos.length),6500);return()=>window.clearInterval(timer);},[]);
  const active=promos[slide];
  async function share(){
-  const url=window.location.origin+"/compartilhe-v5.html";
+  const url=window.location.origin+"/";
   const text="Descubra produtos, ofertas, restaurantes, receitas e experiências sem glúten no Glúten Zero! "+url;
   try{
    const response=await fetch("/gluten-zero-social-card-2026-12-v4.png",{cache:"no-store"});
@@ -47,7 +47,7 @@ export default function SocialHomePage(){
    const file=new File([blob],"gluten-zero.png",{type:"image/png"});
    // Compartilha a arte como anexo somente quando o Android informa suporte real a arquivos.
    if(navigator.canShare?.({files:[file]})){
-    await navigator.share({files:[file],title:"Glúten Zero",text});
+    await navigator.share({files:[file],title:"Glúten Zero",text,url});
    }else if(navigator.share){
     // Fallback: envia uma página pública exclusiva com metadados Open Graph e imagem de prévia.
     await navigator.share({title:"Glúten Zero",text,url});
