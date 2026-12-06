@@ -621,3 +621,13 @@ button.share-install-cta{border:0;cursor:pointer;font-family:Manrope,sans-serif}
 .directory-city-empty{position:absolute;top:calc(100% + 5px);left:0;right:0;padding:12px;border:1px solid #e2eae1;border-radius:9px;background:#fff;color:#7c8e7e;font-size:12px;box-shadow:0 8px 22px #1b432212}
 .directory-location-controls .directory-refresh-location{margin:0;min-height:48px;white-space:nowrap}
 @media(max-width:620px){.directory-location-controls{grid-template-columns:minmax(0,1fr) auto;gap:7px}.directory-location-controls .directory-refresh-location{width:auto;padding:10px 12px}.directory-location-controls .directory-refresh-location span{display:none}.directory-city-search{min-height:46px}.directory-city-search input{font-size:12px}}
+
+
+/* Controle de raio da busca local */
+.directory-radius-control{display:grid;gap:8px;margin:12px 0 16px;padding:14px 16px;border:1px solid #dce9de;border-radius:12px;background:#fff}
+.directory-radius-control>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.directory-radius-control label{font:800 13px Manrope,sans-serif;color:#315b3f}
+.directory-radius-control strong{font:800 15px Manrope,sans-serif;color:#176b4a}
+.directory-radius-control input[type=range]{width:100%;accent-color:#26704a;cursor:pointer;min-height:24px}
+.directory-radius-scale{display:flex;justify-content:space-between;color:#819184;font-size:10px}
+.directory-radius-control small{color:#758477;font-size:11px;line-height:1.5}
