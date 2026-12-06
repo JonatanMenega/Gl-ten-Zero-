@@ -165,7 +165,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
           url.searchParams.set("limit","12");
           const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:controller.signal});
           if(!response.ok)throw new Error("Serviços de busca de cidades indisponíveis");
-          const data=await response.json() as Array<{lat:string;lon:string;name?:string;address?:{city?:string;town?:string;village?:string;municipality?:string;state?:string;suburb?:string;neighbourhood?:string;country?:string;country_code?:string}>;
+          const data=await response.json() as Array<{lat:string;lon:string;name?:string;address?:{city?:string;town?:string;village?:string;municipality?:string;state?:string;suburb?:string;neighbourhood?:string;country?:string;country_code?:string}}>;
           suggestions=data.map(result=>{
             const a=result.address||{};
             const city=(a.city||a.town||a.village||a.municipality||result.name||"").trim();
