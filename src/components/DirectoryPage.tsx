@@ -306,7 +306,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       setProductsStatus(catalog.length+" produtos no catálogo; "+withPrice+" com preço verificado registrado em lojas próximas. Os demais aparecem para consulta, mesmo sem preço.");
     })();
     return()=>{active=false;};
-  },[locationReady,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood]);
+  },[locationReady,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,radiusKm]);
 
   const visible=useMemo(()=>{
     const term=search.trim().toLocaleLowerCase("pt-BR");
