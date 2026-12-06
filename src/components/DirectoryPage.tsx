@@ -119,30 +119,71 @@ export default function DirectoryPage({ location, onLocationChange }: { location
 
   useEffect(()=>{
     const term=cityQuery.trim();
-    if(term.length<2 || (currentLocation.city && term.toLocaleLowerCase("pt-BR")===`${currentLocation.city}${currentLocation.state?", "+currentLocation.state:""}`.toLocaleLowerCase("pt-BR"))){setCitySuggestions([]);setCitySearching(false);return;}
+    if(term.length<2){
+      setCitySuggestions([]);
+      setCitySearching(false);
+      return;
+    }
     const controller=new AbortController();
     const timer=window.setTimeout(async()=>{
       setCitySearching(true);
+      const normalize=(items:Array<CitySuggestion>)=>{
+        const unique=items.filter(item=>item.city&&item.state&&Number.isFinite(item.latitude)&&Number.isFinite(item.longitude))
+          .filter((item,index,all)=>all.findIndex(other=>other.city.toLocaleLowerCase("pt-BR")===item.city.toLocaleLowerCase("pt-BR")&&other.state.toLocaleLowerCase("pt-BR")===item.state.toLocaleLowerCase("pt-BR"))===index);
+        return unique.slice(0,8);
+      };
       try{
-        const url=new URL("https://photon.komoot.io/api/");
-        url.searchParams.set("q",term);url.searchParams.set("limit","7");url.searchParams.set("lang","pt");
-        const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:controller.signal});
-        if(!response.ok)throw new Error("Busca de cidades indisponível");
-        const data=await response.json() as {features?:Array<{geometry:{coordinates:[number,number]};properties:Record<string,string>}>};
-        const suggestions=(data.features||[]).map(feature=>{
-          const p=feature.properties;
-          // Não usar county/district como cidade: isso selecionava a Região Metropolitana.
-          const featureType=(p.type||p.osm_value||"").toLocaleLowerCase("pt-BR");
-          const city=(p.city||p.town||p.village||p.municipality||
-            (["city","town","village","municipality"].includes(featureType)?p.name:"")||"").trim();
-          const state=(p.state||"").trim(), country=(p.country||"").trim();
-          return {label:[city,state,country].filter(Boolean).join(", "),city,state,country,latitude:feature.geometry.coordinates[1],longitude:feature.geometry.coordinates[0],neighborhood:p.district||p.suburb||p.neighbourhood||null};
-        }).filter(item=>item.city&&item.state&&["brasil","brazil"].includes(item.country.toLocaleLowerCase("pt-BR"))&&Number.isFinite(item.latitude)&&Number.isFinite(item.longitude));
-        const unique=suggestions.filter((item,index)=>suggestions.findIndex(other=>other.city===item.city&&other.state===item.state)===index);
-        if(!controller.signal.aborted){setCitySuggestions(unique);setCityDropdownOpen(true);}
-      }catch(error){if(!controller.signal.aborted){setCitySuggestions([]);}}
-      finally{if(!controller.signal.aborted)setCitySearching(false);}
-    },700);
+        let suggestions:CitySuggestion[]=[];
+        // Photon é rápido, mas nem sempre preenche country/state ou os campos
+        // administrativos da mesma forma em todos os municípios brasileiros.
+        try{
+          const url=new URL("https://photon.komoot.io/api/");
+          url.searchParams.set("q",term);
+          url.searchParams.set("limit","15");
+          url.searchParams.set("lang","pt");
+          url.searchParams.set("layer","city");
+          const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:controller.signal});
+          if(response.ok){
+            const data=await response.json() as {features?:Array<{geometry?:{coordinates?:[number,number]};properties?:Record<string,string>}>};
+            suggestions=(data.features||[]).map(feature=>{
+              const p=feature.properties||{};
+              const coords=feature.geometry?.coordinates||[];
+              const featureType=(p.type||p.osm_value||"").toLocaleLowerCase("pt-BR");
+              const city=(p.city||p.town||p.village||p.municipality||(["city","town","village","municipality"].includes(featureType)?p.name:"")||"").trim();
+              const state=(p.state||"").trim();
+              const country=(p.country||"Brasil").trim();
+              return {label:[city,state,"Brasil"].filter(Boolean).join(", "),city,state,country,latitude:Number(coords[1]),longitude:Number(coords[0]),neighborhood:p.district||p.suburb||p.neighbourhood||null};
+            }).filter(item=>["brasil","brazil"].includes(item.country.toLocaleLowerCase("pt-BR")));
+          }
+        }catch{/* usa Nominatim como alternativa */}
+        if(!suggestions.length&&!controller.signal.aborted){
+          const url=new URL("https://nominatim.openstreetmap.org/search");
+          url.searchParams.set("q",term);
+          url.searchParams.set("format","jsonv2");
+          url.searchParams.set("addressdetails","1");
+          url.searchParams.set("countrycodes","br");
+          url.searchParams.set("limit","12");
+          const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:controller.signal});
+          if(!response.ok)throw new Error("Serviços de busca de cidades indisponíveis");
+          const data=await response.json() as Array<{lat:string;lon:string;name?:string;address?:{city?:string;town?:string;village?:string;municipality?:string;state?:string;suburb?:string;neighbourhood?:string;country?:string;country_code?:string}>;
+          suggestions=data.map(result=>{
+            const a=result.address||{};
+            const city=(a.city||a.town||a.village||a.municipality||result.name||"").trim();
+            const state=(a.state||"").trim();
+            return {label:[city,state,"Brasil"].filter(Boolean).join(", "),city,state,country:"Brasil",latitude:Number(result.lat),longitude:Number(result.lon),neighborhood:a.suburb||a.neighbourhood||null};
+          });
+        }
+        const results=normalize(suggestions);
+        if(!controller.signal.aborted){
+          setCitySuggestions(results);
+          setCityDropdownOpen(true);
+        }
+      }catch{
+        if(!controller.signal.aborted)setCitySuggestions([]);
+      }finally{
+        if(!controller.signal.aborted)setCitySearching(false);
+      }
+    },450);
     return()=>{window.clearTimeout(timer);controller.abort();};
   },[cityQuery]);
 
