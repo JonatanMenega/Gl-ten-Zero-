@@ -29,15 +29,15 @@ export default function AccessGate({ children }: Props) {
   const [manualLocation, setManualLocation] = useState(false);
 
   useEffect(() => {
-    if (!supabase) { const register=new URLSearchParams(window.location.search).has("cadastro"); if(register){setMode("signup");setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}else{setVisitor(true);setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});} setLoading(false); return; }
+    if (!supabase) { const params=new URLSearchParams(window.location.search); const register=params.has("cadastro"); const login=params.has("login"); if(register||login){setMode(login?"login":"signup");setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}else{setVisitor(true);setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});} setLoading(false); return; }
     let active = true;
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (active) { setSession(nextSession); if(nextSession) setVisitor(false); else if(!new URLSearchParams(window.location.search).has("cadastro")) { setVisitor(true); setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null}); } }
+      if (active) { setSession(nextSession); if(nextSession) setVisitor(false); else if(!new URLSearchParams(window.location.search).has("cadastro")&&!new URLSearchParams(window.location.search).has("login")) { setVisitor(true); setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null}); } }
     });
     supabase.auth.getSession()
       .then(({ data: sessionData, error: sessionError }) => {
         if (sessionError) throw sessionError;
-        if (active) { setSession(sessionData.session); const register=new URLSearchParams(window.location.search).has("cadastro"); if(register){setMode("signup");setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}else if(!sessionData.session){setVisitor(true);setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});} }
+        if (active) { setSession(sessionData.session); const params=new URLSearchParams(window.location.search); const register=params.has("cadastro"); const login=params.has("login"); if(register||login){setMode(login?"login":"signup");setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}else if(!sessionData.session){setVisitor(true);setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});} }
       })
       .catch((sessionError: unknown) => {
         if (active) setError(sessionError instanceof Error
@@ -211,7 +211,7 @@ export default function AccessGate({ children }: Props) {
       {message && <p className="gate-success" role="status">{message}</p>}
       {error && <p className="gate-error" role="alert">{error}</p>}
       {isSupabaseConfigured && <button className="gate-switch" onClick={()=>{setMode(mode==="signup"?"login":"signup");setError("");setMessage("");}}>{mode==="signup"?"Já tenho uma conta — entrar":"Ainda não tenho conta — cadastrar"}</button>}
-      <button className="gate-back" onClick={()=>{setLocation(null);setManualLocation(false);}}>Voltar à etapa de localização</button>
+      <button className="gate-visitor-button" type="button" onClick={()=>{setVisitor(true);setError("");setLocation(current=>current||{latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}}>Entrar como visitante <span>· sem cadastro</span></button>\n      <button className="gate-back" onClick={()=>{setLocation(null);setManualLocation(false);}}>Voltar à etapa de localização</button>
     </>}
   </GateShell>;
 }
