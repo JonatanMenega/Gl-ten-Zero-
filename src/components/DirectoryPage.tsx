@@ -352,10 +352,20 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       const hasGlutenSignal=place.external
         ? explicitGlutenName || googleGlutenSearchMatch
         : ["dedicated_gluten_free","controlled_cross_contact","gluten_free_options","shared_kitchen"].includes(place.gluten_category);
-      const distance=place.latitude!=null&&place.longitude!=null?distanceBetween(currentLocation.latitude,currentLocation.longitude,Number(place.latitude),Number(place.longitude)):null;
+    }).map(place=>{
+      // Recalcular a distância sempre com a localização atual; não confiar no valor
+      // salvo no cadastro, que pode ter sido calculado a partir de outra cidade.
+      const distance=place.latitude!=null&&place.longitude!=null
+        ? distanceBetween(currentLocation.latitude,currentLocation.longitude,Number(place.latitude),Number(place.longitude))
+        : null;
+      return {...place,distance_km:distance};
+    }).filter(place=>{
+      const distance=place.distance_km;
       const nearby=distance!=null&&distance<=radiusKm;
-      const withinOtherRegions=distance!=null&&distance<=250;
-      return matchesKind&&matchesTerm&&hasGlutenSignal&&(showOtherRegions?withinOtherRegions:nearby);
+      // "Outras regiões" mostra somente locais fora do raio selecionado,
+      // com limite máximo explícito de 250 km.
+      const withinOtherRegions=distance!=null&&distance>radiusKm&&distance<=250;
+      return showOtherRegions?withinOtherRegions:nearby;
     }).sort((a,b)=>{
       const aN=a.neighborhood&&currentLocation.neighborhood&&a.neighborhood.toLocaleLowerCase("pt-BR")===currentLocation.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
       const bN=b.neighborhood&&currentLocation.neighborhood&&b.neighborhood.toLocaleLowerCase("pt-BR")===currentLocation.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
@@ -367,11 +377,11 @@ export default function DirectoryPage({ location, onLocationChange }: { location
 
   return <section className="directory-section" id="onde-encontrar">
     <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Onde encontrar</h2><p>Locais com informação cadastrada ou indicação explícita de especialidade sem glúten no nome. Resultados de busca genérica ficam ocultos por padrão; confirme sempre os produtos e os cuidados contra contaminação cruzada.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
-    <div className="directory-location-note"><MapPin size={15}/> {currentLocation.neighborhood?currentLocation.neighborhood+", ":""}{currentLocation.city||"Sua posição GPS"}{currentLocation.state?"/"+currentLocation.state:""} · Precisão GPS: ±{Math.round(currentLocation.accuracy)} m · {nearbyStatus}</div>
+    <div className="directory-location-note"><MapPin size={15}/> {currentLocation.neighborhood?currentLocation.neighborhood+", ":""}{currentLocation.city||"Sua posição GPS"}{currentLocation.state?"/"+currentLocation.state:""} · Precisão GPS: ±{Math.round(currentLocation.accuracy)} m · {showOtherRegions?`Outras regiões: somente locais entre ${radiusKm} e 250 km, ordenados pela distância`:nearbyStatus}</div>
     <div className="directory-radius-control"><div><label htmlFor="directory-radius">Raio de busca</label><strong>{radiusKm} km</strong></div><input id="directory-radius" type="range" min="1" max="50" step="1" value={radiusKm} onChange={event=>setRadiusKm(Number(event.target.value))} aria-label="Raio de busca em quilômetros"/><div className="directory-radius-scale"><span>1 km</span><span>50 km</span></div><small>Escolha a distância e toque em buscar para atualizar os resultados.</small><button type="button" className="directory-search-button" onClick={()=>void (async()=>{if(!locationReady)await refreshCurrentLocation();setSearchTrigger(value=>value+1);})()} disabled={refreshingLocation||(loading&&locationReady)}>{(refreshingLocation||(loading&&locationReady))?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>} {refreshingLocation?"Localizando…":(loading&&locationReady)?"Buscando…":"Buscar nesta região"}</button></div>
     <div className="directory-location-controls"><div className="directory-city-autocomplete"><label className="directory-city-search"><Search size={18}/><input value={cityQuery} onFocus={()=>{if(citySuggestions.length)setCityDropdownOpen(true);}} onChange={event=>{setCityQuery(event.target.value);setPendingCity(null);setCityDropdownOpen(true);}} placeholder="Digite cidade e estado…" aria-label="Pesquisar cidade e estado"/><span>{citySearching?"Buscando…":"Cidade / UF"}</span></label>{cityDropdownOpen&&citySuggestions.length>0&&<div className="directory-city-suggestions" role="listbox" aria-label="Sugestões de cidades">{citySuggestions.map((city,index)=><button type="button" role="option" key={`${city.city}-${city.state}-${index}`} onClick={()=>chooseCity(city)}><MapPin size={16}/><span><strong>{city.city}</strong><small>{[city.state, "Brasil"].filter(Boolean).join(" · ")}</small></span></button>)}</div>}{cityDropdownOpen&&cityQuery.trim().length>=2&&!citySearching&&citySuggestions.length===0&&<div className="directory-city-empty">Nenhuma cidade encontrada. Informe também o estado (ex.: Canoas, RS).</div>}</div><button type="button" className="directory-city-submit" onClick={searchSelectedCity} disabled={!pendingCity||loading} aria-label="Pesquisar na cidade selecionada">{loading?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>}<span>Pesquisar</span></button><button type="button" className="directory-refresh-location" onClick={()=>void refreshCurrentLocation()} disabled={refreshingLocation} aria-label="Usar minha localização atual" title="Usar minha localização atual">{refreshingLocation?<LoaderCircle className="directory-spin"/>:<LocateFixed size={19}/>}<span>{refreshingLocation?"Localizando…":"Minha localização"}</span></button></div>
     {locationMessage&&<p className="directory-message" role="status">{locationMessage}</p>}
-    <button type="button" className="directory-region-toggle" onClick={()=>setShowOtherRegions(v=>!v)}>{showOtherRegions?"Voltar aos locais próximos":"Ver estabelecimentos de outras regiões"}</button>
+    <button type="button" className="directory-region-toggle" onClick={()=>setShowOtherRegions(v=>!v)}>{showOtherRegions?"Voltar aos locais próximos":`Ver outras regiões (fora de ${radiusKm} km, até 250 km)`}</button>
     <label className="directory-search"><Search size={19}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nome, bairro, cidade ou tipo" aria-label="Buscar estabelecimentos"/></label>
     <div className="directory-filters" role="group" aria-label="Filtrar estabelecimentos">
       <button type="button" className={kind==="all"?"selected":""} onClick={()=>setKind("all")}>Todos</button>
