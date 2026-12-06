@@ -24,7 +24,7 @@ export default function MetricsPage(){
   {data&&<>
    <div className="metrics-cards">
     <article><Users/><span>Usuários cadastrados</span><strong>{data.total_users.toLocaleString("pt-BR")}</strong><small>+{data.new_users_period} no período</small></article>
-    <article><Activity/><span>Usuários ativos</span><strong>{data.active_users_period.toLocaleString("pt-BR")}</strong><small>Com ao menos uma interação</small></article>
+    <article><Activity/><span>Visitantes ativos</span><strong>{data.active_users_period.toLocaleString("pt-BR")}</strong><small>Contas e sessões anônimas com interação</small></article>
     <article><BarChart3/><span>Interações</span><strong>{data.total_events_period.toLocaleString("pt-BR")}</strong><small>{data.page_views_period} visualizações de página</small></article>
     <article><Search/><span>Pesquisas</span><strong>{data.searches_period.toLocaleString("pt-BR")}</strong><small>Buscas realizadas no app</small></article>
    </div>
@@ -36,7 +36,7 @@ export default function MetricsPage(){
     <div className="metrics-panel"><div className="metrics-panel-title"><h3><Store size={18}/> Comércios campeões</h3></div>{data.top_stores.length?data.top_stores.map((s,i)=><div className="metrics-rank" key={s.id}><b>{i+1}</b><div><strong>{s.name}</strong></div><span>{s.interactions} acessos</span></div>):<div className="metrics-empty">Os comércios mais acessados aparecerão conforme os usuários abrirem os estabelecimentos no diretório.</div>}</div>
    </div>
    <div className="metrics-panel"><div className="metrics-panel-title"><h3>Tipos de interação</h3></div>{data.event_breakdown.map(e=><div className="metrics-event" key={e.event}><span>{labels[e.event]||e.event}</span><b>{e.total}</b></div>)}</div>
-   <p className="metrics-footnote">Privacidade: o painel apresenta totais e rankings. Não exibe senhas, e-mails ou conteúdo pessoal dos usuários. O histórico começa a ser coletado a partir da publicação desta versão.</p>
+   <p className="metrics-footnote">Privacidade: o painel apresenta totais e rankings. Não exibe senhas, e-mails ou conteúdo pessoal dos usuários. As visitas anônimas são contadas por sessão do navegador; não representam identificação pessoal. O histórico começa após esta correção.</p>
   </>}
  </section>;
 }
