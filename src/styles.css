@@ -606,7 +606,7 @@ button.share-install-cta{border:0;cursor:pointer;font-family:Manrope,sans-serif}
 
 
 /* Localização inteligente: sugestões de cidade e botão de GPS */
-.directory-location-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin:12px 0 6px}
+.directory-location-controls{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:start;margin:12px 0 6px}
 .directory-city-autocomplete{position:relative;min-width:0;z-index:12}
 .directory-city-search{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 13px;border:1px solid #cfe0d2;border-radius:11px;background:#fff;color:#39704e}
 .directory-city-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#244c34;font:600 14px 'DM Sans',sans-serif}
@@ -620,10 +620,14 @@ button.share-install-cta{border:0;cursor:pointer;font-family:Manrope,sans-serif}
 .directory-city-suggestions small{font-size:11px;color:#7e9181}
 .directory-city-empty{position:absolute;top:calc(100% + 5px);left:0;right:0;padding:12px;border:1px solid #e2eae1;border-radius:9px;background:#fff;color:#7c8e7e;font-size:12px;box-shadow:0 8px 22px #1b432212}
 .directory-location-controls .directory-refresh-location{margin:0;min-height:48px;white-space:nowrap}
-@media(max-width:620px){.directory-location-controls{grid-template-columns:minmax(0,1fr) auto;gap:7px}.directory-location-controls .directory-refresh-location{width:auto;padding:10px 12px}.directory-location-controls .directory-refresh-location span{display:none}.directory-city-search{min-height:46px}.directory-city-search input{font-size:12px}}
+@media(max-width:620px){.directory-location-controls{grid-template-columns:minmax(0,1fr) auto auto;gap:6px}.directory-city-submit{min-height:46px;padding:9px 10px;font-size:11px}.directory-location-controls .directory-refresh-location{width:auto;padding:10px 9px}.directory-location-controls .directory-refresh-location span{display:none}.directory-city-search{min-height:46px}.directory-city-search input{font-size:12px}.directory-city-search>span{display:none}}
 
 
-/* Controle de raio da busca local */
+
+.directory-city-submit{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:10px 16px;border:0;border-radius:10px;background:#176b4a;color:#fff;font:800 13px Manrope,sans-serif;white-space:nowrap;cursor:pointer}
+.directory-city-submit:disabled{opacity:.55;cursor:not-allowed}
+.directory-city-submit .directory-spin{animation:directory-spin 1s linear infinite}
+\n/* Controle de raio da busca local */
 .directory-radius-control{display:grid;gap:8px;margin:12px 0 16px;padding:14px 16px;border:1px solid #dce9de;border-radius:12px;background:#fff}
 .directory-radius-control>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .directory-radius-control label{font:800 13px Manrope,sans-serif;color:#315b3f}
