@@ -697,3 +697,27 @@ button.share-install-cta{border:0;cursor:pointer;font-family:Manrope,sans-serif}
  .page-main,.social-post,.modal-backdrop,.modal{animation:none!important}
  .social-stories>a,.social-stories>a>span:first-child,.social-place-card,.social-product-card,.social-post,.catalog-product-card,.catalog-list .catalog-item,.offer-card,.directory-card,.social-place-card>img,.social-product-card img,.social-post-photos img,.catalog-thumb img,.product-visual-button .product-visual,.heart-button,.category-chip,.add-offer,.details-link,.download-app-nav,.saved-button,.account-exit,.mobile-menu{transition:none!important}
 }
+
+
+/* Acessibilidade: ampliar a leitura em telas móveis sem alterar a identidade visual */
+html {
+  -webkit-text-size-adjust: 115%;
+  text-size-adjust: 115%;
+}
+body {
+  font-size: 16px;
+}
+@media (max-width: 620px) {
+  .visitor-prompt strong { font-size: 15px; }
+  .visitor-prompt span, .visitor-prompt a { font-size: 14px; line-height: 1.55; }
+  .desktop-nav { font-size: 15px; }
+  .nav-location { font-size: 13px; }
+  .social-place-card span, .social-product-card small,
+  .social-post-header span, .social-post-header small,
+  .social-post-footer span, .social-post-footer a,
+  .social-empty, .social-error { font-size: 12px; line-height: 1.5; }
+  .catalog-heading span, .catalog-item > a { font-size: 12px; line-height: 1.5; }
+  .directory-city-suggestions small,
+  .directory-city-empty, .directory-radius-scale,
+  .directory-radius-control small { font-size: 12px; line-height: 1.5; }
+}
