@@ -58,6 +58,7 @@ function osmToPlace(el:OSMElement, location:UserLocality):Establishment|null {
   const t=el.tags||{}, lat=el.lat??el.center?.lat, lon=el.lon??el.center?.lon;
   if(lat==null || lon==null) return null;
   const amenity=t.amenity||"", shop=t.shop||"";
+  // Reutiliza as tags já extraídas; evita redeclarar amenity e shop no mesmo escopo.
   const genericType=shop==="supermarket"?"Supermercado sem nome":shop==="convenience"?"Mercado/loja de conveniência sem nome":shop==="bakery"||amenity==="bakery"?"Padaria sem nome":["restaurant","fast_food","cafe","food_court","ice_cream"].includes(amenity)?"Estabelecimento de alimentação sem nome":shop==="health_food"||shop==="organic"?"Loja de produtos naturais sem nome":shop?"Comércio ("+shop+") sem nome":"Estabelecimento ("+amenity+") sem nome";
   const name=first(t.name,t["name:pt"],t.brand,t.operator,genericType);
   const type:Establishment["establishment_type"] =
