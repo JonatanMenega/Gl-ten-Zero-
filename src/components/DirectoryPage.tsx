@@ -354,7 +354,8 @@ export default function DirectoryPage({ location, onLocationChange }: { location
         : ["dedicated_gluten_free","controlled_cross_contact","gluten_free_options","shared_kitchen"].includes(place.gluten_category);
       const distance=place.latitude!=null&&place.longitude!=null?distanceBetween(currentLocation.latitude,currentLocation.longitude,Number(place.latitude),Number(place.longitude)):null;
       const nearby=distance!=null&&distance<=radiusKm;
-      return matchesKind&&matchesTerm&&hasGlutenSignal&&(showOtherRegions||nearby);
+      const withinOtherRegions=distance!=null&&distance<=250;
+      return matchesKind&&matchesTerm&&hasGlutenSignal&&(showOtherRegions?withinOtherRegions:nearby);
     }).sort((a,b)=>{
       const aN=a.neighborhood&&currentLocation.neighborhood&&a.neighborhood.toLocaleLowerCase("pt-BR")===currentLocation.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
       const bN=b.neighborhood&&currentLocation.neighborhood&&b.neighborhood.toLocaleLowerCase("pt-BR")===currentLocation.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
