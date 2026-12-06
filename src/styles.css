@@ -631,3 +631,8 @@ button.share-install-cta{border:0;cursor:pointer;font-family:Manrope,sans-serif}
 .directory-radius-control input[type=range]{width:100%;accent-color:#26704a;cursor:pointer;min-height:24px}
 .directory-radius-scale{display:flex;justify-content:space-between;color:#819184;font-size:10px}
 .directory-radius-control small{color:#758477;font-size:11px;line-height:1.5}
+
+.directory-search-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin-top:4px;padding:11px 16px;border:0;border-radius:10px;background:#176b4a;color:#fff;font:800 14px Manrope,sans-serif;cursor:pointer}
+.directory-search-button:disabled{opacity:.65;cursor:wait}
+.directory-search-button .directory-spin{animation:directory-spin 1s linear infinite}
+@keyframes directory-spin{to{transform:rotate(360deg)}}
