@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Activity, BarChart3, Download, MousePointerClick, RefreshCw, Route, Search, Store, Ticket, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import AppMetricsOverview from "./AppMetricsOverview";
 import "./metrics.css";
 
 type MetricRow={id:string;name:string;city:string;state:string;type:string;searches:number;clicks:number;phone_clicks:number;map_clicks:number;route_clicks:number;saves:number;coupons:number;click_rate:number;exits:number};
@@ -13,6 +14,7 @@ const csvCell=(v:unknown)=>'"'+String(v??"").replace(/"/g,'""')+'"';
 const dateLabel=(v:string)=>new Date(v+"T12:00:00").toLocaleDateString("pt-BR");
 
 export default function MetricsPage(){
+ const [activeTab,setActiveTab]=useState<"app"|"establishments">("app");
  const [days,setDays]=useState(30),[city,setCity]=useState(""),[kind,setKind]=useState("");
  const [data,setData]=useState<MetricsData|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const [selected,setSelected]=useState<MetricRow|null>(null),[detail,setDetail]=useState<DetailData|null>(null),[detailLoading,setDetailLoading]=useState(false);
@@ -43,6 +45,8 @@ export default function MetricsPage(){
   const a=document.createElement("a");a.href=url;a.download="gluten-zero-metricas-"+days+"-dias.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
  };
  return <section className="metrics-page establishment-metrics-page">
+  <div className="metrics-tabs"><button type="button" className={activeTab==="app"?"active":""} onClick={()=>setActiveTab("app")}>Métricas do aplicativo</button><button type="button" className={activeTab==="establishments"?"active":""} onClick={()=>setActiveTab("establishments")}>Métricas dos estabelecimentos</button></div>
+  {activeTab==="app"?<AppMetricsOverview/>:<>
   <div className="metrics-heading"><div><span className="section-kicker">PAINEL EXCLUSIVO DO PROPRIETÁRIO</span><h2><BarChart3 size={25}/> Métricas de estabelecimentos</h2><p>Pesquisas, interesse e intenções de visita aos estabelecimentos cadastrados no Glúten Zero.</p></div><div className="metrics-controls"><select value={days} onChange={e=>setDays(Number(e.target.value))} aria-label="Período"><option value={7}>Últimos 7 dias</option><option value={30}>Últimos 30 dias</option><option value={90}>Últimos 90 dias</option></select><button type="button" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Atualizar</button></div></div>
   <div className="establishment-metric-filters"><label>Cidade<select value={city} onChange={e=>setCity(e.target.value)}><option value="">Todas as cidades</option>{(data?.cities||[]).map(v=><option key={v} value={v}>{v}</option>)}</select></label><label>Tipo<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">Todos os tipos</option><option value="restaurant">Restaurante</option><option value="market">Mercado</option><option value="specialty">Padaria/loja</option></select></label><button type="button" className="metrics-export" onClick={exportCsv} disabled={!data||!data.rows.length}><Download size={16}/> Exportar CSV</button></div>
   {error&&<div className="metrics-error">Não foi possível carregar as métricas: {error}</div>}
@@ -67,5 +71,6 @@ export default function MetricsPage(){
     <div className="metrics-detail-columns"><div className="metrics-detail-section"><h3><Search size={17}/> Termos mais buscados</h3>{detail.terms.length?detail.terms.map(v=><div className="metrics-event" key={v.term}><span>{v.term}</span><b>{v.total}</b></div>):<p className="metrics-empty">Ainda não há termos registrados.</p>}</div><div className="metrics-detail-section"><h3><Ticket size={17}/> Cupons resgatados</h3>{detail.coupons.length?detail.coupons.map(v=><div className="metrics-event" key={v.code}><span><strong>{v.code}</strong><small>Último registro: {new Date(v.last_used).toLocaleString("pt-BR")}</small></span><b>{v.total}</b></div>):<p className="metrics-empty">Nenhum cupom resgatado no período.</p>}</div></div>
    </>}
   </section></div>}
+  </>}
  </section>;
 }
