@@ -179,6 +179,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
     </header>
 
     <main className="page-main">
+      {userId.startsWith("visitor-")&&<aside className="visitor-prompt" role="status"><div><strong>Você está no modo visitante.</strong><span>Explore o Glúten Zero sem cadastro. Crie sua conta para ter uma experiência personalizada.</span></div><a href="/?cadastro=1">Criar minha conta <ArrowRight size={15}/></a></aside>}
       {page==="inicio"&&<SocialHomePage/>}
 
       {page==="produtos"&&<>
