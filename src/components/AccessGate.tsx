@@ -135,6 +135,7 @@ export default function AccessGate({ children }: Props) {
     try {
       // Sempre obtém uma posição nova ao abrir ou retomar o aplicativo.
       const current = await requestUserLocation(true);
+      setManualLocation(false);
       let region: Pick<UserLocality, "city" | "state" | "neighborhood"> = {};
       try { region = await resolveUserRegion(current); } catch { /* coordenadas GPS continuam permitindo busca por proximidade */ }
       setLocation({ ...current, ...region });
@@ -205,7 +206,7 @@ export default function AccessGate({ children }: Props) {
       {message && <p className="gate-success" role="status">{message}</p>}
       {error && <p className="gate-error" role="alert">{error}</p>}
       {isSupabaseConfigured && <button className="gate-switch" onClick={()=>{setMode(mode==="signup"?"login":"signup");setError("");setMessage("");}}>{mode==="signup"?"Já tenho uma conta — entrar":"Ainda não tenho conta — cadastrar"}</button>}
-      <button className="gate-back" onClick={()=>setLocation(null)}>Voltar à etapa de localização</button>
+      <button className="gate-back" onClick={()=>{setLocation(null);setManualLocation(false);}}>Voltar à etapa de localização</button>
     </>}
   </GateShell>;
 }
