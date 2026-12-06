@@ -87,6 +87,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
     return()=>{window.removeEventListener("hashchange",syncPage);window.removeEventListener("popstate",syncPage);};
   },[]);
   const [isAdmin,setIsAdmin]=useState(false);
+  const [isMetricsAdmin,setIsMetricsAdmin]=useState(false);
   useEffect(()=>{
     let active=true;
     if(!supabase){setIsAdmin(false);return ()=>{active=false;};}
@@ -100,6 +101,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
     })();
     return ()=>{active=false;};
   },[userId]);
+  useEffect(()=>{let active=true;if(!supabase){setIsMetricsAdmin(false);return()=>{active=false;};}void supabase.rpc("is_primary_metrics_admin").then(({data,error})=>{if(active)setIsMetricsAdmin(!error&&data===true);}).catch(()=>{if(active)setIsMetricsAdmin(false);});return()=>{active=false;};},[userId]);
   const [notice,setNotice]=useState("");
   const [form,setForm]=useState({name:"",brand:"",store:"",price:"",category:"Padaria e biscoitos"});
 
@@ -171,7 +173,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
       <a className="brand" href="#inicio" aria-label="Glúten Zero início"><img className="brand-image" src="/brand-logo.svg" alt="Glúten Zero" /></a>
       <nav className={mobileMenu?"desktop-nav open":"desktop-nav"} aria-label="Navegação principal">
         <a className={page==="produtos"?"active nav-products":"nav-products"} href="#produtos" onClick={event=>{event.preventDefault();setOnlySaved(false);navigate("produtos");}}>Produtos e ofertas</a>
-        <a className={page==="onde-encontrar"?"active nav-places":"nav-places"} href="#onde-encontrar" onClick={event=>{event.preventDefault();navigate("onde-encontrar");}}>Onde encontrar</a><a className={page==="receitas"?"active nav-recipes":"nav-recipes"} href="#receitas" onClick={event=>{event.preventDefault();navigate("receitas");}}>Receitas</a><a className={page==="contribuicoes"?"active nav-community":"nav-community"} href="#contribuicoes" onClick={event=>{event.preventDefault();navigate("contribuicoes");}}>Contribuições</a><a className={page==="experiencias"?"active nav-experiences":"nav-experiences"} href="#experiencias" onClick={event=>{event.preventDefault();navigate("experiencias");}}>Experiências</a><a className={page==="avaliacoes"?"active nav-reviews":"nav-reviews"} href="#avaliacoes" onClick={event=>{event.preventDefault();navigate("avaliacoes");}}>Avaliações</a>{isAdmin&&<><a className={page==="admin"?"active":""} href="#admin" onClick={event=>{event.preventDefault();navigate("admin");}}>Moderação</a><a className={page==="metricas"?"active":""} href="#metricas" onClick={event=>{event.preventDefault();navigate("metricas");}}>Métricas</a></>}<a className={page==="como-funciona"?"active":""} href="#como-funciona" onClick={event=>{event.preventDefault();navigate("como-funciona");}}>Como funciona</a>
+        <a className={page==="onde-encontrar"?"active nav-places":"nav-places"} href="#onde-encontrar" onClick={event=>{event.preventDefault();navigate("onde-encontrar");}}>Onde encontrar</a><a className={page==="receitas"?"active nav-recipes":"nav-recipes"} href="#receitas" onClick={event=>{event.preventDefault();navigate("receitas");}}>Receitas</a><a className={page==="contribuicoes"?"active nav-community":"nav-community"} href="#contribuicoes" onClick={event=>{event.preventDefault();navigate("contribuicoes");}}>Contribuições</a><a className={page==="experiencias"?"active nav-experiences":"nav-experiences"} href="#experiencias" onClick={event=>{event.preventDefault();navigate("experiencias");}}>Experiências</a><a className={page==="avaliacoes"?"active nav-reviews":"nav-reviews"} href="#avaliacoes" onClick={event=>{event.preventDefault();navigate("avaliacoes");}}>Avaliações</a>{isAdmin&&<a className={page==="admin"?"active":""} href="#admin" onClick={event=>{event.preventDefault();navigate("admin");}}>Moderação</a>}{isMetricsAdmin&&<a className={page==="metricas"?"active":""} href="#metricas" onClick={event=>{event.preventDefault();navigate("metricas");}}>Métricas</a>}<a className={page==="como-funciona"?"active":""} href="#como-funciona" onClick={event=>{event.preventDefault();navigate("como-funciona");}}>Como funciona</a>
         <button className="gz-tutorial-menu-link" type="button" onClick={()=>{setTutorialOpen(true);setMobileMenu(false);}}><CircleHelp size={16}/> Ajuda / Tutorial</button>
         <span className="nav-location"><MapPin size={15}/> Sua região autorizada</span>
       </nav>
@@ -232,7 +234,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
       {page==="contribuicoes"&&<div className="page-sector sector-community"><CommunityPage userId={userId}/></div>}
       {page==="avaliacoes"&&<div className="page-sector sector-reviews"><ReviewsPage userId={userId}/></div>}
       {page==="experiencias"&&<div className="page-sector sector-experiences"><CommunityExperiencePage userId={userId}/></div>}
-      {page==="metricas"&&isAdmin&&<MetricsPage/>}
+      {page==="metricas"&&isMetricsAdmin&&<MetricsPage/>}{page==="metricas"&&!isMetricsAdmin&&<section className="safety-panel"><h2>Acesso restrito</h2><p>O painel de métricas é exclusivo do e-mail administrador principal.</p></section>}
       {page==="como-funciona"&&<section className="safety-panel page-safety" id="como-funciona"><div className="safety-icon"><ShieldCheck size={24}/></div><div className="safety-copy"><h3>Como funciona o Glúten Zero</h3><p>Encontre produtos, estabelecimentos e receitas com informações relacionadas à alimentação sem glúten. Confira sempre a origem dos dados e a embalagem.</p><ol><li><strong>Informe sua região:</strong> use o GPS ou escolha cidade e estado.</li><li><strong>Pesquise:</strong> encontre produtos, comércios e restaurantes com indicação de opções sem glúten.</li><li><strong>Compare:</strong> consulte preços quando houver registros verificados e vigentes.</li><li><strong>Salve:</strong> reúna produtos e receitas na lista Salvos.</li><li><strong>Contribua:</strong> envie produtos, ofertas, experiências e avaliações para revisão antes da publicação.</li><li><strong>Confirme:</strong> verifique rótulos, ingredientes, traços e procedimentos com o fabricante ou estabelecimento.</li></ol></div></section>}
       {page==="admin"&&isAdmin&&<div className="admin-route"><AdminPage onAdminChange={setIsAdmin}/></div>}
     </main>
