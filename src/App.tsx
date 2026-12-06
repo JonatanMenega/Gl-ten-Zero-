@@ -21,7 +21,7 @@ import type { UserLocality } from "./lib/location";
 import {
   ArrowDownUp, ArrowRight, Bookmark, Check, LogOut, Share2,
   CircleHelp, Clock3, Heart, Info, MapPin, Menu, Plus, Search,
-  ShieldAlert, ShieldCheck, Store, X
+  ShieldAlert, ShieldCheck, Store, X, Download
 } from "lucide-react";
 
 type Category = "Todos" | "Padaria e biscoitos" | "Massas e grãos" | "Snacks" | "Laticínios" | "Carnes e frios" | "Hortifruti" | "Enlatados e conservas" | "Congelados" | "Bebidas" | "Mercearia";
@@ -169,6 +169,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
         <a className={page==="produtos"?"active nav-products":"nav-products"} href="#produtos" onClick={()=>setMobileMenu(false)}>Produtos e ofertas</a>
         <a className={page==="onde-encontrar"?"active nav-places":"nav-places"} href="#onde-encontrar" onClick={()=>setMobileMenu(false)}>Onde encontrar</a><a className={page==="receitas"?"active nav-recipes":"nav-recipes"} href="#receitas" onClick={()=>setMobileMenu(false)}>Receitas</a><a className={page==="contribuicoes"?"active nav-community":"nav-community"} href="#contribuicoes" onClick={()=>setMobileMenu(false)}>Contribuições</a><a className={page==="experiencias"?"active nav-experiences":"nav-experiences"} href="#experiencias" onClick={()=>setMobileMenu(false)}>Experiências</a><a className={page==="avaliacoes"?"active nav-reviews":"nav-reviews"} href="#avaliacoes" onClick={()=>setMobileMenu(false)}>Avaliações</a>{isAdmin&&<><a className={page==="admin"?"active":""} href="#admin" onClick={()=>setMobileMenu(false)}>Moderação</a><a className={page==="metricas"?"active":""} href="#metricas" onClick={()=>setMobileMenu(false)}>Métricas</a></>}<a className={page==="como-funciona"?"active":""} href="#como-funciona" onClick={()=>setMobileMenu(false)}>Como funciona</a>
         <button className="gz-tutorial-menu-link" type="button" onClick={()=>{setTutorialOpen(true);setMobileMenu(false);}}><CircleHelp size={16}/> Ajuda / Tutorial</button>
+        <a className="download-app-nav" href="/?baixar=1" onClick={()=>setMobileMenu(false)}><Download size={16}/> Baixar app</a>
         <span className="nav-location"><MapPin size={15}/> Sua região autorizada</span>
       </nav>
       <div className="top-actions">
