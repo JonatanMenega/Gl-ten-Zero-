@@ -167,17 +167,17 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       const [dbResult,mapsResult]=await Promise.allSettled([dbPromise,mapsPromise]);
       if(!active)return;
       const saved=dbResult.status==="fulfilled"?dbResult.value:[];
-      const nearby=osmResult.status==="fulfilled"?osmResult.value:[];
+      const nearby=mapsResult.status==="fulfilled"?mapsResult.value:[];
       const deduped=nearby.filter(ext=>!saved.some(p=>
         (p.latitude!=null&&p.longitude!=null&&Math.abs(Number(p.latitude)-Number(ext.latitude))<0.00015&&Math.abs(Number(p.longitude)-Number(ext.longitude))<0.00015) ||
         (p.name.trim().toLocaleLowerCase("pt-BR")===ext.name.trim().toLocaleLowerCase("pt-BR") && p.city.trim().toLocaleLowerCase("pt-BR")===ext.city.trim().toLocaleLowerCase("pt-BR"))
       ));
       const combined=[...saved,...deduped];
       setItems(combined);
-      if(osmResult.status==="fulfilled") setNearbyStatus(nearby.length+" locais encontrados em até "+radiusKm+" km pela base pública de mapas.");
+      if(mapsResult.status==="fulfilled") setNearbyStatus(nearby.length+" locais encontrados pelo Google Maps em até "+radiusKm+" km.");
       else setNearbyStatus("Não foi possível consultar o Google Maps agora. Exibindo os estabelecimentos já cadastrados.");
-      if(dbResult.status==="rejected"&&osmResult.status==="rejected")setError("Não foi possível carregar o diretório nem consultar os mapas. Verifique sua conexão e tente novamente.");
-      else if(osmResult.status==="rejected")setError("A busca automática no mapa falhou: "+(osmResult.reason instanceof Error?osmResult.reason.message:"serviço público de mapas indisponível")+". Os locais cadastrados continuam disponíveis.");
+      if(dbResult.status==="rejected"&&mapsResult.status==="rejected")setError("Não foi possível carregar o diretório nem consultar o Google Maps. Verifique sua conexão e tente novamente.");
+      else if(mapsResult.status==="rejected")setError("A busca automática no Google Maps falhou: "+(mapsResult.reason instanceof Error?mapsResult.reason.message:"serviço de mapas indisponível")+". Os locais cadastrados continuam disponíveis.");
       setLoading(false);
     }
     void load();
