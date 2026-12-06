@@ -52,7 +52,7 @@ const addressOf = (p:Establishment) => [p.address,p.neighborhood,p.city,p.state,
 const mapSearch = (p:Establishment) => "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : p.name+", "+addressOf(p));
 const mapRoute = (p:Establishment) => "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : addressOf(p))+"&travelmode=driving";
 const wazeRoute = (p:Establishment) => "https://waze.com/ul?"+(p.latitude!=null&&p.longitude!=null ? "ll="+p.latitude+"%2C"+p.longitude+"&navigate=yes" : "q="+encodeURIComponent(addressOf(p))+"&navigate=yes");
-type GooglePlace = {id:string;displayName?:{text?:string};formattedAddress?:string;addressComponents?:Array<{longText?:string;shortText?:string;types?:string[]}>;location?:{latitude:number;longitude:number};types?:string[];nationalPhoneNumber?:string;websiteUri?:string;regularOpeningHours?:{weekdayDescriptions?:string[]};googleMapsUri?:string};
+type GooglePlace = {id:string;displayName?:{text?:string};formattedAddress?:string;addressComponents?:Array<{longText?:string;shortText?:string;types?:string[]}>;location?:{latitude:number;longitude:number};types?:string[];nationalPhoneNumber?:string;websiteUri?:string;regularOpeningHours?:{weekdayDescriptions?:string[]};googleMapsUri?:string;glutenSearchTerms?:string[]};
 const first = (...values:(string|null|undefined)[]) => values.find(v=>v && v.trim())?.trim() || "";
 function googleToPlace(place:GooglePlace, location:UserLocality):Establishment|null {
   const lat=place.location?.latitude,lon=place.location?.longitude;if(lat==null||lon==null)return null;
@@ -65,12 +65,21 @@ function googleToPlace(place:GooglePlace, location:UserLocality):Establishment|n
   const type:Establishment["establishment_type"]=types.some(t=>["restaurant","cafe","meal_takeaway","meal_delivery"].includes(t))?"restaurant":types.includes("bakery")?"bakery":types.some(t=>["supermarket","grocery_store","convenience_store"].includes(t))?"market":types.includes("food_store")?"food_supplier":"other";
   const name=first(place.displayName?.text,"Estabelecimento sem nome"),address=first(place.formattedAddress,"Endereço não informado");
   const mapUrl=first(place.googleMapsUri,"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(name+" "+address));
-  return {id:"google-"+place.id,name,establishment_type:type,address,neighborhood,city,state,postal_code:component("postal_code")?.longText||null,phone:place.nationalPhoneNumber||null,whatsapp:null,website:place.websiteUri||null,opening_hours:place.regularOpeningHours?.weekdayDescriptions?.join(" · ")||null,gluten_category:"availability_unconfirmed",gluten_details:"O Google Maps localizou este estabelecimento, mas a presença no mapa não confirma opções sem glúten. Consulte o local sobre ingredientes e prevenção de contaminação cruzada.",source_name:"Google Maps",source_url:mapUrl,source_checked_at:new Date().toISOString().slice(0,10),latitude:lat,longitude:lon,image_url:null,image_source_url:null,image_source_name:null,public_details:types.length?"Categorias públicas: "+types.join(", "):null,distance_km:distanceBetween(location.latitude,location.longitude,lat,lon),external:true};
+  const glutenTerms=place.glutenSearchTerms||[];
+  const glutenDetails=glutenTerms.length
+    ?"Este local apareceu em uma busca pública pelos termos: "+glutenTerms.join(", ")+". Isso é apenas uma indicação encontrada no Google, não confirma cardápio, ingredientes ou controle de contaminação cruzada. Entre em contato antes de consumir."
+    :"O Google Maps localizou este estabelecimento, mas não encontrou uma indicação específica de opções sem glúten. Consulte o local sobre ingredientes e prevenção de contaminação cruzada.";
+  return {id:"google-"+place.id,name,establishment_type:type,address,neighborhood,city,state,postal_code:component("postal_code")?.longText||null,phone:place.nationalPhoneNumber||null,whatsapp:null,website:place.websiteUri||null,opening_hours:place.regularOpeningHours?.weekdayDescriptions?.join(" · ")||null,gluten_category:"availability_unconfirmed",gluten_details:glutenDetails,source_name:"Google Maps",source_url:mapUrl,source_checked_at:new Date().toISOString().slice(0,10),latitude:lat,longitude:lon,image_url:null,image_source_url:null,image_source_name:null,public_details:(glutenTerms.length?"Busca sem glúten: "+glutenTerms.join(", ")+". ":"")+(types.length?"Categorias públicas: "+types.join(", "):null),distance_km:distanceBetween(location.latitude,location.longitude,lat,lon),external:true};
 }
 async function searchNearbyGoogle(location:UserLocality,radiusKm:number):Promise<Establishment[]> {
   const response=await fetch("/api/places",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({latitude:location.latitude,longitude:location.longitude,radiusKm}),signal:AbortSignal.timeout(20000)});
-  const data=await response.json() as {places?:GooglePlace[];error?:string};if(!response.ok)throw new Error(data.error||"O Google Maps não conseguiu concluir a busca.");
-  return (data.places||[]).map(place=>googleToPlace(place,location)).filter((place):place is Establishment=>Boolean(place)).sort((a,b)=>(a.distance_km??999)-(b.distance_km??999));
+  const data=await response.json() as {places?:GooglePlace[];glutenMatches?:Array<{placeId:string;searchTerms:string[]}>;error?:string};if(!response.ok)throw new Error(data.error||"O Google Maps não conseguiu concluir a busca.");
+  const matches=new Map((data.glutenMatches||[]).map(match=>[match.placeId,match.searchTerms]));
+  return (data.places||[]).map(place=>googleToPlace({...place,glutenSearchTerms:matches.get(place.id)||[]},location)).filter((place):place is Establishment=>Boolean(place)).sort((a,b)=>{
+    const aMatch=a.public_details?.startsWith("Busca sem glúten:")?0:1;
+    const bMatch=b.public_details?.startsWith("Busca sem glúten:")?0:1;
+    return aMatch-bMatch||(a.distance_km??999)-(b.distance_km??999);
+  });
 }
 
 type CitySuggestion = { label:string; city:string; state:string; country:string; latitude:number; longitude:number; neighborhood?:string|null };
