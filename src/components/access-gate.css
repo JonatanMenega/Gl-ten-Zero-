@@ -13,3 +13,5 @@
 .gate-city-suggestions button>svg{color:#56815c;flex:0 0 auto}
 .gate-city-suggestions button span{display:grid;gap:3px;font-size:12px;font-weight:700}
 .gate-city-suggestions button small{font-size:10px;font-weight:500;color:#879488}
+
+.gate-visitor-button{width:100%;margin-top:12px;padding:13px 14px;border:1px solid #cbdccc;border-radius:9px;background:#f4f8f2;color:#24583a;font-size:13px;font-weight:800;cursor:pointer}.gate-visitor-button span{font-size:11px;font-weight:500;color:#718574}.gate-visitor-button:hover{background:#eaf3e8;border-color:#8eaf91}
