@@ -211,7 +211,8 @@ export default function AccessGate({ children }: Props) {
       {message && <p className="gate-success" role="status">{message}</p>}
       {error && <p className="gate-error" role="alert">{error}</p>}
       {isSupabaseConfigured && <button className="gate-switch" onClick={()=>{setMode(mode==="signup"?"login":"signup");setError("");setMessage("");}}>{mode==="signup"?"Já tenho uma conta — entrar":"Ainda não tenho conta — cadastrar"}</button>}
-      <button className="gate-visitor-button" type="button" onClick={()=>{setVisitor(true);setError("");setLocation(current=>current||{latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}}>Entrar como visitante <span>· sem cadastro</span></button>\n      <button className="gate-back" onClick={()=>{setLocation(null);setManualLocation(false);}}>Voltar à etapa de localização</button>
+      <button className="gate-visitor-button" type="button" onClick={()=>{setVisitor(true);setError("");setLocation(current=>current||{latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}}>Entrar como visitante <span>· sem cadastro</span></button>
+      <button className="gate-back" onClick={()=>{setLocation(null);setManualLocation(false);}}>Voltar à etapa de localização</button>
     </>}
   </GateShell>;
 }
