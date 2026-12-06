@@ -210,6 +210,13 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   // A localização do cadastro é apenas um ponto de partida. Ao abrir o diretório,
   // solicita uma posição GPS nova e só então inicia a busca automática de comércios.
   useEffect(()=>{
+    // Localização escolhida manualmente no cadastro: preserva a cidade informada.
+    if(location.accuracy===0 && location.city){
+      setRefreshingLocation(false);
+      setLocationReady(true);
+      setLocationMessage("Pesquisando estabelecimentos na cidade informada.");
+      return;
+    }
     let active=true;
     setRefreshingLocation(true);
     void (async()=>{
