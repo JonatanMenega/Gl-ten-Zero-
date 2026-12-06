@@ -94,8 +94,8 @@ function osmToPlace(el:OSMElement, location:UserLocality):Establishment|null {
     public_details:details||null,distance_km:distanceBetween(location.latitude,location.longitude,lat,lon),external:true
   };
 }
-async function searchNearbyOSM(location:UserLocality):Promise<Establishment[]> {
-  const around=30000, lat=location.latitude, lon=location.longitude;
+async function searchNearbyOSM(location:UserLocality,radiusKm:number):Promise<Establishment[]> {
+  const around=Math.round(radiusKm*1000), lat=location.latitude, lon=location.longitude;
   // Inclui todas as categorias shop=* cadastradas no OpenStreetMap, não apenas supermercados.
   // Também inclui estabelecimentos de alimentação marcados em amenity=*.
   const query='[out:json][timeout:60];(nwr(around:'+around+','+lat+','+lon+')["shop"];nwr(around:'+around+','+lat+','+lon+')["amenity"~"restaurant|fast_food|cafe|food_court|bakery|ice_cream|marketplace"];);out center tags;';
@@ -135,6 +135,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   const [locationReady,setLocationReady]=useState(false);
   const [locationMessage,setLocationMessage]=useState("");
   const [items,setItems]=useState<Establishment[]>([]);
+  const [radiusKm,setRadiusKm]=useState(10);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [kind,setKind]=useState<"all"|"restaurants"|"markets"|"specialty">("all");
@@ -235,7 +236,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
         if(error) throw error;
         return (data||[]) as Establishment[];
       })();
-      const osmPromise=searchNearbyOSM(currentLocation);
+      const osmPromise=searchNearbyOSM(currentLocation,radiusKm);
       const [dbResult,osmResult]=await Promise.allSettled([dbPromise,osmPromise]);
       if(!active)return;
       const saved=dbResult.status==="fulfilled"?dbResult.value:[];
@@ -246,7 +247,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       ));
       const combined=[...saved,...deduped];
       setItems(combined);
-      if(osmResult.status==="fulfilled") setNearbyStatus(nearby.length+" locais encontrados em até 30 km pela base pública de mapas.");
+      if(osmResult.status==="fulfilled") setNearbyStatus(nearby.length+" locais encontrados em até "+radiusKm+" km pela base pública de mapas.");
       else setNearbyStatus("Não foi possível consultar o mapa público agora. Exibindo os estabelecimentos já cadastrados.");
       if(dbResult.status==="rejected"&&osmResult.status==="rejected")setError("Não foi possível carregar o diretório nem consultar os mapas. Verifique sua conexão e tente novamente.");
       else if(osmResult.status==="rejected")setError("A busca automática no mapa falhou: "+(osmResult.reason instanceof Error?osmResult.reason.message:"serviço público de mapas indisponível")+". Os locais cadastrados continuam disponíveis.");
@@ -254,14 +255,14 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     }
     void load();
     return()=>{active=false;};
-  },[locationReady,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood]);
+  },[locationReady,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,radiusKm]);
 
   useEffect(()=>{
     if(!locationReady||!supabase)return;
     let active=true;
     void (async()=>{
       setProductsStatus("Buscando produtos sem glúten cadastrados e ofertas nas lojas próximas…");
-      const evidence=["certified_gluten_free","manufacturer_confirmed","label_claim_found"];
+      const evidence=["manufacturer_confirmed","label_claim_found"];
       const {data:products,error:productsError}=await supabase.from("products")
         .select("id,name,brand,quantity,gluten_evidence,category")
         .in("gluten_evidence",evidence).order("name").limit(200);
@@ -273,7 +274,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
       const freshness=new Date(Date.now()-30*86400000).toISOString();
       let priceRows:Array<{id:string;price:number;observed_at:string;valid_until:string|null;source_url:string|null;products:{id:string}[];stores:{name:string;city:string;state:string}[]}>=[];
-      const {data:ids}=await supabase.rpc("nearby_store_ids",{p_lat:currentLocation.latitude,p_lng:currentLocation.longitude,p_radius_m:30000,p_city:currentLocation.city||null,p_state:currentLocation.state||null,p_neighborhood:currentLocation.neighborhood||null});
+      const {data:ids}=await supabase.rpc("nearby_store_ids",{p_lat:currentLocation.latitude,p_lng:currentLocation.longitude,p_radius_m:radiusKm*1000,p_city:null,p_state:null,p_neighborhood:currentLocation.neighborhood||null});
       if(active){
         const storeIds=(ids||[]).map((row:{store_id:string})=>row.store_id);
         if(storeIds.length){
@@ -312,23 +313,22 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     return items.filter(place=>{
       const matchesKind=kind==="all"||(kind==="restaurants"?place.establishment_type==="restaurant":kind==="markets"?place.establishment_type==="market":["bakery","health_store","food_supplier","other"].includes(place.establishment_type));
       const matchesTerm=!term||[place.name,place.address,place.neighborhood||"",place.city,typeLabel[place.establishment_type],glutenLabel[place.gluten_category],place.public_details||""].join(" ").toLocaleLowerCase("pt-BR").includes(term);
-      const nearby=place.external ? (place.distance_km??999)<=30 : (
-        (place.latitude!=null&&place.longitude!=null&&distanceBetween(currentLocation.latitude,currentLocation.longitude,Number(place.latitude),Number(place.longitude))<=30) ||
-        Boolean(currentLocation.city&&currentLocation.state&&place.city.trim().toLocaleLowerCase("pt-BR")===currentLocation.city.trim().toLocaleLowerCase("pt-BR")&&place.state.trim().toUpperCase()===currentLocation.state.trim().toUpperCase())
-      );
+      const distance=place.latitude!=null&&place.longitude!=null?distanceBetween(currentLocation.latitude,currentLocation.longitude,Number(place.latitude),Number(place.longitude)):null;
+      const nearby=distance!=null&&distance<=radiusKm;
       return matchesKind&&matchesTerm&&(showOtherRegions||nearby);
     }).sort((a,b)=>{
       const aN=a.neighborhood&&currentLocation.neighborhood&&a.neighborhood.toLocaleLowerCase("pt-BR")===currentLocation.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
       const bN=b.neighborhood&&currentLocation.neighborhood&&b.neighborhood.toLocaleLowerCase("pt-BR")===currentLocation.neighborhood.toLocaleLowerCase("pt-BR")?0:1;
       return aN-bN||(a.distance_km??999)-(b.distance_km??999);
     });
-  },[items,kind,search,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,showOtherRegions]);
+  },[items,kind,search,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,showOtherRegions,radiusKm]);
 
   const track=(place:Establishment)=>{if(!place.external&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(place.id))void supabase?.rpc("track_analytics_event",{p_event_name:"store_open",p_page_name:"onde-encontrar",p_entity_type:"store",p_entity_id:place.id});};
 
   return <section className="directory-section" id="onde-encontrar">
     <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Onde encontrar</h2><p>Estabelecimentos próximos encontrados automaticamente pela sua localização.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
     <div className="directory-location-note"><MapPin size={15}/> {currentLocation.neighborhood?currentLocation.neighborhood+", ":""}{currentLocation.city||"Sua posição GPS"}{currentLocation.state?"/"+currentLocation.state:""} · Precisão GPS: ±{Math.round(currentLocation.accuracy)} m · {nearbyStatus}</div>
+    <div className="directory-radius-control"><div><label htmlFor="directory-radius">Raio de busca</label><strong>{radiusKm} km</strong></div><input id="directory-radius" type="range" min="1" max="50" step="1" value={radiusKm} onChange={event=>setRadiusKm(Number(event.target.value))} aria-label="Raio de busca em quilômetros"/><div className="directory-radius-scale"><span>1 km</span><span>50 km</span></div><small>Os resultados são atualizados automaticamente ao ajustar o raio.</small></div>
     <div className="directory-location-controls"><div className="directory-city-autocomplete"><label className="directory-city-search"><Search size={18}/><input value={cityQuery} onFocus={()=>{if(citySuggestions.length)setCityDropdownOpen(true);}} onChange={event=>{setCityQuery(event.target.value);setCityDropdownOpen(true);}} placeholder="Digite sua cidade ou bairro…" aria-label="Pesquisar cidade ou bairro"/><span>{citySearching?"Buscando…":"Cidade"}</span></label>{cityDropdownOpen&&citySuggestions.length>0&&<div className="directory-city-suggestions" role="listbox" aria-label="Sugestões de cidades">{citySuggestions.map((city,index)=><button type="button" role="option" key={`${city.city}-${city.state}-${index}`} onClick={()=>chooseCity(city)}><MapPin size={16}/><span><strong>{city.city}</strong><small>{[city.state, "Brasil"].filter(Boolean).join(" · ")}</small></span></button>)}</div>}{cityDropdownOpen&&cityQuery.trim().length>=2&&!citySearching&&citySuggestions.length===0&&<div className="directory-city-empty">Nenhuma cidade sugerida. Tente incluir o estado.</div>}</div><button type="button" className="directory-refresh-location" onClick={()=>void refreshCurrentLocation()} disabled={refreshingLocation} aria-label="Usar minha localização atual" title="Usar minha localização atual">{refreshingLocation?<LoaderCircle className="directory-spin"/>:<LocateFixed size={19}/>}<span>{refreshingLocation?"Localizando…":"Minha localização"}</span></button></div>
     {locationMessage&&<p className="directory-message" role="status">{locationMessage}</p>}
     <button type="button" className="directory-region-toggle" onClick={()=>setShowOtherRegions(v=>!v)}>{showOtherRegions?"Voltar aos locais próximos":"Ver estabelecimentos de outras regiões"}</button>
