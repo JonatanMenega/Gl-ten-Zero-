@@ -12,12 +12,13 @@ const number=(v:number)=>Number(v||0).toLocaleString("pt-BR");
 const rate=(v:number)=>Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
 const csvCell=(v:unknown)=>'"'+String(v??"").replace(/"/g,'""')+'"';
 const dateLabel=(v:string)=>new Date(v+"T12:00:00").toLocaleDateString("pt-BR");
+const BRAZIL_STATES=["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 
 export default function MetricsPage(){
  const [activeTab,setActiveTab]=useState<"app"|"establishments">("app");
  const [days,setDays]=useState(30),[city,setCity]=useState(""),[state,setState]=useState(""),[kind,setKind]=useState("");
  const [data,setData]=useState<MetricsData|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState("");
- const [selected,setSelected]=useState<MetricRow|null>(null),[detail,setDetail]=useState<DetailData|null>(null),[detailLoading,setDetailLoading]=useState(false);
+ const [selected,setSelected]=useState<MetricRow|null>(null),[detail,setDetail]=useState<DetailData|null>(null),[detailLoading,setDetailLoading]=useState(false),[trendMode,setTrendMode]=useState<"daily"|"weekly"|"monthly">("daily");
  const load=useCallback(async()=>{
   if(!supabase){setError("Banco de dados indisponível.");setLoading(false);return;}
   setLoading(true);setError("");
@@ -40,8 +41,8 @@ export default function MetricsPage(){
  const exportCsv=()=>{
   if(!data)return;
   const headers=["Estabelecimento","Endereço","Cidade","UF","Categoria","Exibições em buscas","Aberturas","Visitantes únicos estimados","Cliques totais","Telefone","Mapa","Rotas","Favoritos","Taxa de clique (%)"];
-  const lines=[headers,...data.rows.map(r=>[r.name,r.address,r.city,r.state,typeNames[r.type]||r.type,r.searches,r.opens,r.unique_openers,r.clicks,r.phone_clicks,r.map_clicks,r.route_clicks,r.saves,r.click_rate])].map(row=>row.map(csvCell).join(";")).join("\\r\\n");
-  const blob=new Blob(["\\uFEFF",lines],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob);
+  const lines=[headers,...data.rows.map(r=>[r.name,r.address,r.city,r.state,typeNames[r.type]||r.type,r.searches,r.opens,r.unique_openers,r.clicks,r.phone_clicks,r.map_clicks,r.route_clicks,r.saves,r.click_rate])].map(row=>row.map(csvCell).join(";")).join("\r\n");
+  const blob=new Blob(["\uFEFF",lines],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob);
   const a=document.createElement("a");a.href=url;a.download="gluten-zero-ranking-nacional-"+days+"-dias.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
  };
  return <section className="metrics-page establishment-metrics-page">
@@ -49,7 +50,7 @@ export default function MetricsPage(){
   {activeTab==="app"?<AppMetricsOverview/>:<>
   <div className="metrics-heading"><div><span className="section-kicker">PAINEL EXCLUSIVO DO ADMINISTRADOR</span><h2><BarChart3 size={25}/> Estabelecimentos mais procurados no Brasil</h2><p>Ranking nacional baseado nas exibições de resultados, aberturas e interações reais registradas no aplicativo.</p></div><div className="metrics-controls"><select value={days} onChange={e=>setDays(Number(e.target.value))} aria-label="Período"><option value={7}>Últimos 7 dias</option><option value={30}>Últimos 30 dias</option><option value={90}>Últimos 90 dias</option><option value={180}>Últimos 180 dias</option><option value={365}>Últimos 12 meses</option></select><button type="button" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Atualizar</button></div></div>
   <div className="establishment-metric-filters">
-   <label>Estado<select value={state} onChange={e=>{setState(e.target.value);setCity("");}}><option value="">Brasil inteiro</option>{(data?.states||[]).map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+   <label>Estado<select value={state} onChange={e=>{setState(e.target.value);setCity("");}}><option value="">Brasil inteiro</option>{BRAZIL_STATES.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
    <label>Cidade<select value={city} onChange={e=>setCity(e.target.value)}><option value="">Todas as cidades</option>{(data?.cities||[]).map(v=><option key={v} value={v}>{v}</option>)}</select></label>
    <label>Categoria<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">Todas as categorias</option><option value="restaurant">Restaurantes</option><option value="market">Mercados e supermercados</option><option value="bakery">Padarias</option><option value="specialty">Lojas especializadas e fornecedores</option></select></label>
    <button type="button" className="metrics-export" onClick={exportCsv} disabled={!data||!data.rows.length}><Download size={16}/> Exportar CSV</button>
@@ -72,7 +73,19 @@ export default function MetricsPage(){
    {detailLoading&&<div className="metrics-empty">Carregando histórico…</div>}
    {detail&&<>
     <div className="metrics-detail-summary"><div><span>Canal mais usado</span><strong>{detail.preferred_path}</strong></div><div><span>Exibições</span><strong>{number(selected.searches)}</strong></div><div><span>Aberturas</span><strong>{number(selected.opens)}</strong></div><div><span>Sessões distintas</span><strong>{number(selected.unique_openers)}</strong></div></div>
-    <div className="metrics-detail-section"><h3><Activity size={17}/> Evolução diária</h3><div className="establishment-metrics-table-wrap"><table className="establishment-metrics-table metrics-daily-table"><thead><tr><th>Dia</th><th>Exibições</th><th>Aberturas</th><th>Sessões</th><th>Telefone</th><th>Mapa</th><th>Rota</th><th>Favoritos</th></tr></thead><tbody>{detail.daily.map(v=><tr key={v.day}><td>{dateLabel(v.day)}</td><td>{number(v.searches)}</td><td>{number(v.opens)}</td><td>{number(v.unique_openers)}</td><td>{number(v.phone)}</td><td>{number(v.map)}</td><td>{number(v.route)}</td><td>{number(v.saves)}</td></tr>)}</tbody></table></div></div>
+    <div className="metrics-detail-section"><div className="metrics-panel-title"><h3><Activity size={17}/> Evolução do interesse</h3><select aria-label="Agrupamento do histórico" value={trendMode} onChange={e=>setTrendMode(e.target.value as "daily"|"weekly"|"monthly")}><option value="daily">Diária</option><option value="weekly">Semanal</option><option value="monthly">Mensal</option></select></div><div className="establishment-metrics-table-wrap"><table className="establishment-metrics-table metrics-daily-table"><thead><tr><th>Período</th><th>Exibições</th><th>Aberturas</th><th>Sessões</th><th>Telefone</th><th>Mapa</th><th>Rota</th><th>Favoritos</th></tr></thead><tbody>{(()=>{
+      const buckets=new Map<string,{searches:number;opens:number;unique_openers:number;phone:number;map:number;route:number;saves:number}>();
+      detail.daily.forEach(v=>{
+       const date=new Date(v.day+"T12:00:00");
+       let key=v.day;
+       if(trendMode==="monthly")key=v.day.slice(0,7);
+       if(trendMode==="weekly"){const monday=new Date(date);monday.setDate(date.getDate()-((date.getDay()+6)%7));key=monday.toISOString().slice(0,10);}
+       const current=buckets.get(key)||{searches:0,opens:0,unique_openers:0,phone:0,map:0,route:0,saves:0};
+       (Object.keys(current) as Array<keyof typeof current>).forEach(field=>current[field]+=v[field]);
+       buckets.set(key,current);
+      });
+      return [...buckets.entries()].map(([key,v])=><tr key={key}><td>{trendMode==="monthly"?new Date(key+"-15T12:00:00").toLocaleDateString("pt-BR",{month:"long",year:"numeric"}):dateLabel(key)}</td><td>{number(v.searches)}</td><td>{number(v.opens)}</td><td>{number(v.unique_openers)}</td><td>{number(v.phone)}</td><td>{number(v.map)}</td><td>{number(v.route)}</td><td>{number(v.saves)}</td></tr>);
+     })()}</tbody></table></div></div>
     <div className="metrics-detail-section"><h3><Search size={17}/> Termos que exibiram este local</h3>{detail.terms.length?detail.terms.map(v=><div className="metrics-event" key={v.term}><span>{v.term}</span><b>{number(v.total)}</b></div>):<p className="metrics-empty">Ainda não há termos registrados.</p>}</div>
    </>}
   </section></div>}
