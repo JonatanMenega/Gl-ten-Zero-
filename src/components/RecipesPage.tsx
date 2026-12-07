@@ -37,7 +37,7 @@ export default function RecipesPage({userId,savedIds,onSavedChange,onlySaved=fal
   <div className="recipes-filters">{categories.map(c=><button type="button" key={c} className={category===c?"selected":""} onClick={()=>setCategory(c)}>{c}</button>)}</div>
   {notice&&<p className="recipes-notice" role="status">{notice}</p>}
   <div className="recipes-grid">{filtered.map(recipe=><article className="recipe-card" key={recipe.id}>
-    <div className="recipe-card-top"><span>{recipe.category}</span><button type="button" aria-label={savedIds.includes(recipe.id)?"Remover dos favoritos":"Salvar receita"} onClick={()=>toggleSaved(recipe.id)}><Bookmark size={17} fill={saved.includes(recipe.id)?"currentColor":"none"}/></button></div>
+    <div className="recipe-card-top"><span>{recipe.category}</span><button type="button" aria-label={savedIds.includes(recipe.id)?"Remover dos favoritos":"Salvar receita"} onClick={()=>toggleSaved(recipe.id)}><Bookmark size={17} fill={savedIds.includes(recipe.id)?"currentColor":"none"}/></button></div>
     <div className="recipe-illustration"><img src={recipe.image} alt={recipe.title} loading="lazy" onError={e=>{e.currentTarget.style.display="none";}}/><span>{recipe.tags[0]}</span></div>
     <div className="recipe-body"><h3>{recipe.title}</h3><p>{recipe.description}</p><div className="recipe-meta"><span><Clock3 size={13}/>{recipe.time} min</span><span>{recipe.servings} porção(ões)</span><span>{recipe.cost}</span></div>
     <button className="recipe-details-button" type="button" onClick={()=>setExpanded(expanded===recipe.id?null:recipe.id)}>{expanded===recipe.id?"Fechar receita":"Ver ingredientes e preparo"}</button>
