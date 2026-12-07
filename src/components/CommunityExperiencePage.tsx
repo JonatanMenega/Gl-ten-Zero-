@@ -1,10 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { Camera, ImagePlus, MapPin, Send, Store, RefreshCw } from "lucide-react";
+import { Camera, ImagePlus, MapPin, Send, Store, RefreshCw, ExternalLink } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 type Place = { id:string; name:string; city:string; state:string; establishment_type:string };
 type Post = { id:string; user_id:string; establishment_id:string|null; establishment_name:string|null; city:string|null; state:string|null; caption:string; photo_urls:string[]; visit_date:string|null; moderation_status:string; created_at:string };
 type FeedPost = Post & { photos:string[] };
+type FeaturedPlace={name:string;city:string;state:string;address:string;category:string;description:string;mapUrl:string;siteUrl?:string;sourceLabel:string};
+const featuredPlaces:FeaturedPlace[]=[
+{name:"Sem Restrição Armazém",city:"Cachoeirinha",state:"RS",address:"Rua Amapá, 250 · Vila Ponta Porã",category:"Loja de produtos sem glúten",description:"A loja divulga produtos sem glúten e opções para diferentes restrições alimentares. Consulte marcas e disponibilidade diretamente.",mapUrl:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent("Sem Restrição Armazém, Rua Amapá 250, Cachoeirinha RS"),siteUrl:"https://semrestricaoarmazem.com.br/",sourceLabel:"Site oficial"},
+{name:"Companhia Sem Glúten",city:"Gravataí",state:"RS",address:"Rua Antônio Bom, 246 · Cohab C",category:"Fornecedor de alimentos",description:"Estabelecimento identificado publicamente como fornecedor de alimentos com foco em produtos sem glúten. Consulte catálogo, atendimento e disponibilidade.",mapUrl:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent("Companhia Sem Glúten, Rua Antônio Bom 246, Gravataí RS"),sourceLabel:"Localização pública"},
+{name:"Pólen sem Glúten",city:"Porto Alegre",state:"RS",address:"Rua Peri Melo, 65 · Nonoai",category:"Padaria e confeitaria",description:"Padaria com divulgação pública de produtos sem glúten. Confirme cardápio, ingredientes e cuidados de preparo antes de consumir.",mapUrl:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent("Pólen sem Glúten, Rua Peri Melo 65, Porto Alegre RS"),sourceLabel:"Localização pública"},
+{name:"Senza Pizzeria Zero Glúten",city:"Porto Alegre",state:"RS",address:"Rua Vasco da Gama, 279 · Bom Fim",category:"Pizzaria",description:"Pizzaria que se apresenta publicamente como Zero Glúten. Confirme diretamente as condições atuais de preparo e atendimento.",mapUrl:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent("Senza Pizzeria Zero Glúten, Rua Vasco da Gama 279, Porto Alegre RS"),sourceLabel:"Localização pública"}
+];
 
 export default function CommunityExperiencePage({userId}:{userId:string}) {
   const [places,setPlaces]=useState<Place[]>([]);
@@ -117,13 +124,22 @@ export default function CommunityExperiencePage({userId}:{userId:string}) {
       <div className="experience-feed">
         <div className="experience-feed-heading"><div><h3><Store size={19}/> Mural da comunidade</h3><p>Fotos e experiências compartilhadas</p></div><button type="button" onClick={()=>void load()} aria-label="Atualizar mural"><RefreshCw size={16}/></button></div>
         {loading&&<p className="experience-empty">Carregando experiências…</p>}
-        {!loading&&visiblePosts.length===0&&<p className="experience-empty">Ainda não há experiências publicadas. Compartilhe a primeira visita!</p>}
+        {!loading&&visiblePosts.length===0&&<p className="experience-empty">Ainda não há relatos de usuários publicados. Enquanto isso, conheça estes estabelecimentos reais encontrados em fontes públicas.</p>}
         {visiblePosts.map(post=><article className="experience-post" key={post.id}>
           <div className="experience-post-meta"><strong>{post.establishment_name||"Experiência da comunidade"}</strong><span>{post.city?<><MapPin size={13}/>{post.city}/{post.state}</>: "Local não informado"}</span></div>
           <div className="experience-post-photos">{post.photos.map((url,index)=><img key={url} src={url} alt={"Foto compartilhada "+(index+1)} loading="lazy"/>)}</div>
           <p>{post.caption}</p>
           <small>{post.visit_date?"Visita em "+new Date(post.visit_date+"T12:00:00").toLocaleDateString("pt-BR")+" · ":""}Publicado em {new Date(post.created_at).toLocaleDateString("pt-BR")}{post.moderation_status==="pending"?" · Aguardando moderação":""}</small>
         </article>)}
+        <section className="experience-featured" aria-label="Estabelecimentos reais com informações públicas">
+          <div className="experience-featured-heading"><span className="section-kicker">GUIA DA COMUNIDADE</span><h3>Estabelecimentos reais para conhecer</h3><p>Exemplos incluídos com base em informações públicas — não são avaliações nem relatos de visitas de usuários do Glúten Zero.</p></div>
+          <div className="experience-featured-grid">{featuredPlaces.map(place=><article className="experience-featured-card" key={place.name}>
+            <div className="experience-featured-card-top"><span>{place.category}</span><small>{place.city}/{place.state}</small></div>
+            <h4>{place.name}</h4><p className="experience-featured-address"><MapPin size={13}/>{place.address} · {place.city}</p><p className="experience-featured-description">{place.description}</p>
+            <div className="experience-featured-links"><a href={place.mapUrl} target="_blank" rel="noreferrer"><MapPin size={14}/> Ver no mapa <ExternalLink size={12}/></a>{place.siteUrl&&<a href={place.siteUrl} target="_blank" rel="noreferrer">Site oficial <ExternalLink size={12}/></a>}</div>
+            <small className="experience-featured-source">Fonte: {place.sourceLabel}. Confirme informações diretamente com o local.</small>
+          </article>)}</div>
+        </section>
       </div>
     </div>
   </section>;
