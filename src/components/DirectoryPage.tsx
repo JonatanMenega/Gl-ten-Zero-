@@ -379,9 +379,32 @@ export default function DirectoryPage({ location, onLocationChange }: { location
 
   useEffect(()=>{try{localStorage.setItem("gz:establishment-saved",JSON.stringify(savedPlaces));}catch{/* armazenamento local indisponível */}},[savedPlaces]);
   const isLinked=(place:Establishment)=>!place.external&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(place.id);
-  const track=(place:Establishment,eventName:"establishment_click"|"phone_click"|"map_click"|"route_click"|"favorite_add"|"favorite_remove",channel?: "google_maps"|"waze")=>{
-    if(!isLinked(place)||!supabase)return;
-    void supabase.rpc("track_establishment_event",{p_establishment_id:place.id,p_event_name:eventName,p_search_term:search.trim()||null,p_channel:channel||null});
+  const visitorSessionId=()=>{
+    try{
+      const key="gz:establishment-analytics-session";
+      const current=sessionStorage.getItem(key);
+      if(current)return current;
+      const next=crypto.randomUUID();
+      sessionStorage.setItem(key,next);
+      return next;
+    }catch{return crypto.randomUUID();}
+  };
+  const track=(place:Establishment,eventName:"search_result"|"establishment_click"|"phone_click"|"map_click"|"route_click"|"favorite_add"|"favorite_remove",channel?: "google_maps"|"waze")=>{
+    if(!supabase)return;
+    const linked=isLinked(place);
+    void supabase.rpc("track_establishment_interaction",{
+      p_establishment_id:linked?place.id:null,
+      p_external_place_id:linked?null:place.id.replace(/^google-/,""),
+      p_event_name:eventName,
+      p_search_term:eventName==="search_result"?(search.trim()||"nearby"):(search.trim()||null),
+      p_channel:channel||null,
+      p_establishment_name:place.name,
+      p_establishment_type:place.establishment_type,
+      p_address:place.address,
+      p_city:place.city,
+      p_state:place.state,
+      p_visitor_session_id:visitorSessionId()
+    }).then(({error})=>{if(error)console.warn("Falha ao registrar interação com estabelecimento:",error.message);});
   };
   const toggleSavedPlace=(place:Establishment)=>{
     if(!isLinked(place))return;
@@ -390,20 +413,16 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     track(place,wasSaved?"favorite_remove":"favorite_add");
   };
   useEffect(()=>{
-    const term=search.trim();
-    if(term.length<2){lastSearchKey.current="";return;}
     if(loading)return;
-    const matches=visible.filter(isLinked);
+    const term=search.trim();
+    const matches=visible;
     const ids=matches.map(place=>place.id).sort();
     if(!ids.length)return;
-    const key=term.toLocaleLowerCase("pt-BR")+"|"+ids.join(",");
+    const queryKey=(term.length>=2?term.toLocaleLowerCase("pt-BR"):"nearby");
+    const key=queryKey+"|"+ids.join(",");
     if(lastSearchKey.current===key)return;
     const timer=window.setTimeout(()=>{
-      matches.forEach(place=>{
-        void supabase?.rpc("track_establishment_event",{
-          p_establishment_id:place.id,p_event_name:"search_result",p_search_term:term
-        });
-      });
+      matches.forEach(place=>track(place,"search_result"));
       lastSearchKey.current=key;
     },500);
     return()=>window.clearTimeout(timer);
