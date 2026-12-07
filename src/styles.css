@@ -721,3 +721,18 @@ body {
   .directory-city-empty, .directory-radius-scale,
   .directory-radius-control small { font-size: 12px; line-height: 1.5; }
 }
+
+
+/* Seletor de formato para compartilhar o aplicativo */
+.share-choice-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:rgba(10,24,17,.68);backdrop-filter:blur(7px)}
+.share-choice-modal{position:relative;width:min(100%,480px);padding:28px 22px 22px;border-radius:24px;background:#fff;color:#183d2a;box-shadow:0 24px 80px rgba(0,0,0,.28)}
+.share-choice-modal h2{margin:8px 0;font-size:clamp(1.35rem,5vw,1.8rem);line-height:1.15}
+.share-choice-modal>p{margin:0 0 20px;color:#5c6d62}
+.share-choice-close{position:absolute;top:12px;right:14px;width:38px;height:38px;border:0;border-radius:50%;background:#edf4ee;color:#183d2a;font-size:26px;line-height:1;cursor:pointer}
+.share-choice-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.share-choice-options>button{display:flex;min-height:154px;flex-direction:column;align-items:flex-start;gap:9px;padding:18px 15px;border:1px solid #dce9df;border-radius:18px;background:#f8fbf8;color:#183d2a;text-align:left;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.share-choice-options>button:hover{transform:translateY(-2px);border-color:#79ad81;box-shadow:0 8px 24px rgba(24,61,42,.1)}
+.share-choice-icon{display:grid;width:44px;height:44px;place-items:center;border-radius:14px;background:#e4f2e6;color:#287b3e}
+.share-choice-options strong{font-size:1rem}
+.share-choice-options small{color:#637469;font-size:.82rem;line-height:1.35}
+@media(max-width:380px){.share-choice-options{grid-template-columns:1fr}.share-choice-options>button{min-height:120px}}
