@@ -6,7 +6,9 @@ type Place={id:string;name:string;city:string|null;state:string|null;establishme
 type Product={id:string;name:string;brand:string|null;image_url:string|null;gluten_evidence:string|null};
 type Post={id:string;establishment_name:string|null;city:string|null;state:string|null;caption:string;photo_urls:string[];created_at:string;photos:string[]};
 
-const promoVideoUrl="https://videomagic-chatgpt-mcp-prod-yb5lljjcna-uc.a.run.app";\n\nconst promos=[
+const promoVideoUrl="https://videomagic-chatgpt-mcp-prod-yb5lljjcna-uc.a.run.app";
+
+const promos=[
  {tag:"DESCUBRA",title:"Um mundo de opções sem glúten",text:"Explore produtos, lugares e experiências compartilhadas pela comunidade.",image:"https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1400&q=85",href:"#onde-encontrar",cta:"Explorar lugares"},
  {tag:"NA SUA REGIÃO",title:"Encontre onde comprar e comer",text:"Conheça estabelecimentos, consulte informações públicas e trace sua rota.",image:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1400&q=85",href:"#onde-encontrar",cta:"Ver estabelecimentos"},
  {tag:"COMUNIDADE",title:"Compartilhe sua experiência",text:"Publique fotos dos pratos e ajude outras pessoas a descobrir novos lugares.",image:"https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1400&q=85",href:"#experiencias",cta:"Publicar experiência"}
@@ -18,7 +20,8 @@ export default function SocialHomePage(){
  const [posts,setPosts]=useState<Post[]>([]);
  const [slide,setSlide]=useState(0);
  const [loading,setLoading]=useState(true);
- const [error,setError]=useState("");\n const [shareChooser,setShareChooser]=useState(false);
+ const [error,setError]=useState("");
+ const [shareChooser,setShareChooser]=useState(false);
  async function load(){
   if(!supabase){setError("Não foi possível conectar ao catálogo.");setLoading(false);return;}
   setLoading(true);setError("");
