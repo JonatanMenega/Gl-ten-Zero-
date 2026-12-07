@@ -736,3 +736,23 @@ body {
 .share-choice-options strong{font-size:1rem}
 .share-choice-options small{color:#637469;font-size:.82rem;line-height:1.35}
 @media(max-width:380px){.share-choice-options{grid-template-columns:1fr}.share-choice-options>button{min-height:120px}}
+
+
+/* Estabelecimentos reais em destaque no mural de experiências */
+.experience-featured{margin-top:22px;padding-top:20px;border-top:1px solid #e7eee4}
+.experience-featured-heading{margin-bottom:13px}
+.experience-featured-heading h3{margin:6px 0;color:#2e4b36;font:800 17px Manrope,sans-serif}
+.experience-featured-heading p{margin:0;color:#788779;font-size:11px;line-height:1.6}
+.experience-featured-grid{display:grid;grid-template-columns:1fr;gap:11px}
+.experience-featured-card{padding:14px;border:1px solid #e3ebdf;border-radius:12px;background:linear-gradient(145deg,#fff 0%,#f8fbf6 100%);display:grid;gap:7px}
+.experience-featured-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.experience-featured-card-top>span{padding:4px 8px;border-radius:20px;background:#eaf3e7;color:#34724b;font-size:9px;font-weight:800}
+.experience-featured-card-top>small{color:#7e8c7e;font-size:10px}
+.experience-featured-card h4{margin:0;color:#2e4b36;font:800 14px Manrope,sans-serif}
+.experience-featured-address{display:flex;align-items:flex-start;gap:5px;margin:0;color:#6f7f70;font-size:10px;line-height:1.45}
+.experience-featured-address svg{flex:none;margin-top:1px}
+.experience-featured-description{margin:0;color:#5e6f61;font-size:11px;line-height:1.55}
+.experience-featured-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:3px}
+.experience-featured-links a{display:inline-flex;align-items:center;gap:5px;color:#176b4a;font-size:10px;font-weight:800;text-decoration:none}
+.experience-featured-links a:hover{text-decoration:underline}
+.experience-featured-source{color:#929d92;font-size:9px;line-height:1.45}
