@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, BarChart3, Download, Eye, MousePointerClick, RefreshCw, Route, Search, Store, Ticket, Users, X } from "lucide-react";
+import { Activity, BarChart3, Download, Eye, MousePointerClick, RefreshCw, Route, Search, Store, Users, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import AppMetricsOverview from "./AppMetricsOverview";
 import "./metrics.css";
