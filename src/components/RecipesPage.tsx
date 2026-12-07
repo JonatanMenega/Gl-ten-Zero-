@@ -15,16 +15,15 @@ const recipes:Recipe[]=[
  {id:"crepioca",title:"Crepioca de queijo",category:"Lanches",time:10,servings:1,cost:"Econômica",description:"Lanche de preparo rápido com ovo e goma de tapioca.",image:"https://gastronomiaconectada.com.br/imagens/receitas/crepioca-queijo-rapida-receitas.jpg",ingredients:[{name:"Ovo",quantity:"1 unidade"},{name:"Goma de tapioca",quantity:"2 colheres de sopa"},{name:"Queijo",quantity:"1 fatia"},{name:"Sal",quantity:"uma pitada"}],steps:["Misture o ovo, a goma e o sal.","Despeje em frigideira antiaderente aquecida.","Vire quando firmar, coloque o queijo e dobre."],tags:["Lanche","Tapioca","Rápida"]}
 ];
 const categories=["Todas","Café da manhã","Almoço","Jantar","Lanches"] as const;
-type Props={userId:string};
-export default function RecipesPage({userId, onSavedChange, onlySaved=false}:Props & {onSavedChange?:(ids:string[])=>void; onlySaved?:boolean}){
+type Props={userId:string;savedIds:string[];onSavedChange:(ids:string[])=>void;onlySaved?:boolean};
+export default function RecipesPage({userId,savedIds,onSavedChange,onlySaved=false}:Props){
  const [category,setCategory]=useState<(typeof categories)[number]>("Todas");
  const [query,setQuery]=useState("");
  const [expanded,setExpanded]=useState<string|null>(null);
- const [saved,setSaved]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("gz:recipes:"+userId)||"[]")}catch{return[]}});
  const [added,setAdded]=useState<string[]>([]);
  const [notice,setNotice]=useState("");
- const filtered=useMemo(()=>recipes.filter(r=>(!onlySaved||saved.includes(r.id))&&(category==="Todas"||r.category===category)&&(!query||[r.title,r.description,...r.ingredients.map(i=>i.name),...r.tags].join(" ").toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")))),[category,query,onlySaved,saved]);
- function toggleSaved(id:string){setSaved(current=>{const next=current.includes(id)?current.filter(x=>x!==id):[...current,id];try{localStorage.setItem("gz:recipes:"+userId,JSON.stringify(next))}catch{}onSavedChange?.(next);return next})}
+ const filtered=useMemo(()=>recipes.filter(r=>(!onlySaved||savedIds.includes(r.id))&&(onlySaved||category==="Todas"||r.category===category)&&(onlySaved||!query||[r.title,r.description,...r.ingredients.map(i=>i.name),...r.tags].join(" ").toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")))),[category,query,onlySaved,savedIds]);
+ function toggleSaved(id:string){const next=savedIds.includes(id)?savedIds.filter(x=>x!==id):[...savedIds,id];try{localStorage.setItem("gz:recipes:"+userId,JSON.stringify(next))}catch{}onSavedChange(next)}
  function addIngredients(recipe:Recipe){
    const key="gz:shopping:"+userId;let current:{name:string;quantity:string;source:string;checked:boolean}[]=[];
    try{current=JSON.parse(localStorage.getItem(key)||"[]")}catch{}
@@ -38,7 +37,7 @@ export default function RecipesPage({userId, onSavedChange, onlySaved=false}:Pro
   <div className="recipes-filters">{categories.map(c=><button type="button" key={c} className={category===c?"selected":""} onClick={()=>setCategory(c)}>{c}</button>)}</div>
   {notice&&<p className="recipes-notice" role="status">{notice}</p>}
   <div className="recipes-grid">{filtered.map(recipe=><article className="recipe-card" key={recipe.id}>
-    <div className="recipe-card-top"><span>{recipe.category}</span><button type="button" aria-label={saved.includes(recipe.id)?"Remover dos favoritos":"Salvar receita"} onClick={()=>toggleSaved(recipe.id)}><Bookmark size={17} fill={saved.includes(recipe.id)?"currentColor":"none"}/></button></div>
+    <div className="recipe-card-top"><span>{recipe.category}</span><button type="button" aria-label={savedIds.includes(recipe.id)?"Remover dos favoritos":"Salvar receita"} onClick={()=>toggleSaved(recipe.id)}><Bookmark size={17} fill={saved.includes(recipe.id)?"currentColor":"none"}/></button></div>
     <div className="recipe-illustration"><img src={recipe.image} alt={recipe.title} loading="lazy" onError={e=>{e.currentTarget.style.display="none";}}/><span>{recipe.tags[0]}</span></div>
     <div className="recipe-body"><h3>{recipe.title}</h3><p>{recipe.description}</p><div className="recipe-meta"><span><Clock3 size={13}/>{recipe.time} min</span><span>{recipe.servings} porção(ões)</span><span>{recipe.cost}</span></div>
     <button className="recipe-details-button" type="button" onClick={()=>setExpanded(expanded===recipe.id?null:recipe.id)}>{expanded===recipe.id?"Fechar receita":"Ver ingredientes e preparo"}</button>
