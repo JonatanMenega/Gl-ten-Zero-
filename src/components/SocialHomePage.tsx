@@ -14,7 +14,7 @@ const promos=[
  {tag:"COMUNIDADE",title:"Compartilhe sua experiência",text:"Publique fotos dos pratos e ajude outras pessoas a descobrir novos lugares.",image:"https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1400&q=85",href:"#experiencias",cta:"Publicar experiência"}
 ];
 
-export default function SocialHomePage(){
+export default function SocialHomePage({isAdmin=false}:{isAdmin?:boolean}){
  const [places,setPlaces]=useState<Place[]>([]);
  const [products,setProducts]=useState<Product[]>([]);
  const [posts,setPosts]=useState<Post[]>([]);
@@ -41,44 +41,21 @@ export default function SocialHomePage(){
  useEffect(()=>{const timer=window.setInterval(()=>setSlide(s=>(s+1)%promos.length),6500);return()=>window.clearInterval(timer);},[]);
  const active=promos[slide];
  async function share(format:"image"|"video"){
-  const url=window.location.origin+"/";
+  const appUrl=window.location.origin+"/";
   const isVideo=format==="video";
-  const shareUrl=isVideo?promoVideoUrl:url;
-  const title=isVideo?"Vídeo Glúten Zero":"Glúten Zero";
+  const shareUrl=isVideo?promoVideoUrl:appUrl;
+  const title=isVideo?"Vídeo Glúten Zero":"Conheça o Glúten Zero";
   const text=isVideo
-   ? "Conheça o Glúten Zero: encontre produtos e estabelecimentos com opções sem glúten. Assista ao vídeo e conheça o app! "+shareUrl
-   : "Descubra produtos, estabelecimentos, receitas e experiências sem glúten no Glúten Zero! "+url;
+   ? "Assista à apresentação do Glúten Zero: "+shareUrl+"\n\nAcesse o aplicativo: "+appUrl
+   : "Conheça o Glúten Zero! Encontre produtos, estabelecimentos, receitas e experiências sem glúten. Acesse: "+appUrl;
   try{
-   if(isVideo){
-    if(navigator.share) await navigator.share({title,text,url:shareUrl});
-    else { await navigator.clipboard.writeText(text); setError("Link do vídeo copiado. Compartilhe com seus contatos."); }
-    setShareChooser(false);
-    return;
-   }
-   const response=await fetch("/gluten-zero-social-card-2026-12-v4.png",{cache:"no-store"});
-   if(!response.ok)throw new Error("A arte oficial não foi encontrada no aplicativo.");
-   const blob=await response.blob();
-   const file=new File([blob],"gluten-zero.png",{type:"image/png"});
-   if(navigator.canShare?.({files:[file]})){
-    await navigator.share({files:[file],title,text,url});
-   }else if(navigator.share){
-    await navigator.share({title,text,url});
-   }else{
-    await navigator.clipboard.writeText(text);
-    setError("Link do aplicativo copiado. Anexe também a arte Glúten Zero ao publicar.");
-   }
+   if(navigator.share) await navigator.share({title,text,url:shareUrl});
+   else { await navigator.clipboard.writeText(text); setError(isVideo?"Links do vídeo e do aplicativo copiados.":"Link do aplicativo copiado. Cole a mensagem na rede social desejada."); }
    setShareChooser(false);
   }catch(e){
    if(e instanceof Error&&e.name!=="AbortError"){
-    try{
-     if(navigator.share) await navigator.share({title,text,url:shareUrl});
-     else { await navigator.clipboard.writeText(text); setError("Link copiado. Compartilhe com seus contatos."); }
-    }catch(fallbackError){
-     if(fallbackError instanceof Error&&fallbackError.name!=="AbortError"){
-      try{await navigator.clipboard.writeText(text);}catch{}
-      setError("Não foi possível abrir o compartilhamento. O link foi copiado quando possível.");
-     }
-    }
+    try{await navigator.clipboard.writeText(text);setError("Link copiado. Cole a mensagem na rede social desejada.");}
+    catch{setError("Não foi possível compartilhar nem copiar o link. Tente novamente.");}
    }
   }
  }
@@ -106,7 +83,7 @@ export default function SocialHomePage(){
    {!loading&&posts.length===0&&<div className="social-empty-card"><Camera size={26}/><strong>O mural está pronto para receber sua primeira história.</strong><span>Compartilhe uma foto do prato ou do estabelecimento que visitou.</span><a href="#experiencias">Publicar experiência <ArrowRight size={16}/></a></div>}
    {posts.map(post=><article className="social-post" key={post.id}><div className="social-post-header"><div className="social-avatar">GZ</div><div><strong>Comunidade Glúten Zero</strong><span>{post.establishment_name||"Experiência compartilhada"} · {post.city?post.city+"/"+post.state:"Local não informado"}</span></div><small>{new Date(post.created_at).toLocaleDateString("pt-BR")}</small></div><p>{post.caption}</p>{post.photos.length>0&&<div className={post.photos.length===1?"social-post-photos single":"social-post-photos"}>{post.photos.slice(0,5).map((url,i)=><img key={url} src={url} alt={"Foto da experiência "+(i+1)} loading="lazy"/>)}</div>}<div className="social-post-footer"><span><Camera size={15}/> Experiência da comunidade</span><a href="#experiencias"><MessageCircle size={15}/> Ver mural</a></div></article>)}
   </section>
-  {shareChooser&&<div className="share-choice-backdrop" role="presentation" onClick={()=>setShareChooser(false)}><section className="share-choice-modal" role="dialog" aria-modal="true" aria-labelledby="share-choice-title" onClick={event=>event.stopPropagation()}><button className="share-choice-close" type="button" onClick={()=>setShareChooser(false)} aria-label="Fechar">×</button><span className="section-kicker">DIVULGUE O APLICATIVO</span><h2 id="share-choice-title">Como deseja compartilhar?</h2><p>Escolha o formato da divulgação do Glúten Zero.</p><div className="share-choice-options"><button type="button" onClick={()=>void share("image")}><span className="share-choice-icon"><Camera size={24}/></span><strong>Arte / foto</strong><small>Compartilhar a imagem oficial do aplicativo.</small></button><button type="button" onClick={()=>void share("video")}><span className="share-choice-icon"><Share2 size={24}/></span><strong>Vídeo</strong><small>Compartilhar o vídeo promocional com apresentação das funções.</small></button></div></section></div>}
+  {shareChooser&&<div className="share-choice-backdrop" role="presentation" onClick={()=>setShareChooser(false)}><section className="share-choice-modal" role="dialog" aria-modal="true" aria-labelledby="share-choice-title" onClick={event=>event.stopPropagation()}><button className="share-choice-close" type="button" onClick={()=>setShareChooser(false)} aria-label="Fechar">×</button><span className="section-kicker">DIVULGUE O APLICATIVO</span><h2 id="share-choice-title">Como deseja compartilhar?</h2><p>Compartilhe o link do aplicativo. A opção de vídeo fica disponível somente para o administrador.</p><div className="share-choice-options"><button type="button" onClick={()=>void share("image")}><span className="share-choice-icon"><Share2 size={24}/></span><strong>Compartilhar aplicativo</strong><small>Enviar apresentação e link clicável do Glúten Zero.</small></button>{isAdmin&&<button type="button" onClick={()=>void share("video")}><span className="share-choice-icon"><Camera size={24}/></span><strong>Compartilhar vídeo</strong><small>Opção exclusiva do administrador para divulgar o vídeo promocional.</small></button>}</div></section></div>}
   {error&&<p className="social-error" role="status">{error}</p>}
   <button type="button" className="social-refresh" onClick={()=>void load()}><RefreshCw size={15}/> Atualizar feed</button>
  </section>;
