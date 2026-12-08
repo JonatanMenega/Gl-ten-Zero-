@@ -199,7 +199,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
 
     <main className="page-main">
       {userId.startsWith("visitor-")&&<aside className="visitor-prompt" role="status"><div><strong>Você está no modo visitante.</strong><span>Explore o Glúten Zero sem cadastro. Crie sua conta para ter uma experiência personalizada.</span></div><a href="/?cadastro=1">Criar minha conta <ArrowRight size={15}/></a></aside>}
-      {page==="inicio"&&<SocialHomePage/>}
+      {page==="inicio"&&<SocialHomePage isAdmin={isAdmin}/>}
 
       {(page==="produtos"||page==="salvos")&&<>
       {notice&&<div className="notice" role="status"><Info size={17}/>{notice}<button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={16}/></button></div>}
