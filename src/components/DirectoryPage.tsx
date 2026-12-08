@@ -139,21 +139,23 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       return;
     }
     const controller=new AbortController();
+    let active=true;
     const timer=window.setTimeout(async()=>{
       setCitySearching(true);
-      const normalize=(items:Array<CitySuggestion>)=>{
-        const unique=items.filter(item=>item.city&&item.state&&Number.isFinite(item.latitude)&&Number.isFinite(item.longitude))
-          .filter((item,index,all)=>all.findIndex(other=>other.city.toLocaleLowerCase("pt-BR")===item.city.toLocaleLowerCase("pt-BR")&&other.state.toLocaleLowerCase("pt-BR")===item.state.toLocaleLowerCase("pt-BR"))===index);
+      const normalize=(items:CitySuggestion[])=>{
+        const unique=items
+          .filter(item=>item.city&&Number.isFinite(item.latitude)&&Number.isFinite(item.longitude))
+          .filter(item=>!item.country||["brasil","brazil"].includes(item.country.toLocaleLowerCase("pt-BR")))
+          .filter((item,index,all)=>all.findIndex(other=>other.city.toLocaleLowerCase("pt-BR")===item.city.toLocaleLowerCase("pt-BR")&&String(other.state||"").toLocaleLowerCase("pt-BR")===String(item.state||"").toLocaleLowerCase("pt-BR"))===index);
         return unique.slice(0,8);
       };
       try{
         let suggestions:CitySuggestion[]=[];
-        // Photon é rápido, mas nem sempre preenche country/state ou os campos
-        // administrativos da mesma forma em todos os municípios brasileiros.
+        // Primeiro usa Photon, que responde bem a buscas enquanto a pessoa digita.
         try{
           const url=new URL("https://photon.komoot.io/api/");
           url.searchParams.set("q",term);
-          url.searchParams.set("limit","15");
+          url.searchParams.set("limit","12");
           url.searchParams.set("lang","pt");
           url.searchParams.set("layer","city");
           const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:controller.signal});
@@ -165,40 +167,49 @@ export default function DirectoryPage({ location, onLocationChange }: { location
               const featureType=(p.type||p.osm_value||"").toLocaleLowerCase("pt-BR");
               const city=(p.city||p.town||p.village||p.municipality||(["city","town","village","municipality"].includes(featureType)?p.name:"")||"").trim();
               const state=(p.state||"").trim();
-              const country=(p.country||"Brasil").trim();
-              return {label:[city,state,"Brasil"].filter(Boolean).join(", "),city,state,country,latitude:Number(coords[1]),longitude:Number(coords[0]),neighborhood:p.district||p.suburb||p.neighbourhood||null};
-            }).filter(item=>["brasil","brazil"].includes(item.country.toLocaleLowerCase("pt-BR")));
+              return {label:[city,state,"Brasil"].filter(Boolean).join(", "),city,state,country:(p.country||"").trim(),latitude:Number(coords[1]),longitude:Number(coords[0]),neighborhood:p.district||p.suburb||p.neighbourhood||null};
+            });
           }
-        }catch{/* usa Nominatim como alternativa */}
-        if(!suggestions.length&&!controller.signal.aborted){
+        }catch(error){
+          if(controller.signal.aborted)throw error;
+        }
+        // Se Photon não trouxer estado/coordenadas suficientes, consulta a fonte alternativa.
+        const needsFallback=!normalize(suggestions).length||normalize(suggestions).some(item=>!item.state);
+        if(needsFallback&&!controller.signal.aborted){
           const url=new URL("https://nominatim.openstreetmap.org/search");
-          url.searchParams.set("q",term);
+          url.searchParams.set("q",term+", Brasil");
           url.searchParams.set("format","jsonv2");
           url.searchParams.set("addressdetails","1");
           url.searchParams.set("countrycodes","br");
-          url.searchParams.set("limit","12");
+          url.searchParams.set("accept-language","pt-BR");
+          url.searchParams.set("limit","10");
           const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:controller.signal});
-          if(!response.ok)throw new Error("Serviços de busca de cidades indisponíveis");
-          const data=await response.json() as Array<{lat:string;lon:string;name?:string;address?:{city?:string;town?:string;village?:string;municipality?:string;state?:string;suburb?:string;neighbourhood?:string;country?:string;country_code?:string}}>;
-          suggestions=data.map(result=>{
-            const a=result.address||{};
-            const city=(a.city||a.town||a.village||a.municipality||result.name||"").trim();
-            const state=(a.state||"").trim();
-            return {label:[city,state,"Brasil"].filter(Boolean).join(", "),city,state,country:"Brasil",latitude:Number(result.lat),longitude:Number(result.lon),neighborhood:a.suburb||a.neighbourhood||null};
-          });
+          if(response.ok){
+            const data=await response.json() as Array<{lat:string;lon:string;name?:string;type?:string;address?:{city?:string;town?:string;village?:string;municipality?:string;state?:string;suburb?:string;neighbourhood?:string;country?:string}}>;
+            const fallback=data.map(result=>{
+              const a=result.address||{};
+              const city=(a.city||a.town||a.village||a.municipality||result.name||"").trim();
+              const state=(a.state||"").trim();
+              return {label:[city,state,"Brasil"].filter(Boolean).join(", "),city,state,country:"Brasil",latitude:Number(result.lat),longitude:Number(result.lon),neighborhood:a.suburb||a.neighbourhood||null};
+            });
+            suggestions=[...suggestions,...fallback];
+          }
         }
         const results=normalize(suggestions);
-        if(!controller.signal.aborted){
+        if(active&&!controller.signal.aborted){
           setCitySuggestions(results);
           setCityDropdownOpen(true);
         }
       }catch{
-        if(!controller.signal.aborted)setCitySuggestions([]);
+        if(active&&!controller.signal.aborted){
+          setCitySuggestions([]);
+          setCityDropdownOpen(true);
+        }
       }finally{
-        if(!controller.signal.aborted)setCitySearching(false);
+        if(active&&!controller.signal.aborted)setCitySearching(false);
       }
-    },450);
-    return()=>{window.clearTimeout(timer);controller.abort();};
+    },350);
+    return()=>{active=false;window.clearTimeout(timer);controller.abort();};
   },[cityQuery]);
 
   function chooseCity(city:CitySuggestion){
@@ -267,34 +278,67 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   useEffect(()=>{
     if(!locationReady)return;
     let active=true;
-    async function load(){
-      setLoading(true);setError("");setNearbyStatus("Buscando somente estabelecimentos com indicação de produtos ou pratos sem glúten…");
-      const dbPromise=(async()=>{
-        if(!supabase) throw new Error("Banco de dados indisponível");
-        const {data,error}=await supabase.from("establishments")
-          .select("id,name,establishment_type,address,neighborhood,city,state,postal_code,phone,whatsapp,website,opening_hours,gluten_category,gluten_details,source_name,source_url,source_checked_at,image_url,image_source_url,image_source_name,latitude,longitude")
-          .eq("is_published",true).order("city").order("name");
-        if(error) throw error;
-        return (data||[]) as Establishment[];
-      })();
-      const mapsPromise=searchNearbyGoogle(currentLocation,radiusKm);
-      const [dbResult,mapsResult]=await Promise.allSettled([dbPromise,mapsPromise]);
-      if(!active)return;
-      const saved=dbResult.status==="fulfilled"?dbResult.value:[];
-      const nearby=mapsResult.status==="fulfilled"?mapsResult.value.places:[];
+    let saved:Establishment[]=[];
+    let dbDone=false;
+    let mapsDone=false;
+    let dbFailed=false;
+    let mapsFailed=false;
+    const mergePlaces=(nearby:Establishment[])=>{
       const deduped=nearby.filter(ext=>!saved.some(p=>
         (p.latitude!=null&&p.longitude!=null&&Math.abs(Number(p.latitude)-Number(ext.latitude))<0.00015&&Math.abs(Number(p.longitude)-Number(ext.longitude))<0.00015) ||
         (p.name.trim().toLocaleLowerCase("pt-BR")===ext.name.trim().toLocaleLowerCase("pt-BR") && p.city.trim().toLocaleLowerCase("pt-BR")===ext.city.trim().toLocaleLowerCase("pt-BR"))
       ));
-      const combined=[...saved,...deduped];
-      setItems(combined);
-      if(mapsResult.status==="fulfilled") setNearbyStatus(nearby.length+" locais encontrados pelo Google Maps em até "+radiusKm+" km. "+mapsResult.value.glutenSearchStatus);
-      else setNearbyStatus("Não foi possível consultar o Google Maps agora. Exibindo os estabelecimentos já cadastrados.");
-      if(dbResult.status==="rejected"&&mapsResult.status==="rejected")setError("Não foi possível carregar o diretório nem consultar o Google Maps. Verifique sua conexão e tente novamente.");
-      else if(mapsResult.status==="rejected")setError("A busca automática no Google Maps falhou: "+(mapsResult.reason instanceof Error?mapsResult.reason.message:"serviço de mapas indisponível")+". Os locais cadastrados continuam disponíveis.");
+      return [...saved,...deduped];
+    };
+    setLoading(true);
+    setError("");
+    setNearbyStatus("Carregando os locais cadastrados e consultando comércios próximos…");
+    const finish=()=>{
+      if(!active)return;
+      if(dbDone&&mapsDone){
+        setLoading(false);
+        if(dbFailed&&mapsFailed)setError("Não foi possível carregar o diretório. Verifique sua conexão e tente novamente.");
+        else if(mapsFailed)setError("A busca automática no Google Maps falhou. Os locais cadastrados continuam disponíveis.");
+      }
+    };
+    const dbPromise=(async()=>{
+      if(!supabase)throw new Error("Banco de dados indisponível");
+      const {data,error}=await supabase.from("establishments")
+        .select("id,name,establishment_type,address,neighborhood,city,state,postal_code,phone,whatsapp,website,opening_hours,gluten_category,gluten_details,source_name,source_url,source_checked_at,image_url,image_source_url,image_source_name,latitude,longitude")
+        .eq("is_published",true).order("city").order("name").limit(500);
+      if(error)throw error;
+      return (data||[]) as Establishment[];
+    })().then(result=>{
+      if(!active)return;
+      saved=result;
+      dbDone=true;
+      setItems(mergePlaces([]));
       setLoading(false);
-    }
-    void load();
+      setNearbyStatus("Locais cadastrados carregados. Atualizando resultados de comércios próximos…");
+      finish();
+    }).catch(()=>{
+      if(!active)return;
+      dbFailed=true;
+      dbDone=true;
+      setItems(mergePlaces([]));
+      setLoading(false);
+      finish();
+    });
+    const mapsPromise=searchNearbyGoogle(currentLocation,radiusKm).then(result=>{
+      if(!active)return;
+      mapsDone=true;
+      setItems(mergePlaces(result.places));
+      setNearbyStatus(result.places.length+" locais encontrados pelo Google Maps em até "+radiusKm+" km. "+result.glutenSearchStatus);
+      finish();
+    }).catch(reason=>{
+      if(!active)return;
+      mapsFailed=true;
+      mapsDone=true;
+      setItems(mergePlaces([]));
+      setNearbyStatus("Não foi possível consultar o Google Maps agora. Exibindo os estabelecimentos já cadastrados.");
+      finish();
+    });
+    void Promise.allSettled([dbPromise,mapsPromise]);
     return()=>{active=false;};
   },[locationReady,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,radiusKm,searchTrigger]);
 
@@ -446,7 +490,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Onde encontrar</h2><p>Locais com informação cadastrada ou indicação explícita de especialidade sem glúten no nome. Resultados de busca genérica ficam ocultos por padrão; confirme sempre os produtos e os cuidados contra contaminação cruzada.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
     <div className="directory-location-note"><MapPin size={15}/> {currentLocation.neighborhood?currentLocation.neighborhood+", ":""}{currentLocation.city||"Sua posição GPS"}{currentLocation.state?"/"+currentLocation.state:""} · Precisão GPS: ±{Math.round(currentLocation.accuracy)} m · {showOtherRegions?`Outras regiões: somente locais entre ${radiusKm} e 250 km, ordenados pela distância`:nearbyStatus}</div>
     <div className="directory-radius-control"><div><label htmlFor="directory-radius">Raio de busca</label><strong>{radiusKm} km</strong></div><input id="directory-radius" type="range" min="1" max="50" step="1" value={radiusKm} onChange={event=>setRadiusKm(Number(event.target.value))} aria-label="Raio de busca em quilômetros"/><div className="directory-radius-scale"><span>1 km</span><span>50 km</span></div><small>Escolha a distância e toque em buscar para atualizar os resultados.</small><button type="button" className="directory-search-button" onClick={()=>void (async()=>{if(!locationReady)await refreshCurrentLocation();setSearchTrigger(value=>value+1);})()} disabled={refreshingLocation||(loading&&locationReady)}>{(refreshingLocation||(loading&&locationReady))?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>} {refreshingLocation?"Localizando…":(loading&&locationReady)?"Buscando…":"Buscar nesta região"}</button></div>
-    <div className="directory-location-controls"><div className="directory-city-autocomplete"><label className="directory-city-search"><Search size={18}/><input value={cityQuery} onFocus={()=>{if(citySuggestions.length)setCityDropdownOpen(true);}} onChange={event=>{setCityQuery(event.target.value);setPendingCity(null);setCityDropdownOpen(true);}} placeholder="Digite cidade e estado…" aria-label="Pesquisar cidade e estado"/><span>{citySearching?"Buscando…":"Cidade / UF"}</span></label>{cityDropdownOpen&&citySuggestions.length>0&&<div className="directory-city-suggestions" role="listbox" aria-label="Sugestões de cidades">{citySuggestions.map((city,index)=><button type="button" role="option" key={`${city.city}-${city.state}-${index}`} onClick={()=>chooseCity(city)}><MapPin size={16}/><span><strong>{city.city}</strong><small>{[city.state, "Brasil"].filter(Boolean).join(" · ")}</small></span></button>)}</div>}{cityDropdownOpen&&cityQuery.trim().length>=2&&!citySearching&&citySuggestions.length===0&&<div className="directory-city-empty">Nenhuma cidade encontrada. Informe também o estado (ex.: Canoas, RS).</div>}</div><button type="button" className="directory-city-submit" onClick={searchSelectedCity} disabled={!pendingCity||loading} aria-label="Pesquisar na cidade selecionada">{loading?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>}<span>Pesquisar</span></button><button type="button" className="directory-refresh-location" onClick={()=>void refreshCurrentLocation()} disabled={refreshingLocation} aria-label="Usar minha localização atual" title="Usar minha localização atual">{refreshingLocation?<LoaderCircle className="directory-spin"/>:<LocateFixed size={19}/>}<span>{refreshingLocation?"Localizando…":"Minha localização"}</span></button></div>
+    <div className="directory-location-controls"><div className="directory-city-autocomplete"><label className="directory-city-search"><Search size={18}/><input value={cityQuery} onFocus={()=>{if(citySuggestions.length)setCityDropdownOpen(true);}} onChange={event=>{setCityQuery(event.target.value);setPendingCity(null);setCityDropdownOpen(true);}} placeholder="Digite cidade e estado…" aria-label="Pesquisar cidade e estado"/><span>{citySearching?"Buscando…":"Cidade / UF"}</span></label>{cityDropdownOpen&&citySuggestions.length>0&&<div className="directory-city-suggestions" role="listbox" aria-label="Sugestões de cidades">{citySuggestions.map((city,index)=><button type="button" role="option" key={`${city.city}-${city.state}-${index}`} onClick={()=>chooseCity(city)}><MapPin size={16}/><span><strong>{city.city}</strong><small>{[city.state, "Brasil"].filter(Boolean).join(" · ")}</small></span></button>)}</div>}{cityDropdownOpen&&cityQuery.trim().length>=2&&!citySearching&&citySuggestions.length===0&&<div className="directory-city-empty">Nenhuma sugestão apareceu. Tente informar cidade e UF (ex.: Canoas, RS) ou confira sua conexão.</div>}</div><button type="button" className="directory-city-submit" onClick={searchSelectedCity} disabled={!pendingCity||loading} aria-label="Pesquisar na cidade selecionada">{loading?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>}<span>Pesquisar</span></button><button type="button" className="directory-refresh-location" onClick={()=>void refreshCurrentLocation()} disabled={refreshingLocation} aria-label="Usar minha localização atual" title="Usar minha localização atual">{refreshingLocation?<LoaderCircle className="directory-spin"/>:<LocateFixed size={19}/>}<span>{refreshingLocation?"Localizando…":"Minha localização"}</span></button></div>
     {locationMessage&&<p className="directory-message" role="status">{locationMessage}</p>}
     <button type="button" className="directory-region-toggle" onClick={()=>setShowOtherRegions(v=>!v)}>{showOtherRegions?"Voltar aos locais próximos":`Ver outras regiões (fora de ${radiusKm} km, até 250 km)`}</button>
     <label className="directory-search"><Search size={19}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nome, bairro, cidade ou tipo" aria-label="Buscar estabelecimentos"/></label>
