@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gl-ten-zero.vercel.app/sitemap.xml
