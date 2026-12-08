@@ -266,33 +266,21 @@ export default function App() {
     }
     const recordPageView = async () => {
       const params = new URLSearchParams(window.location.search);
-      const pageName = params.has("baixar")
-        ? "download"
-        : params.has("sharedProduct")
-          ? "compartilhamento"
-          : (window.location.hash.replace(/^#/, "") || "inicio").slice(0, 80);
+      const pageName = params.has("baixar") ? "download" : params.has("sharedProduct") ? "compartilhamento" : (window.location.hash.replace(/^#/, "") || "inicio").slice(0, 80);
+      const referrerHost = (() => { try { return document.referrer ? new URL(document.referrer).hostname.replace(/^www\\./, "").slice(0, 120) : null; } catch { return null; } })();
+      const rawUtm = params.get("utm_source");
+      const host = (referrerHost || "").toLowerCase();
+      const inferredSource = rawUtm ? rawUtm.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40)
+        : /google\\./.test(host) ? "google" : /bing\\./.test(host) ? "bing" : /linkedin\\./.test(host) ? "linkedin"
+        : /instagram\\./.test(host) ? "instagram" : /facebook\\.|fb\\./.test(host) ? "facebook"
+        : /whatsapp\\./.test(host) ? "whatsapp" : referrerHost ? "outro_site" : "acesso_direto";
       try {
-        const { data } = await client.auth.getSession();
-        if (data.session) {
-          const { error } = await client.rpc("track_analytics_event", {
-            p_event_name: "page_view",
-            p_page_name: pageName,
-          });
-          if (error) console.warn("Falha ao registrar visualização:", error.message);
-        } else {
-          const { error } = await client.from("analytics_events").insert({
-            user_id: null,
-            event_name: "page_view",
-            page_name: pageName,
-            session_id: sessionId,
-            entity_type: null,
-            entity_id: null,
-          });
-          if (error) console.warn("Falha ao registrar visita anônima:", error.message);
-        }
-      } catch (error) {
-        console.warn("Não foi possível registrar a visita:", error);
-      }
+        const { error } = await client.rpc("track_analytics_event", {
+          p_event_name: "page_view", p_page_name: pageName, p_session_id: sessionId,
+          p_source: inferredSource, p_referrer_host: referrerHost,
+        });
+        if (error) console.warn("Falha ao registrar visualização:", error.message);
+      } catch (error) { console.warn("Não foi possível registrar a visita:", error); }
     };
     void recordPageView();
     window.addEventListener("hashchange", recordPageView);
