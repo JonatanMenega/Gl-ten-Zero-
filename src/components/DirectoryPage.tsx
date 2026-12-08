@@ -52,6 +52,17 @@ const addressOf = (p:Establishment) => [p.address,p.neighborhood,p.city,p.state,
 const mapSearch = (p:Establishment) => "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : p.name+", "+addressOf(p));
 const mapRoute = (p:Establishment) => "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : addressOf(p))+"&travelmode=driving";
 const wazeRoute = (p:Establishment) => "https://waze.com/ul?"+(p.latitude!=null&&p.longitude!=null ? "ll="+p.latitude+"%2C"+p.longitude+"&navigate=yes" : "q="+encodeURIComponent(addressOf(p))+"&navigate=yes");
+function trafficAttribution() {
+  const params=new URLSearchParams(window.location.search);
+  const referrerHost=(()=>{try{return document.referrer?new URL(document.referrer).hostname.replace(/^www\\./,"").slice(0,120):null;}catch{return null;}})();
+  const raw=params.get("utm_source");
+  const host=(referrerHost||"").toLowerCase();
+  const source=raw?raw.toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,40)
+    :/google\\./.test(host)?"google":/bing\\./.test(host)?"bing":/linkedin\\./.test(host)?"linkedin"
+    :/instagram\\./.test(host)?"instagram":/facebook\\.|fb\\./.test(host)?"facebook"
+    :/whatsapp\\./.test(host)?"whatsapp":referrerHost?"outro_site":"acesso_direto";
+  return {source,referrerHost};
+}
 type GooglePlace = {id:string;imageUrl?:string|null;imageSourceName?:string|null;imageSourceUrl?:string|null;displayName?:{text?:string};formattedAddress?:string;addressComponents?:Array<{longText?:string;shortText?:string;types?:string[]}>;location?:{latitude:number;longitude:number};types?:string[];nationalPhoneNumber?:string;websiteUri?:string;regularOpeningHours?:{weekdayDescriptions?:string[]};googleMapsUri?:string;photos?:Array<{name:string;authorAttributions?:Array<{displayName?:string;uri?:string}>}>;glutenSearchTerms?:string[]};
 const first = (...values:(string|null|undefined)[]) => values.find(v=>v && v.trim())?.trim() || "";
 function googleToPlace(place:GooglePlace, location:UserLocality):Establishment|null {
@@ -392,6 +403,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   const track=(place:Establishment,eventName:"search_result"|"establishment_click"|"phone_click"|"map_click"|"route_click"|"favorite_add"|"favorite_remove",channel?: "google_maps"|"waze")=>{
     if(!supabase)return;
     const linked=isLinked(place);
+    const attribution=trafficAttribution();
     void supabase.rpc("track_establishment_interaction",{
       p_establishment_id:linked?place.id:null,
       p_external_place_id:linked?null:place.id.replace(/^google-/,""),
@@ -403,7 +415,9 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       p_address:place.address,
       p_city:place.city,
       p_state:place.state,
-      p_visitor_session_id:visitorSessionId()
+      p_visitor_session_id:visitorSessionId(),
+      p_source:attribution.source,
+      p_referrer_host:attribution.referrerHost
     }).then(({error})=>{if(error)console.warn("Falha ao registrar interação com estabelecimento:",error.message);});
   };
   const toggleSavedPlace=(place:Establishment)=>{
