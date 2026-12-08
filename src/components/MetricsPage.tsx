@@ -6,7 +6,7 @@ import "./metrics.css";
 
 type MetricRow={id:string;name:string;address:string|null;city:string;state:string;type:string;searches:number;opens:number;unique_openers:number;clicks:number;phone_clicks:number;map_clicks:number;route_clicks:number;saves:number;click_rate:number;exits:number};
 type MetricsData={period_days:number;total_establishments:number;total_searches:number;total_opens:number;unique_openers:number;total_clicks:number;total_exits:number;champion:{id:string;name:string;city:string;state:string;searches:number}|null;states:string[];cities:string[];rows:MetricRow[]};
-type DetailData={daily:{day:string;searches:number;opens:number;unique_openers:number;clicks:number;phone:number;map:number;route:number;saves:number}[];terms:{term:string;total:number}[];preferred_path:string};
+type DetailData={daily:{day:string;searches:number;opens:number;unique_openers:number;clicks:number;phone:number;map:number;route:number;saves:number}[];terms:{term:string;total:number}[];sources:{source:string;total:number}[];preferred_path:string};
 const typeNames:Record<string,string>={restaurant:"Restaurante",market:"Mercado",bakery:"Padaria",health_store:"Loja especializada",food_supplier:"Fornecedor",other:"Outro comércio"};
 const number=(v:number)=>Number(v||0).toLocaleString("pt-BR");
 const rate=(v:number)=>Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
@@ -87,6 +87,7 @@ export default function MetricsPage(){
       return [...buckets.entries()].map(([key,v])=><tr key={key}><td>{trendMode==="monthly"?new Date(key+"-15T12:00:00").toLocaleDateString("pt-BR",{month:"long",year:"numeric"}):dateLabel(key)}</td><td>{number(v.searches)}</td><td>{number(v.opens)}</td><td>{number(v.unique_openers)}</td><td>{number(v.phone)}</td><td>{number(v.map)}</td><td>{number(v.route)}</td><td>{number(v.saves)}</td></tr>);
      })()}</tbody></table></div></div>
     <div className="metrics-detail-section"><h3><Search size={17}/> Termos que exibiram este local</h3>{detail.terms.length?detail.terms.map(v=><div className="metrics-event" key={v.term}><span>{v.term}</span><b>{number(v.total)}</b></div>):<p className="metrics-empty">Ainda não há termos registrados.</p>}</div>
+    <div className="metrics-detail-section"><h3>Origem das interações</h3>{detail.sources?.length?detail.sources.map(v=><div className="metrics-event" key={v.source}><span>{({acesso_direto:"Acesso direto",google:"Google",bing:"Bing",linkedin:"LinkedIn",instagram:"Instagram",facebook:"Facebook",whatsapp:"WhatsApp",outro_site:"Outros sites",historico_sem_origem:"Histórico sem origem identificada"} as Record<string,string>)[v.source]||v.source}</span><b>{number(v.total)}</b></div>):<p className="metrics-empty">As origens serão registradas a partir desta atualização.</p>}</div>
    </>}
   </section></div>}
   </>}
