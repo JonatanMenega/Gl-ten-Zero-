@@ -267,31 +267,12 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     }finally{setCitySubmitLoading(false);}
   }
 
-  // A localização do cadastro é apenas um ponto de partida. Ao abrir o diretório,
-  // solicita uma posição GPS nova e só então inicia a busca automática de comércios.
+  // GPS não é solicitado automaticamente: pesquisar outra cidade não deve esperar o aparelho.
+  // A localização atual fica disponível apenas pelo botão explícito do usuário.
   useEffect(()=>{
-    // Localização escolhida manualmente no cadastro: preserva a cidade informada.
-    if(location.accuracy===0 && location.city){
-      setRefreshingLocation(false);
-      setLocationReady(true);
-      setLocationMessage("Pesquisando estabelecimentos na cidade informada.");
-      return;
-    }
-    let active=true;
-    setRefreshingLocation(true);
-    void (async()=>{
-      try{
-        const fresh=await requestUserLocation(true);
-        let region:Pick<UserLocality,"city"|"state"|"neighborhood">={};
-        try{region=await resolveUserRegion(fresh);}catch{/* busca por coordenadas segue disponível */}
-        if(active){const next={...fresh,...region};setCurrentLocation(next);setCityQuery(next.city ? `${next.city}${next.state ? ", "+next.state : ""}` : "");onLocationChange?.(next);setLocationMessage("GPS atualizado para sua posição atual.");}
-      }catch(e){
-        if(active)setLocationMessage(e instanceof Error?e.message:"Não foi possível atualizar o GPS. A busca usará a última localização autorizada.");
-      }finally{
-        if(active){setRefreshingLocation(false);setLocationReady(true);}
-      }
-    })();
-    return()=>{active=false;};
+    setRefreshingLocation(false);
+    setLocationReady(true);
+    setLocationMessage("Digite uma cidade e estado para pesquisar outra região, ou use Minha localização se preferir.");
   },[]);
 
   async function refreshCurrentLocation(){
