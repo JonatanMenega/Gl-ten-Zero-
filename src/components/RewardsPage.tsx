@@ -20,7 +20,11 @@ export default function RewardsPage({ userId }:{userId:string}) {
   setLoading(false);
  },[userId]);
  useEffect(()=>{void load();},[load]);
- if(userId.startsWith("visitor-"))return <section className="rewards-page"><div className="rewards-hero"><Award size={30}/><h2>Programa de pontos</h2><p>Entre ou crie sua conta para acumular pontos pelas suas contribuições.</p><a href="/?login=1">Entrar ou criar conta</a></div></section>;
+ if(userId.startsWith("visitor-"))return <section className="rewards-page">
+  <div className="rewards-hero"><Award size={30}/><h2>Programa de pontos</h2><p>Entre ou crie sua conta para acumular pontos pelas suas contribuições.</p><a href="/?login=1">Entrar ou criar conta</a></div>
+  <div className="rewards-status"><div className="rewards-status-title"><LockKeyhole size={19}/><strong>Fase 1 — Pontos guardados; resgates bloqueados</strong></div><p>{message}</p></div>
+  <div className="rewards-rules"><h3><Gift size={18}/> Como ganhar pontos</h3><ul><li><span>Cadastrar produto novo (após aprovação)</span><b>+50</b></li><li><span>Confirmar produto correto</span><b>+15</b></li><li><span>Publicar experiência ou avaliação (após aprovação)</span><b>+30</b></li><li><span>Cadastrar estabelecimento novo (após validação)</span><b>+70</b></li><li><span>Corrigir informação (após validação)</span><b>+40</b></li></ul></div>
+ </section>;
  return <section className="rewards-page">
   <header className="rewards-heading"><span className="section-kicker">RECONHECIMENTO DA COMUNIDADE</span><h2><Award size={25}/> Meus pontos</h2><p>Suas contribuições ajudam a construir um guia cada vez melhor.</p></header>
   <div className="rewards-balance"><div><span>SEU SALDO</span><strong>{loading?"—":summary.total_points.toLocaleString("pt-BR")}</strong><small>pontos acumulados</small></div><div className="rewards-balance-icon"><Sparkles size={30}/></div></div>
