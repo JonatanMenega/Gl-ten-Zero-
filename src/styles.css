@@ -768,3 +768,13 @@ body {
 .barcode-highlight-action{display:inline-flex;align-items:center;gap:7px;flex:none;padding:11px 14px;border-radius:12px;background:#1f7a43;color:#fff;font-size:13px;font-weight:800}
 @media(max-width:620px){.barcode-contribution-highlight{align-items:flex-start;gap:12px;padding:15px}.barcode-highlight-icon{width:46px;height:46px;border-radius:13px}.barcode-highlight-copy strong{font-size:14px}.barcode-highlight-copy small{font-size:12px}.barcode-highlight-action{align-self:center;padding:9px 10px;font-size:11px;white-space:nowrap}}
 @media(max-width:390px){.barcode-contribution-highlight{flex-wrap:wrap}.barcode-highlight-action{margin-left:58px}}
+
+
+/* Prévia da arte oficial no compartilhamento do aplicativo */
+.share-card-preview{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(130px,.9fr);gap:12px;align-items:center;margin:0 0 18px;padding:10px;border:1px solid #dce9df;border-radius:16px;background:#f5f9ed;overflow:hidden}
+.share-card-preview img{display:block;width:100%;height:auto;aspect-ratio:1713/910;object-fit:cover;border-radius:10px}
+.share-card-preview>div{display:grid;gap:6px;min-width:0}
+.share-card-preview strong{color:#075b35;font:800 1.08rem Manrope,sans-serif}
+.share-card-preview span{color:#536b59;font-size:.78rem;line-height:1.4}
+.share-card-preview small{color:#75a900;font-size:.7rem;font-weight:800;overflow-wrap:anywhere}
+@media(max-width:380px){.share-card-preview{grid-template-columns:1fr}.share-card-preview img{max-height:150px;object-fit:contain}}
