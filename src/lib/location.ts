@@ -18,13 +18,8 @@ export function requestUserLocation(_forceFresh = false): Promise<UserLocality> 
     // pois isso pode posicionar o usuário em outro bairro ou município.
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        const accuracy = coords.accuracy;
-        if (!Number.isFinite(accuracy) || accuracy > 100) {
-          reject(new Error(
-            `O GPS retornou uma posição aproximada (precisão de ${Math.round(accuracy || 0)} m). Ative "Localização precisa" nas permissões do Android, ligue a localização do aparelho e tente novamente em um local com melhor sinal.`
-          ));
-          return;
-        }
+        // A localização aproximada também é válida; GPS preciso é opcional.
+        const accuracy = Number.isFinite(coords.accuracy) ? coords.accuracy : 0;
         resolve({
           latitude: coords.latitude,
           longitude: coords.longitude,
