@@ -63,9 +63,27 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
     for(const place of nearbyData.places||[])if(place.id)places.set(place.id,place);
     for(const item of matched.values())if(item.place.id&&!places.has(item.place.id))places.set(item.place.id,item.place);
     const glutenMatches=Array.from(matched.values()).map(item=>({placeId:item.place.id,searchTerms:item.searchTerms}));
-    // O app mostra placeholders quando o Google não entrega uma foto no retorno principal.
-    res.setHeader("Cache-Control","public, s-maxage=45, stale-while-revalidate=120");
-    return res.status(200).json({places:Array.from(places.values()),glutenMatches,glutenSearchDiagnostics,source:"Google Maps Platform"});
+    // Enriquece apenas os primeiros locais com foto: evita dezenas de chamadas sequenciais/concomitantes.
+    const photoCandidates=Array.from(places.values()).filter(place=>place.photos?.[0]?.name).slice(0,8);
+    const photoResults=await Promise.all(photoCandidates.map(async place=>{
+      try {
+        const photoName=String(place.photos[0].name);
+        if(!/^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/.test(photoName))return null;
+        const photoResponse=await fetch(`https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=900&maxHeightPx=600&skipHttpRedirect=true&key=${encodeURIComponent(apiKey)}`,{signal:AbortSignal.timeout(2500)});
+        if(!photoResponse.ok)return null;
+        const photoData=await photoResponse.json() as {photoUri?:string};
+        if(!photoData.photoUri)return null;
+        const attribution=place.photos[0].authorAttributions?.[0];
+        return {id:place.id,imageUrl:photoData.photoUri,imageSourceName:attribution?.displayName||"Google Maps",imageSourceUrl:attribution?.uri||null};
+      } catch { return null; }
+    }));
+    const photoMap=new Map(photoResults.filter(Boolean).map(item=>[item!.id,item]));
+    const enrichedPlaces=Array.from(places.values()).map(place=>{
+      const photo=photoMap.get(place.id);
+      return {...place,imageUrl:photo?.imageUrl||null,imageSourceName:photo?.imageSourceName||null,imageSourceUrl:photo?.imageSourceUrl||null};
+    });
+    res.setHeader("Cache-Control","private, no-store");
+    return res.status(200).json({places:enrichedPlaces,glutenMatches,glutenSearchDiagnostics,source:"Google Maps Platform"});
   } catch(error) {
     return res.status(502).json({error:error instanceof Error?error.message:"Falha ao consultar o Google Places."});
   }
