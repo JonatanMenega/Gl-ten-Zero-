@@ -11,7 +11,6 @@ const ShareLanding = lazy(() => import("./components/ShareLanding"));
 const DownloadLanding = lazy(() => import("./components/DownloadLanding"));
 const CommunityPage = lazy(() => import("./components/CommunityPage"));
 const RewardsPage = lazy(() => import("./components/RewardsPage"));
-const RewardsPage = lazy(() => import("./components/RewardsPage"));
 const AdminPage = lazy(() => import("./components/AdminPage"));
 const MetricsPage = lazy(() => import("./components/MetricsPage"));
 const DirectoryPage = lazy(() => import("./components/DirectoryPage"));
