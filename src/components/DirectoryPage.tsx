@@ -333,7 +333,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       setItems(mergePlaces(result.places));
       setNearbyStatus(result.places.length+" locais encontrados pelo Google Maps em até "+radiusKm+" km. "+result.glutenSearchStatus);
       finish();
-    }).catch(reason=>{
+    }).catch(()=>{
       if(!active)return;
       mapsFailed=true;
       mapsDone=true;
