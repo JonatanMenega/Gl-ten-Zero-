@@ -124,6 +124,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   const [citySuggestions,setCitySuggestions]=useState<CitySuggestion[]>([]);
   const [pendingCity,setPendingCity]=useState<CitySuggestion|null>(null);
   const [citySearching,setCitySearching]=useState(false);
+  const [citySubmitLoading,setCitySubmitLoading]=useState(false);
   const [cityDropdownOpen,setCityDropdownOpen]=useState(false);
   const [showOtherRegions,setShowOtherRegions]=useState(false);
   const [nearbyStatus,setNearbyStatus]=useState("Buscando locais próximos pela sua localização…");
@@ -221,16 +222,47 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     setLocationMessage("Cidade selecionada. Toque em Pesquisar para carregar os estabelecimentos dessa região.");
   }
 
-  function searchSelectedCity(){
-    if(!pendingCity)return;
-    const next:UserLocality={latitude:pendingCity.latitude,longitude:pendingCity.longitude,accuracy:0,city:pendingCity.city,state:pendingCity.state||null,neighborhood:pendingCity.neighborhood||null};
-    setCurrentLocation(next);
-    setLocationReady(true);
-    setShowOtherRegions(false);
-    setLocationMessage("Pesquisando estabelecimentos e produtos em "+pendingCity.city+(pendingCity.state?", "+pendingCity.state:"")+".");
-    onLocationChange?.(next);
-    setSearchTrigger(value=>value+1);
-    setPendingCity(null);
+  async function searchSelectedCity(){
+    if(citySubmitLoading)return;
+    setCitySubmitLoading(true);
+    setError("");
+    try{
+      let selected=pendingCity;
+      if(!selected){
+        const term=cityQuery.trim();
+        if(term.length<2){setLocationMessage("Digite o nome de uma cidade para pesquisar.");return;}
+        const url=new URL("https://nominatim.openstreetmap.org/search");
+        url.searchParams.set("q",term+", Brasil");
+        url.searchParams.set("format","jsonv2");
+        url.searchParams.set("addressdetails","1");
+        url.searchParams.set("countrycodes","br");
+        url.searchParams.set("accept-language","pt-BR");
+        url.searchParams.set("limit","1");
+        const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
+        if(!response.ok)throw new Error("Não foi possível localizar essa cidade. Confira o nome e tente novamente.");
+        const results=await response.json() as Array<{lat:string;lon:string;name?:string;address?:{city?:string;town?:string;village?:string;municipality?:string;state?:string;suburb?:string;neighbourhood?:string}}>;
+        const result=results[0];
+        if(!result)throw new Error("Cidade não encontrada. Digite também a sigla do estado, por exemplo: Canoas, RS.");
+        const a=result.address||{};
+        const city=(a.city||a.town||a.village||a.municipality||result.name||"").trim();
+        const latitude=Number(result.lat),longitude=Number(result.lon);
+        if(!city||!Number.isFinite(latitude)||!Number.isFinite(longitude))throw new Error("Não consegui identificar as coordenadas dessa cidade. Tente informar cidade e estado.");
+        selected={label:[city,a.state||"","Brasil"].filter(Boolean).join(", "),city,state:a.state||"",country:"Brasil",latitude,longitude,neighborhood:a.suburb||a.neighbourhood||null};
+      }
+      const next:UserLocality={latitude:selected.latitude,longitude:selected.longitude,accuracy:0,city:selected.city,state:selected.state||null,neighborhood:selected.neighborhood||null};
+      setCurrentLocation(next);
+      setCityQuery(selected.label);
+      setCitySuggestions([]);
+      setCityDropdownOpen(false);
+      setLocationReady(true);
+      setShowOtherRegions(false);
+      setLocationMessage("Pesquisando estabelecimentos e produtos em "+selected.city+(selected.state?", "+selected.state:"")+".");
+      onLocationChange?.(next);
+      setSearchTrigger(value=>value+1);
+      setPendingCity(null);
+    }catch(e){
+      setLocationMessage(e instanceof Error?e.message:"Não foi possível pesquisar essa cidade. Tente novamente.");
+    }finally{setCitySubmitLoading(false);}
   }
 
   // A localização do cadastro é apenas um ponto de partida. Ao abrir o diretório,
@@ -493,7 +525,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Onde encontrar</h2><p>Locais com informação cadastrada ou indicação explícita de especialidade sem glúten no nome. Resultados de busca genérica ficam ocultos por padrão; confirme sempre os produtos e os cuidados contra contaminação cruzada.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
     <div className="directory-location-note"><MapPin size={15}/> {currentLocation.neighborhood?currentLocation.neighborhood+", ":""}{currentLocation.city||"Sua posição GPS"}{currentLocation.state?"/"+currentLocation.state:""} · Precisão GPS: ±{Math.round(currentLocation.accuracy)} m · {showOtherRegions?`Outras regiões: somente locais entre ${radiusKm} e 250 km, ordenados pela distância`:nearbyStatus}</div>
     <div className="directory-radius-control"><div><label htmlFor="directory-radius">Raio de busca</label><strong>{radiusKm} km</strong></div><input id="directory-radius" type="range" min="1" max="50" step="1" value={radiusKm} onChange={event=>setRadiusKm(Number(event.target.value))} aria-label="Raio de busca em quilômetros"/><div className="directory-radius-scale"><span>1 km</span><span>50 km</span></div><small>Escolha a distância e toque em buscar para atualizar os resultados.</small><button type="button" className="directory-search-button" onClick={()=>void (async()=>{if(!locationReady)await refreshCurrentLocation();setSearchTrigger(value=>value+1);})()} disabled={refreshingLocation||loading||nearbyLoading}>{(refreshingLocation||loading||nearbyLoading)?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>} {refreshingLocation?"Localizando…":(loading||nearbyLoading)?"Buscando…":"Buscar nesta região"}</button></div>
-    <div className="directory-location-controls"><div className="directory-city-autocomplete"><label className="directory-city-search"><Search size={18}/><input value={cityQuery} onFocus={()=>{if(citySuggestions.length)setCityDropdownOpen(true);}} onChange={event=>{setCityQuery(event.target.value);setPendingCity(null);setCityDropdownOpen(true);}} placeholder="Digite cidade e estado…" aria-label="Pesquisar cidade e estado"/><span>{citySearching?"Buscando…":"Cidade / UF"}</span></label>{cityDropdownOpen&&citySuggestions.length>0&&<div className="directory-city-suggestions" role="listbox" aria-label="Sugestões de cidades">{citySuggestions.map((city,index)=><button type="button" role="option" key={`${city.city}-${city.state}-${index}`} onClick={()=>chooseCity(city)}><MapPin size={16}/><span><strong>{city.city}</strong><small>{[city.state, "Brasil"].filter(Boolean).join(" · ")}</small></span></button>)}</div>}{cityDropdownOpen&&cityQuery.trim().length>=2&&!citySearching&&citySuggestions.length===0&&<div className="directory-city-empty">Nenhuma sugestão apareceu. Tente informar cidade e UF (ex.: Canoas, RS) ou confira sua conexão.</div>}</div><button type="button" className="directory-city-submit" onClick={searchSelectedCity} disabled={!pendingCity||loading} aria-label="Pesquisar na cidade selecionada">{loading?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>}<span>Pesquisar</span></button><button type="button" className="directory-refresh-location" onClick={()=>void refreshCurrentLocation()} disabled={refreshingLocation} aria-label="Usar minha localização atual" title="Usar minha localização atual">{refreshingLocation?<LoaderCircle className="directory-spin"/>:<LocateFixed size={19}/>}<span>{refreshingLocation?"Localizando…":"Minha localização"}</span></button></div>
+    <div className="directory-location-controls"><div className="directory-city-autocomplete"><label className="directory-city-search"><Search size={18}/><input value={cityQuery} onFocus={()=>{if(citySuggestions.length)setCityDropdownOpen(true);}} onChange={event=>{setCityQuery(event.target.value);setPendingCity(null);setCityDropdownOpen(true);}} placeholder="Digite cidade e estado…" aria-label="Pesquisar cidade e estado"/><span>{citySearching?"Buscando…":"Cidade / UF"}</span></label>{cityDropdownOpen&&citySuggestions.length>0&&<div className="directory-city-suggestions" role="listbox" aria-label="Sugestões de cidades">{citySuggestions.map((city,index)=><button type="button" role="option" key={`${city.city}-${city.state}-${index}`} onClick={()=>chooseCity(city)}><MapPin size={16}/><span><strong>{city.city}</strong><small>{[city.state, "Brasil"].filter(Boolean).join(" · ")}</small></span></button>)}</div>}{cityDropdownOpen&&cityQuery.trim().length>=2&&!citySearching&&citySuggestions.length===0&&<div className="directory-city-empty">Nenhuma sugestão apareceu. Tente informar cidade e UF (ex.: Canoas, RS) ou confira sua conexão.</div>}</div><button type="button" className="directory-city-submit" onClick={()=>void searchSelectedCity()} disabled={citySubmitLoading||citySearching} aria-label="Pesquisar na cidade informada">{citySubmitLoading?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>}<span>{citySubmitLoading?"Pesquisando…":"Pesquisar"}</span></button><button type="button" className="directory-refresh-location" onClick={()=>void refreshCurrentLocation()} disabled={refreshingLocation} aria-label="Usar minha localização atual" title="Usar minha localização atual">{refreshingLocation?<LoaderCircle className="directory-spin"/>:<LocateFixed size={19}/>}<span>{refreshingLocation?"Localizando…":"Minha localização"}</span></button></div>
     {locationMessage&&<p className="directory-message" role="status">{locationMessage}</p>}
     <button type="button" className="directory-region-toggle" onClick={()=>setShowOtherRegions(v=>!v)}>{showOtherRegions?"Voltar aos locais próximos":`Ver outras regiões (fora de ${radiusKm} km, até 250 km)`}</button>
     <label className="directory-search"><Search size={19}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nome, bairro, cidade ou tipo" aria-label="Buscar estabelecimentos"/></label>
