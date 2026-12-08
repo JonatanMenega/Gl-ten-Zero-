@@ -34,6 +34,16 @@ type Offer = {
 };
 
 const categories: Category[] = ["Todos","Padaria e biscoitos","Massas e grãos","Snacks","Laticínios","Carnes e frios","Hortifruti","Enlatados e conservas","Congelados","Bebidas","Mercearia"];
+function analyticsSessionId() {
+  try {
+    const key = "gz:analytics-session";
+    const existing = sessionStorage.getItem(key);
+    if (existing) return existing;
+    const created = crypto.randomUUID();
+    sessionStorage.setItem(key, created);
+    return created;
+  } catch { return crypto.randomUUID(); }
+}
 const storage = {
   read<T>(key:string,fallback:T):T {
     try { const value=localStorage.getItem(key); return value ? JSON.parse(value) as T : fallback; }
@@ -110,14 +120,14 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
 
   useEffect(()=>storage.write("gz:offers:"+userId,offers),[offers]);
 
-  useEffect(()=>{const term=search.trim();const client=supabase;if(term.length<2||!client)return;const timer=window.setTimeout(()=>{void client.rpc("track_analytics_event",{p_event_name:"search",p_page_name:page});},900);return()=>window.clearTimeout(timer);},[search,page,userId]);
+  useEffect(()=>{const term=search.trim();const client=supabase;if(term.length<2||!client)return;const timer=window.setTimeout(()=>{void client.rpc("track_analytics_event",{p_event_name:"search",p_page_name:page,p_session_id:analyticsSessionId()});},900);return()=>window.clearTimeout(timer);},[search,page,userId]);
   useEffect(() => {
     const term = search.trim();
     if (term.length < 3) { setCatalogProducts([]); setCatalogError(""); setCatalogLoading(false); return; }
     const controller = new AbortController();
     const timeout = window.setTimeout(async () => {
       setCatalogLoading(true); setCatalogError("");
-      if (supabase) void supabase.rpc("track_analytics_event",{p_event_name:"search",p_page_name:page,p_entity_type:null,p_entity_id:null});
+      if (supabase) void supabase.rpc("track_analytics_event",{p_event_name:"search",p_page_name:page,p_entity_type:null,p_entity_id:null,p_session_id:analyticsSessionId()});
       try { setCatalogProducts(await searchOpenFoodFacts(term, controller.signal)); }
       catch (error) { if (!controller.signal.aborted) setCatalogError(error instanceof Error ? error.message : "Falha na consulta ao catálogo público."); }
       finally { if (!controller.signal.aborted) setCatalogLoading(false); }
