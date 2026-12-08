@@ -142,7 +142,7 @@ export default function AccessGate({ children }: Props) {
       try { region = await resolveUserRegion(current); } catch { /* coordenadas GPS continuam permitindo busca por proximidade */ }
       setLocation({ ...current, ...region });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Falha ao obter localização.");
+      setError((e instanceof Error ? e.message : "Falha ao obter localização.") + " Você também pode continuar informando sua cidade e estado abaixo.");
     } finally {
       setLocating(false);
     }
