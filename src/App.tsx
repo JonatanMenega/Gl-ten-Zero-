@@ -8,7 +8,6 @@ import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from "re
 const RecipesPage = lazy(() => import("./components/RecipesPage"));
 const ProductShare = lazy(() => import("./components/ProductShare"));
 const ShareLanding = lazy(() => import("./components/ShareLanding"));
-const DownloadLanding = lazy(() => import("./components/DownloadLanding"));
 const CommunityPage = lazy(() => import("./components/CommunityPage"));
 const RewardsPage = lazy(() => import("./components/RewardsPage"));
 const AdminPage = lazy(() => import("./components/AdminPage"));
@@ -298,10 +297,8 @@ export default function App() {
   }, []);
   const params = new URLSearchParams(window.location.search);
   return <Suspense fallback={<main role="status" style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:24,color:"#24543b",fontWeight:700}}>Carregando Glúten Zero…</main>}>
-    {params.has("baixar")
-      ? <DownloadLanding/>
-      : params.has("sharedProduct")
-        ? <ShareLanding/>
-        : <AccessGate>{(userId,location)=><MarketplaceApp userId={userId} location={location}/>}</AccessGate>}
+    {params.has("sharedProduct")
+      ? <ShareLanding/>
+      : <AccessGate>{(userId,location)=><MarketplaceApp userId={userId} location={location}/>}</AccessGate>}
   </Suspense>;
 }
