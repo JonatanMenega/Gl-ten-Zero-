@@ -76,21 +76,32 @@ if (typeof window !== "undefined") {
     const link = target.closest<HTMLAnchorElement>('a[href="/?baixar=1"]');
     if (!link) return;
 
-    const prompt = window.__gzInstallPrompt;
-    if (!prompt) return; // Keep the existing guide as a cross-browser fallback.
-
     event.preventDefault();
+    const prompt = window.__gzInstallPrompt;
+    if (!prompt) {
+      const installed = window.matchMedia("(display-mode: standalone)").matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      if (installed) {
+        window.alert("O Glúten Zero já está instalado neste dispositivo.");
+      } else if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        window.alert("Para instalar no iPhone, abra este site no Safari e use Compartilhar > Adicionar à Tela de Início. O iOS não permite que sites iniciem a instalação diretamente.");
+      } else {
+        window.alert("A instalação direta não está disponível neste navegador agora. Abra o Glúten Zero no Chrome ou Edge atualizado e tente novamente.");
+      }
+      return;
+    }
+
     window.__gzInstallPrompt = undefined;
     void (async () => {
       try {
         await prompt.prompt();
         const choice = await prompt.userChoice;
-        if (choice.outcome === "dismissed") {
-          // The browser may offer the prompt again after a later visit.
-          window.__gzInstallPrompt = undefined;
+        if (choice.outcome === "accepted") {
+          window.dispatchEvent(new Event("gz:install-accepted"));
         }
       } catch (error) {
         console.warn("Glúten Zero: não foi possível abrir a instalação.", error);
+        window.alert("O navegador não conseguiu iniciar a instalação. Tente novamente.");
       }
     })();
   });
