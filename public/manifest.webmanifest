@@ -2,20 +2,34 @@
   "id": "/",
   "name": "Glúten Zero",
   "short_name": "Glúten Zero",
-  "description": "Produtos, preços e ofertas com informação transparente.",
+  "description": "Encontre produtos, estabelecimentos, receitas e informações para escolhas sem glúten.",
   "lang": "pt-BR",
-  "start_url": "/",
+  "start_url": "/?origem=pwa",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#f5f9ed",
   "theme_color": "#075b35",
+  "categories": ["food", "health", "lifestyle"],
   "icons": [
     {
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
