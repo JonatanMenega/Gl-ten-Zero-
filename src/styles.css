@@ -862,3 +862,62 @@ body {
 .topbar .desktop-nav>a,.topbar .desktop-nav>.gz-tutorial-menu-link{display:flex!important;justify-content:flex-start;min-height:48px;padding:11px 12px;border-radius:13px;font-size:12px;white-space:normal;box-shadow:0 4px 10px #001b0c40}
 .topbar .desktop-nav .nav-location{grid-column:1/-1;justify-content:center;min-height:40px}
 }
+
+
+/* Correção reforçada do menu móvel: contraste explícito em telas pequenas */
+@media (max-width: 760px) {
+  header.topbar nav.desktop-nav.open {
+    position: absolute !important;
+    top: 64px !important;
+    left: 0 !important;
+    right: 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 16px 4% 20px !important;
+    background: #073b20 !important;
+    border-top: 4px solid #c5ed16 !important;
+    box-shadow: 0 16px 30px #001b0c70 !important;
+    z-index: 9999 !important;
+  }
+  header.topbar nav.desktop-nav.open > a,
+  header.topbar nav.desktop-nav.open > button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    min-height: 52px !important;
+    padding: 12px 13px !important;
+    border: 1px solid #ffffff35 !important;
+    border-radius: 13px !important;
+    color: #ffffff !important;
+    background: #14502b !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    line-height: 1.25 !important;
+    text-shadow: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    box-shadow: 0 4px 10px #001b0c55 !important;
+  }
+  header.topbar nav.desktop-nav.open > .nav-products { background: #f28a00 !important; }
+  header.topbar nav.desktop-nav.open > .nav-places { background: #2478ed !important; }
+  header.topbar nav.desktop-nav.open > .nav-recipes { background: #852bd0 !important; }
+  header.topbar nav.desktop-nav.open > .nav-community { background: #1da83d !important; }
+  header.topbar nav.desktop-nav.open > .nav-experiences { background: #009eae !important; }
+  header.topbar nav.desktop-nav.open > .nav-reviews { background: #d92743 !important; }
+  header.topbar nav.desktop-nav.open > a[href="#admin"] { background: #a64a18 !important; }
+  header.topbar nav.desktop-nav.open > a[href="#metricas"] { background: #5d43a8 !important; }
+  header.topbar nav.desktop-nav.open > a[href="#como-funciona"] { background: #46616d !important; }
+  header.topbar nav.desktop-nav.open > button.gz-tutorial-menu-link {
+    background: #e1c600 !important;
+    color: #173b20 !important;
+  }
+  header.topbar nav.desktop-nav.open > .nav-location {
+    grid-column: 1 / -1 !important;
+    justify-content: center !important;
+    background: #f2f7df !important;
+    color: #174d25 !important;
+    border-color: #b8d96b !important;
+  }
+}
