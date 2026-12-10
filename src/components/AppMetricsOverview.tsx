@@ -1,23 +1,39 @@
 import { useCallback,useEffect,useState } from "react";
-import { Activity, Eye, Users, UserRoundCheck, Search, Package, Share2, RefreshCw, BarChart3 } from "lucide-react";
+import { Activity, Eye, Users, UserRoundCheck, Search, Package, Share2, RefreshCw, BarChart3, Download, Smartphone } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 type Daily={day:string;page_views:number;visitors:number;searches:number;product_views:number;shares:number};
 type Ranking={page:string;total:number};
 type EventRow={event:string;total:number};
 type Data={period_days:number;page_views:number;unique_visitors:number;registered_users:number;sessions:number;searches:number;product_views:number;shares:number;daily:Daily[];pages:Ranking[];events:EventRow[];sources:{source:string;total:number;sessions:number}[]};
+type InstallRecord={installed_at:string;platform:string;source:string};
+type InstallMetrics={total_installations:number;period_installations:number;platforms:{platform:string;total:number}[];daily:{day:string;total:number}[];recent:InstallRecord[]};
 const n=(v:number)=>Number(v||0).toLocaleString("pt-BR");
 const day=(v:string)=>new Date(v+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
 const labels:Record<string,string>={page_view:"Visualização de página",search:"Pesquisa",product_view:"Visualização de produto",product_open:"Abertura de produto",product_share:"Compartilhamento",store_open:"Abertura de loja",favorite_toggle:"Favorito",favorite_add:"Produto salvo",review_submit:"Avaliação enviada",offer_submit:"Oferta enviada"};
 export default function AppMetricsOverview(){
  const [days,setDays]=useState(30),[data,setData]=useState<Data|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState("");
- const load=useCallback(async()=>{if(!supabase){setError("Banco de dados indisponível.");setLoading(false);return;}setLoading(true);setError("");const {data:result,error:rpcError}=await supabase.rpc("get_app_metrics",{p_days:days});if(rpcError){setError(rpcError.message);setData(null);}else setData(result as Data);setLoading(false);},[days]);
+ const [installData,setInstallData]=useState<InstallMetrics|null>(null),[installError,setInstallError]=useState("");
+ const load=useCallback(async()=>{if(!supabase){setError("Banco de dados indisponível.");setLoading(false);return;}setLoading(true);setError("");setInstallError("");const [appResult,installResult]=await Promise.all([supabase.rpc("get_app_metrics",{p_days:days}),supabase.rpc("get_app_install_metrics",{p_days:days})]);if(appResult.error){setError(appResult.error.message);setData(null);}else setData(appResult.data as Data);if(installResult.error){setInstallError(installResult.error.message);setInstallData(null);}else setInstallData(installResult.data as InstallMetrics);setLoading(false);},[days]);
  useEffect(()=>{void load();},[load]);
  const max=Math.max(1,...(data?.daily||[]).map(x=>x.page_views));
  return <div className="app-metrics-overview">
   <div className="metrics-heading app-metrics-heading"><div><span className="section-kicker">VISÃO GERAL DO PRODUTO</span><h2><Activity size={24}/> Métricas do aplicativo</h2><p>Uso geral do Glúten Zero, visitas e interação com as funcionalidades.</p></div><div className="metrics-controls"><select value={days} onChange={e=>setDays(Number(e.target.value))} aria-label="Período"><option value={7}>Últimos 7 dias</option><option value={30}>Últimos 30 dias</option><option value={90}>Últimos 90 dias</option></select><button type="button" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Atualizar</button></div></div>
   {error&&<div className="metrics-error">Não foi possível carregar as métricas: {error}</div>}
   {loading&&!data&&<div className="metrics-empty">Carregando métricas do aplicativo…</div>}
+  {installError&&<div className="metrics-error">Não foi possível carregar as instalações confirmadas: {installError}</div>}
+  {installData&&<section className="metrics-panel confirmed-installations-panel">
+   <div className="metrics-panel-title"><div><h3><Download size={19}/> Instalações confirmadas do Glúten Zero</h3><p>Somente instalações reconhecidas pelo navegador ou abertura em modo aplicativo instalado. Cliques e visitas não entram nesta contagem.</p></div><Smartphone size={20}/></div>
+   <div className="metrics-cards app-metric-cards">
+    <article><Download/><span>Total de instalações confirmadas</span><strong>{n(installData.total_installations)}</strong><small>Dispositivos registrados desde a ativação desta medição</small></article>
+    <article><Activity/><span>Instalações nos últimos {days} dias</span><strong>{n(installData.period_installations)}</strong><small>Novos registros no período selecionado</small></article>
+   </div>
+   <div className="metrics-ranking-grid">
+    <div className="metrics-panel"><div className="metrics-panel-title"><h3>Por plataforma</h3></div>{installData.platforms.length?installData.platforms.map(v=><div className="metrics-event" key={v.platform}><span>{{android:"Android",ios:"iPhone / iPad",windows:"Windows",macos:"macOS",linux:"Linux",other:"Outros"}[v.platform]||v.platform}</span><b>{n(v.total)}</b></div>):<p className="metrics-empty">Nenhuma instalação confirmada registrada ainda.</p>}</div>
+    <div className="metrics-panel"><div className="metrics-panel-title"><h3>Instalações recentes</h3><span>{n(installData.recent.length)} registros exibidos</span></div>{installData.recent.length?<div className="establishment-metrics-table-wrap"><table className="establishment-metrics-table" style={{minWidth:0}}><thead><tr><th>Data e hora</th><th>Dispositivo</th><th>Confirmação</th></tr></thead><tbody>{installData.recent.map((v,i)=><tr key={v.installed_at+"-"+i}><td>{new Date(v.installed_at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}</td><td>{{android:"Android",ios:"iPhone / iPad",windows:"Windows",macos:"macOS",linux:"Linux",other:"Outro"}[v.platform]||v.platform}</td><td>{{appinstalled_event:"Evento de instalação confirmado",standalone_launch:"Aplicativo aberto instalado",ios_standalone:"Aplicativo iOS aberto instalado"}[v.source]||"Instalação confirmada"}</td></tr>)}</tbody></table></div>:<p className="metrics-empty">Ainda não há instalações confirmadas. Os próximos registros aparecerão aqui.</p>}</div>
+   </div>
+   <p className="metrics-footnote">A contagem começa nesta atualização e não recupera instalações antigas. Cada registro representa uma instalação identificada neste dispositivo; reinstalações ou limpeza dos dados do navegador podem gerar um novo registro. Nenhum nome, e-mail ou IP é coletado nesta métrica.</p>
+  </section>}
   {data&&<>
    <div className="metrics-cards app-metric-cards">
     <article><Eye/><span>Visualizações de páginas</span><strong>{n(data.page_views)}</strong><small>Carregamentos registrados no período</small></article>
