@@ -36,8 +36,29 @@ export default function SocialHomePage({isAdmin=false}:{isAdmin?:boolean}){
   const shareUrl=isVideo?promoVideoUrl:appUrl;
   const title=isVideo?"Vídeo Glúten Zero":"Conheça o Glúten Zero";
   const text=isVideo?"Assista à apresentação do Glúten Zero: "+shareUrl+"\n\nAcesse o aplicativo: "+appUrl:"Conheça o Glúten Zero! Encontre produtos, estabelecimentos, receitas e experiências sem glúten. Acesse: "+appUrl;
-  try{if(navigator.share)await navigator.share({title,text,url:shareUrl});else{await navigator.clipboard.writeText(text);setError(isVideo?"Links do vídeo e do aplicativo copiados.":"Link do aplicativo copiado. Cole a mensagem na rede social desejada.");}setShareChooser(false);}
-  catch(e){if(e instanceof Error&&e.name!=="AbortError"){try{await navigator.clipboard.writeText(text);setError("Link copiado. Cole a mensagem na rede social desejada.");}catch{setError("Não foi possível compartilhar nem copiar o link. Tente novamente.");}}}
+  try{
+   if(navigator.share){
+    if(!isVideo){
+     const bannerResponse=await fetch("/gluten-zero-social-card-2026-12-v4.png?v=20261208-6");
+     if(!bannerResponse.ok)throw new Error("Não foi possível carregar o banner de compartilhamento.");
+     const bannerBlob=await bannerResponse.blob();
+     const bannerFile=new File([bannerBlob],"gluten-zero-banner.png",{type:bannerBlob.type||"image/png"});
+     const shareData={files:[bannerFile],title,text,url:appUrl};
+     if(navigator.canShare?.({files:[bannerFile]}))await navigator.share(shareData);
+     else await navigator.share({title,text,url:appUrl});
+    }else await navigator.share({title,text,url:shareUrl});
+   }else{
+    await navigator.clipboard.writeText(text);
+    setError(isVideo?"Links do vídeo e do aplicativo copiados.":"Link do aplicativo copiado. Seu navegador não permite anexar o banner automaticamente.");
+   }
+   setShareChooser(false);
+  }
+  catch(e){
+   if(e instanceof Error&&e.name!=="AbortError"){
+    try{await navigator.clipboard.writeText(text);setError("Não foi possível anexar o banner automaticamente. O link do aplicativo foi copiado.");}
+    catch{setError("Não foi possível compartilhar nem copiar o link. Tente novamente.");}
+   }
+  }
  }
  return <section className="social-home">
   <section className="gz-reference-hero" aria-label="Encontre seu mundo sem glúten">
