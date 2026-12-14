@@ -431,9 +431,10 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       // A busca especializada é uma pista pública, não confirmação de ingredientes.
       const explicitGlutenName = /sem[\s-]*gl[uú]ten|gluten[\s-]*free|glutenfrei/i.test(place.name);
       const googleGlutenSearchMatch = place.external && (place.public_details||"").startsWith("Busca sem glúten:");
-      const hasGlutenSignal=place.external
-        ? explicitGlutenName || googleGlutenSearchMatch
-        : ["dedicated_gluten_free","controlled_cross_contact","gluten_free_options","shared_kitchen"].includes(place.gluten_category);
+      // Cadastros próprios do Glúten Zero devem aparecer mesmo quando a
+      // disponibilidade de opções sem glúten ainda não foi confirmada.
+      // Essa informação é exibida como status no cartão, sem ocultar o local.
+      const hasGlutenSignal=!place.external || explicitGlutenName || googleGlutenSearchMatch;
       return matchesKind&&matchesTerm&&hasGlutenSignal;
     }).map(place=>{
       // Recalcular a distância sempre com a localização atual; não confiar no valor
