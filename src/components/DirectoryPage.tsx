@@ -321,9 +321,11 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     };
     const dbPromise=(async()=>{
       if(!supabase)throw new Error("Banco de dados indisponível");
+      // Seleciona os registros completos para não quebrar o diretório quando
+      // uma coluna opcional tiver sido adicionada em versões diferentes do banco.
       const {data,error}=await supabase.from("establishments")
-        .select("id,name,establishment_type,address,neighborhood,city,state,postal_code,phone,whatsapp,website,opening_hours,gluten_category,gluten_details,source_name,source_url,source_checked_at,image_url,image_source_url,image_source_name,latitude,longitude")
-        .eq("is_published",true).order("city").order("name").limit(500);
+        .select("*")
+        .eq("is_published",true).order("city").order("name").limit(1000);
       if(error)throw error;
       return (data||[]) as Establishment[];
     })().then(result=>{
@@ -334,10 +336,13 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       setLoading(false);
       setNearbyStatus("Locais cadastrados carregados. Atualizando resultados de comércios próximos…");
       finish();
-    }).catch(()=>{
+    }).catch((cause:unknown)=>{
       if(!active)return;
       dbFailed=true;
       dbDone=true;
+      const detail=cause instanceof Error?cause.message:"erro desconhecido";
+      console.error("Falha ao carregar estabelecimentos cadastrados:",cause);
+      setError("Não foi possível carregar os estabelecimentos cadastrados: "+detail);
       setItems(mergePlaces([]));
       setLoading(false);
       finish();
@@ -349,12 +354,14 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       setItems(mergePlaces(result.places));
       setNearbyStatus(result.places.length+" locais encontrados pelo Google Maps em até "+radiusKm+" km. "+result.glutenSearchStatus);
       finish();
-    }).catch(()=>{
+    }).catch((cause:unknown)=>{
       if(!active)return;
       mapsFailed=true;
       mapsDone=true;
+      const detail=cause instanceof Error?cause.message:"erro desconhecido";
+      console.warn("Falha na busca externa do Google Maps:",cause);
       setItems(mergePlaces([]));
-      setNearbyStatus("Não foi possível consultar o Google Maps agora. Exibindo os estabelecimentos já cadastrados.");
+      setNearbyStatus("Busca externa indisponível ("+detail+"). Os estabelecimentos cadastrados continuam sendo exibidos.");
       finish();
     }):Promise.resolve().then(()=>{
       if(!active)return;
