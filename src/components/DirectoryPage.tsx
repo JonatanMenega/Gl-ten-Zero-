@@ -373,15 +373,12 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     return()=>{active=false;};
   },[locationReady,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,radiusKm,searchTrigger]);
 
-  useEffect(()=>{
-    if(!locationReady||!supabase)return;
-    let active=true;
-    void (async()=>{
-      setProductsStatus("Buscando produtos sem glúten cadastrados e ofertas nas lojas próximas…");
-      const evidence=["manufacturer_confirmed","label_claim_found"];
-      const {data:products,error:productsError}=await supabase.from("products")
-        .select("id,name,brand,quantity,gluten_evidence,category")
-        .in("gluten_evidence",evity,typeLabel[place.establishment_type],glutenLabel[place.gluten_category],place.public_details||""].join(" ").toLocaleLowerCase("pt-BR").includes(term);
+
+  const visible=useMemo(()=>{
+    const term=search.trim().toLocaleLowerCase("pt-BR");
+    return items.filter(place=>{
+      const matchesKind=kind==="all"||(kind==="restaurants"?place.establishment_type==="restaurant":kind==="markets"?place.establishment_type==="market":["bakery","health_store","food_supplier","other"].includes(place.establishment_type));
+      const matchesTerm=!term||[place.name,place.address,place.neighborhood||"",place.city,typeLabel[place.establishment_type],glutenLabel[place.gluten_category],place.public_details||""].join(" ").toLocaleLowerCase("pt-BR").includes(term);
       // A busca textual do Google pode devolver estabelecimentos genéricos.
       // Para locais externos, só mostrar na lista principal quando o próprio nome
       // declarar explicitamente uma especialidade sem glúten. Os demais ficam
@@ -510,22 +507,6 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       </article>)}
     </div>
 {selectedPlace&&<div className="modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setSelectedPlace(null);}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="establishment-detail-title"><button className="modal-close" type="button" onClick={()=>setSelectedPlace(null)} aria-label="Fechar">×</button><span className="section-kicker">DETALHES DO ESTABELECIMENTO</span><h2 id="establishment-detail-title">{selectedPlace.name}</h2><p className="modal-brand">{typeLabel[selectedPlace.establishment_type]} · {selectedPlace.city}/{selectedPlace.state}</p><p>{addressOf(selectedPlace)}</p>{selectedPlace.phone&&<a className="directory-primary" href={"tel:"+selectedPlace.phone.replace(/[^+\\d]/g,"")} onClick={()=>track(selectedPlace,"phone_click")}><Phone size={16}/> Ligar</a>}<div className="directory-actions"><a className="directory-primary" href={mapRoute(selectedPlace)} onClick={()=>track(selectedPlace,"route_click","google_maps")} target="_blank" rel="noreferrer"><Navigation size={16}/> Abrir rota</a><a className="directory-secondary" href={mapSearch(selectedPlace)} onClick={()=>track(selectedPlace,"map_click")} target="_blank" rel="noreferrer"><MapPin size={16}/> Ver no mapa</a></div></section></div>}
-    <section className="nearby-gluten-products" aria-label="Produtos sem glúten disponíveis em lojas próximas">
-      <div className="directory-heading"><div><span className="section-kicker">DISPONIBILIDADE NA REGIÃO</span><h2>Produtos sem glúten para consultar na região</h2><p>O catálogo não depende de preço ou foto; ofertas locais aparecem quando há registro verificado.</p></div></div>
-      <p className="directory-message">{productsStatus}</p>
-      {nearbyProducts.length>0&&<div className="directory-grid">{nearbyProducts.map(row=><article className="directory-card nearby-product-card" key={row.id}>
-        <span className="directory-type">{row.category||"Produto"}</span><h3>{row.name||"Produto sem nome"}</h3>
-        <p className="directory-details">{row.brand||"Marca não informada"}{row.quantity?" · "+row.quantity:""}</p>
-        <div className="gluten-status gluten-gluten_free_options"><ShieldCheck size={16}/><span>{row.gluten_evidence==="certified_gluten_free"?"Sem glúten — evidência cadastrada":row.gluten_evidence==="manufacturer_confirmed"?"Fabricante confirmou":"Fonte informa alegação sem glúten; confira o rótulo"}</span></div>
-        <strong className="nearby-product-price">{row.price!=null?Number(row.price).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):"Conferir preços"}</strong>
-        <p className="directory-details">{row.store_name?row.store_name+" · "+[row.store_city,row.store_state].filter(Boolean).join("/"):"Conferir disponibilidade nas lojas próximas"}</p>
-        {row.observed_at&&<p className="directory-source">Preço observado em {new Date(row.observed_at).toLocaleDateString("pt-BR")}{row.valid_until?" · válido até "+new Date(row.valid_until+"T12:00:00").toLocaleDateString("pt-BR"):""}</p>}
-        {row.source_url&&<a className="directory-secondary" href={row.source_url} target="_blank" rel="noreferrer">Consultar fonte</a>}
-      </article>)}</div>}
-    </section>
-    <p className="directory-disclaimer">Os dados são informações públicas do Google Maps e do cadastro do Glúten Zero. Fotos, telefone, horários e outros campos só aparecem quando foram publicados pela fonte; não é possível garantir que todos os estabelecimentos tenham esses dados. A presença no mapa não confirma opções sem glúten: ligue antes e confirme ingredientes e prevenção de contaminação cruzada. A rota abre no Google Maps com o destino do estabelecimento.</p>
-  </section>;
-}
     <p className="directory-disclaimer">Os dados são informações públicas do Google Maps e do cadastro do Glúten Zero. Fotos, telefone, horários e outros campos só aparecem quando foram publicados pela fonte; não é possível garantir que todos os estabelecimentos tenham esses dados. A presença no mapa não confirma opções sem glúten: ligue antes e confirme ingredientes e prevenção de contaminação cruzada. A rota abre no Google Maps com o destino do estabelecimento.</p>
   </section>;
 }
