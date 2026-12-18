@@ -129,8 +129,6 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   const [cityDropdownOpen,setCityDropdownOpen]=useState(false);
   const [showOtherRegions,setShowOtherRegions]=useState(false);
   const [nearbyStatus,setNearbyStatus]=useState("Buscando locais próximos pela sua localização…");
-  const [nearbyProducts,setNearbyProducts]=useState<Array<{id:string;name:string;brand:string|null;quantity:string|null;gluten_evidence:string;category:string|null;price:number|null;observed_at:string|null;valid_until:string|null;source_url:string|null;store_name:string|null;store_city:string|null;store_state:string|null}>>([]);
-  const [productsStatus,setProductsStatus]=useState("Localizando produtos com preço informado nas lojas próximas…");
 
   useEffect(()=>{setCurrentLocation(location);if(!cityFieldEditing.current)setCityQuery(location.city ? `${location.city}${location.state ? ", "+location.state : ""}` : "");},[location.latitude,location.longitude,location.city,location.state,location.neighborhood]);
 
@@ -258,7 +256,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       setCityDropdownOpen(false);
       setLocationReady(true);
       setShowOtherRegions(false);
-      setLocationMessage("Pesquisando estabelecimentos e produtos em "+selected.city+(selected.state?", "+selected.state:"")+".");
+      setLocationMessage("Pesquisando estabelecimentos em "+selected.city+(selected.state?", "+selected.state:"")+".");
       onLocationChange?.(next);
       setSearchTrigger(value=>value+1);
       setPendingCity(null);
@@ -310,7 +308,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     setLoading(true);
     setNearbyLoading(true);
     setError("");
-    setNearbyStatus("Carregando os locais cadastrados e consultando comércios próximos…");
+    setNearbyStatus("Carregando estabelecimentos cadastrados e consultando comércios próximos…");
     const finish=()=>{
       if(!active)return;
       if(dbDone&&mapsDone){
@@ -335,7 +333,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       dbDone=true;
       setItems(mergePlaces([]));
       setLoading(false);
-      setNearbyStatus("Locais cadastrados carregados. Atualizando resultados de comércios próximos…");
+      setNearbyStatus("Estabelecimentos cadastrados carregados. Atualizando resultados de comércios próximos…");
       finish();
     }).catch((cause:unknown)=>{
       if(!active)return;
@@ -383,54 +381,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       const evidence=["manufacturer_confirmed","label_claim_found"];
       const {data:products,error:productsError}=await supabase.from("products")
         .select("id,name,brand,quantity,gluten_evidence,category")
-        .in("gluten_evidence",evidence).order("name").limit(200);
-      if(!active)return;
-      if(productsError){setNearbyProducts([]);setProductsStatus("Não foi possível carregar o catálogo de produtos sem glúten.");return;}
-      const catalog=(products||[]) as Array<{id:string;name:string;brand:string|null;quantity:string|null;gluten_evidence:string;category:string|null}>;
-      if(!catalog.length){setNearbyProducts([]);setProductsStatus("Ainda não há produtos com informação de glúten cadastrados no catálogo.");return;}
-
-      const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-      const freshness=new Date(Date.now()-30*86400000).toISOString();
-      let priceRows:Array<{id:string;price:number;observed_at:string;valid_until:string|null;source_url:string|null;products:{id:string}[];stores:{name:string;city:string;state:string}[]}>=[];
-      const {data:ids}=await supabase.rpc("nearby_store_ids",{p_lat:currentLocation.latitude,p_lng:currentLocation.longitude,p_radius_m:radiusKm*1000,p_city:null,p_state:null,p_neighborhood:currentLocation.neighborhood||null});
-      if(active){
-        const storeIds=(ids||[]).map((row:{store_id:string})=>row.store_id);
-        if(storeIds.length){
-          const {data}=await supabase.from("price_observations")
-            .select("id,price,observed_at,valid_until,source_url,products!inner(id),stores!inner(name,city,state)")
-            .in("store_id",storeIds)
-            .in("verification_status",["source_verified","receipt_verified","retailer_confirmed"])
-            .gte("observed_at",freshness).order("observed_at",{ascending:false});
-          if(data) priceRows=data as typeof priceRows;
-        }
-      }
-      if(!active)return;
-      const productsWithPrices=catalog.map(product=>{
-        const matching=priceRows.filter(row=>row.products?.[0]?.id===product.id&&(!row.valid_until||row.valid_until>=today));
-        const best=matching.sort((a,b)=>Number(a.price)-Number(b.price))[0];
-        return {
-          ...product,
-          price:best?Number(best.price):null,
-          observed_at:best?.observed_at||null,
-          valid_until:best?.valid_until||null,
-          source_url:best?.source_url||null,
-          store_name:best?.stores?.[0]?.name||null,
-          store_city:best?.stores?.[0]?.city||null,
-          store_state:best?.stores?.[0]?.state||null
-        };
-      });
-      setNearbyProducts(productsWithPrices);
-      const withPrice=productsWithPrices.filter(product=>product.price!=null).length;
-      setProductsStatus(catalog.length+" produtos no catálogo; "+withPrice+" com preço verificado registrado em lojas próximas. Os demais aparecem para consulta, mesmo sem preço.");
-    })();
-    return()=>{active=false;};
-  },[locationReady,currentLocation.latitude,currentLocation.longitude,currentLocation.city,currentLocation.state,currentLocation.neighborhood,radiusKm]);
-
-  const visible=useMemo(()=>{
-    const term=search.trim().toLocaleLowerCase("pt-BR");
-    return items.filter(place=>{
-      const matchesKind=kind==="all"||(kind==="restaurants"?place.establishment_type==="restaurant":kind==="markets"?place.establishment_type==="market":["bakery","health_store","food_supplier","other"].includes(place.establishment_type));
-      const matchesTerm=!term||[place.name,place.address,place.neighborhood||"",place.city,typeLabel[place.establishment_type],glutenLabel[place.gluten_category],place.public_details||""].join(" ").toLocaleLowerCase("pt-BR").includes(term);
+        .in("gluten_evidence",evity,typeLabel[place.establishment_type],glutenLabel[place.gluten_category],place.public_details||""].join(" ").toLocaleLowerCase("pt-BR").includes(term);
       // A busca textual do Google pode devolver estabelecimentos genéricos.
       // Para locais externos, só mostrar na lista principal quando o próprio nome
       // declarar explicitamente uma especialidade sem glúten. Os demais ficam
@@ -443,7 +394,8 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       // Cadastros próprios do Glúten Zero devem aparecer mesmo quando a
       // disponibilidade de opções sem glúten ainda não foi confirmada.
       // Essa informação é exibida como status no cartão, sem ocultar o local.
-      const hasGlutenSignal=!place.external || explicitGlutenName || googleGlutenSearchMatch;
+      const commercialFoodStore=["market","bakery","health_store","food_supplier"].includes(place.establishment_type);
+      const hasGlutenSignal=!place.external || explicitGlutenName || googleGlutenSearchMatch || commercialFoodStore;
       return matchesKind&&matchesTerm&&hasGlutenSignal;
     }).map(place=>{
       // Recalcular a distância sempre com a localização atual; não confiar no valor
@@ -521,7 +473,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   },[search,visible,loading]);
 
   return <section className="directory-section" id="onde-encontrar">
-    <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Onde encontrar</h2><p>Locais com informação cadastrada ou indicação explícita de especialidade sem glúten no nome. Resultados de busca genérica ficam ocultos por padrão; confirme sempre os produtos e os cuidados contra contaminação cruzada.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
+    <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Estabelecimentos comerciais</h2><p>Mercados, supermercados, lojas e outros estabelecimentos próximos. Os resultados do Google Maps são sugestões de locais comerciais; confirme diretamente com a loja se há produtos sem glúten e como são armazenados.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
     <div className="directory-location-note"><MapPin size={15}/> {currentLocation.neighborhood?currentLocation.neighborhood+", ":""}{currentLocation.city||"Sua posição GPS"}{currentLocation.state?"/"+currentLocation.state:""} · Precisão GPS: ±{Math.round(currentLocation.accuracy)} m · {showOtherRegions?`Outras regiões: somente locais entre ${radiusKm} e 250 km, ordenados pela distância`:nearbyStatus}</div>
     <div className="directory-radius-control"><div><label htmlFor="directory-radius">Raio de busca</label><strong>{radiusKm} km</strong></div><input id="directory-radius" type="range" min="1" max="50" step="1" value={radiusKm} onChange={event=>setRadiusKm(Number(event.target.value))} aria-label="Raio de busca em quilômetros"/><div className="directory-radius-scale"><span>1 km</span><span>50 km</span></div><small>Escolha a distância e toque em buscar para atualizar os resultados.</small><button type="button" className="directory-search-button" onClick={()=>setSearchTrigger(value=>value+1)} disabled={refreshingLocation}>{(refreshingLocation||loading||nearbyLoading)?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>} {refreshingLocation?"Localizando…":(loading||nearbyLoading)?"Buscando…":"Buscar nesta região"}</button></div>
     <div className="directory-location-controls"><div className="directory-city-autocomplete"><label className="directory-city-search"><Search size={18}/><input value={cityQuery} onFocus={()=>{if(citySuggestions.length)setCityDropdownOpen(true);}} onChange={event=>{cityFieldEditing.current=true;setCityQuery(event.target.value);setPendingCity(null);setCityDropdownOpen(true);}} placeholder="Digite cidade e estado…" aria-label="Pesquisar cidade e estado"/><span>{citySearching?"Buscando…":"Cidade / UF"}</span></label>{cityDropdownOpen&&citySuggestions.length>0&&<div className="directory-city-suggestions" role="listbox" aria-label="Sugestões de cidades">{citySuggestions.map((city,index)=><button type="button" role="option" key={`${city.city}-${city.state}-${index}`} onClick={()=>chooseCity(city)}><MapPin size={16}/><span><strong>{city.city}</strong><small>{[city.state, "Brasil"].filter(Boolean).join(" · ")}</small></span></button>)}</div>}{cityDropdownOpen&&cityQuery.trim().length>=2&&!citySearching&&citySuggestions.length===0&&<div className="directory-city-empty">Nenhuma sugestão apareceu. Tente informar cidade e UF (ex.: Canoas, RS) ou confira sua conexão.</div>}</div><button type="button" className="directory-city-submit" onClick={()=>void searchSelectedCity()} disabled={citySubmitLoading} aria-label="Pesquisar na cidade informada">{citySubmitLoading?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>}<span>{citySubmitLoading?"Pesquisando…":"Pesquisar"}</span></button><button type="button" className="directory-refresh-location" onClick={()=>void refreshCurrentLocation()} disabled={refreshingLocation} aria-label="Usar minha localização atual" title="Usar minha localização atual">{refreshingLocation?<LoaderCircle className="directory-spin"/>:<LocateFixed size={19}/>}<span>{refreshingLocation?"Localizando…":"Minha localização"}</span></button></div>
@@ -536,7 +488,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     </div>
     {(loading||nearbyLoading)&&<p className="directory-message">{nearbyStatus}</p>}
     {error&&<p className="directory-error" role="status">{error}</p>}
-    {!loading&&!nearbyLoading&&!error&&visible.length===0&&<p className="directory-message">Nenhum local com indicação explícita de opções sem glúten foi identificado nesta região. Você pode ampliar o raio ou consultar separadamente os comércios comuns próximos.</p>}
+    {!loading&&!nearbyLoading&&!error&&visible.length===0&&<p className="directory-message">Nenhum estabelecimento comercial foi encontrado nesta região. Amplie o raio ou tente outra cidade.</p>}
     <div className="directory-grid">
       {visible.map(place=><article className="directory-card" key={place.id}>
         <div className="directory-photo-wrap">{place.image_url?<img className="directory-photo" src={place.image_url} alt={"Foto de "+place.name} loading="lazy" onError={e=>{e.currentTarget.style.display="none";}}/>:<div className="directory-photo-placeholder"><Store size={34}/><strong>{place.name}</strong><small>Foto pública não cadastrada</small></div>}</div>
@@ -571,6 +523,9 @@ export default function DirectoryPage({ location, onLocationChange }: { location
         {row.source_url&&<a className="directory-secondary" href={row.source_url} target="_blank" rel="noreferrer">Consultar fonte</a>}
       </article>)}</div>}
     </section>
+    <p className="directory-disclaimer">Os dados são informações públicas do Google Maps e do cadastro do Glúten Zero. Fotos, telefone, horários e outros campos só aparecem quando foram publicados pela fonte; não é possível garantir que todos os estabelecimentos tenham esses dados. A presença no mapa não confirma opções sem glúten: ligue antes e confirme ingredientes e prevenção de contaminação cruzada. A rota abre no Google Maps com o destino do estabelecimento.</p>
+  </section>;
+}
     <p className="directory-disclaimer">Os dados são informações públicas do Google Maps e do cadastro do Glúten Zero. Fotos, telefone, horários e outros campos só aparecem quando foram publicados pela fonte; não é possível garantir que todos os estabelecimentos tenham esses dados. A presença no mapa não confirma opções sem glúten: ligue antes e confirme ingredientes e prevenção de contaminação cruzada. A rota abre no Google Maps com o destino do estabelecimento.</p>
   </section>;
 }
