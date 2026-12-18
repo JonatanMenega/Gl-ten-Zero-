@@ -63,7 +63,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
     const nearbyPromise=fetch("https://places.googleapis.com/v1/places:searchNearby",{
       method:"POST",headers,
       body:JSON.stringify({
-        includedTypes:["supermarket","grocery_store","convenience_store","bakery","restaurant","cafe","meal_takeaway","meal_delivery","food_store","store"],
+        includedTypes:["supermarket","grocery_store","convenience_store","bakery","restaurant","cafe","meal_takeaway","meal_delivery","food_store"],
         maxResultCount:20,rankPreference:"DISTANCE",
         locationRestriction:{circle:{center:{latitude,longitude},radius:Math.min(radiusKm*1000,50000)}}
       }),
