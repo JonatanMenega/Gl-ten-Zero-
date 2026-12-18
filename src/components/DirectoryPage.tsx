@@ -299,6 +299,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     let mapsDone=false;
     let dbFailed=false;
     let mapsFailed=false;
+    let mapsErrorDetail="";
     const mergePlaces=(nearby:Establishment[])=>{
       const deduped=nearby.filter(ext=>!saved.some(p=>
         (p.latitude!=null&&p.longitude!=null&&Math.abs(Number(p.latitude)-Number(ext.latitude))<0.00015&&Math.abs(Number(p.longitude)-Number(ext.longitude))<0.00015) ||
@@ -316,7 +317,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
         setLoading(false);
         setNearbyLoading(false);
         if(dbFailed&&mapsFailed)setError("Não foi possível carregar o diretório. Verifique sua conexão e tente novamente.");
-        else if(mapsFailed)setError("A busca automática no Google Maps falhou. Os locais cadastrados continuam disponíveis.");
+        else if(mapsFailed)setError("A busca automática no Google Maps falhou: "+(mapsErrorDetail||"motivo não informado")+". Os locais cadastrados continuam disponíveis.");
       }
     };
     const dbPromise=(async()=>{
@@ -358,8 +359,9 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       if(!active)return;
       mapsFailed=true;
       mapsDone=true;
-      const detail=cause instanceof Error?cause.message:"erro desconhecido";
-      console.warn("Falha na busca externa do Google Maps:",cause);
+      const detail=cause instanceof Error?cause.message:String(cause);
+      mapsErrorDetail=detail;
+      console.error("Falha na busca externa do Google Maps:",cause);
       setItems(mergePlaces([]));
       setNearbyStatus("Busca externa indisponível ("+detail+"). Os estabelecimentos cadastrados continuam sendo exibidos.");
       finish();
