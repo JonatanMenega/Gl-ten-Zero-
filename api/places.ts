@@ -1,15 +1,15 @@
 declare const process: { env: Record<string, string | undefined> };
 
-type VercelRequest = { method?: string; body?: unknown; };
+type VercelRequest = { method?: string; body?: unknown; query?: Record<string,string|string[]|undefined>; };
 type VercelResponse = { status(code:number): VercelResponse; json(body:unknown): void; setHeader(name:string,value:string): void };
 
 
 async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:number,res:VercelResponse) {
   const radius=Math.min(radiusKm*1000,50000);
-  const query=`[out:json][timeout:3];(nwr(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food)$"];nwr(around:${radius},${latitude},${longitude})[shop=bakery];nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];);out center tags 100;`;
+  const query=`[out:json][timeout:3];(nwr(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food)$"];nwr(around:${radius},${latitude},${longitude})[shop=bakery];nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];);out center tags;`;
   const endpoints=[
     "https://overpass.private.coffee/api/interpreter",
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter"
   ];
   let data:{elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>}|null=null;
@@ -62,11 +62,11 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
 }
 
 export default async function handler(req:VercelRequest,res:VercelResponse) {
-  if(req.method!=="POST") {
-    res.setHeader("Allow","POST");
+  if(req.method!=="GET"&&req.method!=="POST") {
+    res.setHeader("Allow","GET, POST");
     return res.status(405).json({error:"Método não permitido."});
   }
-  const body=(req.body||{}) as {latitude?:number;longitude?:number;radiusKm?:number};
+  const body=(req.method==="GET"?req.query:(req.body||{})) as {latitude?:number|string;longitude?:number|string;radiusKm?:number|string};
   const latitude=Number(body.latitude), longitude=Number(body.longitude), radiusKm=Number(body.radiusKm);
   if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!Number.isFinite(radiusKm)||latitude < -90||latitude > 90||longitude < -180||longitude > 180||radiusKm<=0||radiusKm>50) {
     return res.status(400).json({error:"Localização ou raio de busca inválido."});
