@@ -49,8 +49,8 @@ const distanceBetween = (a:number,b:number,c:number,d:number) => {
   return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
 };
 const addressOf = (p:Establishment) => [p.address,p.neighborhood,p.city,p.state,p.postal_code,"Brasil"].filter(Boolean).join(", ");
-const mapSearch = (p:Establishment) => "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : p.name+", "+addressOf(p));
-const mapRoute = (p:Establishment) => "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(p.latitude!=null&&p.longitude!=null ? p.latitude+","+p.longitude : addressOf(p))+"&travelmode=driving";
+const mapSearch = (p:Establishment) => p.latitude!=null&&p.longitude!=null ? "https://www.openstreetmap.org/?mlat="+p.latitude+"&mlon="+p.longitude+"#map=18/"+p.latitude+"/"+p.longitude : "https://www.openstreetmap.org/search?query="+encodeURIComponent(p.name+", "+addressOf(p));
+const mapRoute = (p:Establishment) => p.latitude!=null&&p.longitude!=null ? "https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route="+p.latitude+"%2C"+p.longitude+"%3B"+p.latitude+"%2C"+p.longitude : "https://www.openstreetmap.org/search?query="+encodeURIComponent(addressOf(p));
 const wazeRoute = (p:Establishment) => "https://waze.com/ul?"+(p.latitude!=null&&p.longitude!=null ? "ll="+p.latitude+"%2C"+p.longitude+"&navigate=yes" : "q="+encodeURIComponent(addressOf(p))+"&navigate=yes");
 function trafficAttribution() {
   const params=new URLSearchParams(window.location.search);
@@ -354,7 +354,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       if(!active)return;
       mapsDone=true;
       setItems(mergePlaces(result.places));
-      setNearbyStatus(result.places.length+" locais encontrados pelo Google Maps em até "+radiusKm+" km. "+result.glutenSearchStatus);
+      setNearbyStatus(result.places.length+" locais encontrados pelo OpenStreetMap em até "+radiusKm+" km. "+result.glutenSearchStatus);
       finish();
     }).catch((cause:unknown)=>{
       if(!active)return;
@@ -362,9 +362,9 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       mapsDone=true;
       const detail=cause instanceof Error?cause.message:String(cause);
       mapsErrorDetail=detail;
-      console.error("Falha na busca externa do Google Maps:",cause);
+      console.error("Falha na busca externa do OpenStreetMap:",cause);
       setItems(mergePlaces([]));
-      setNearbyStatus("Busca externa indisponível ("+detail+"). Os estabelecimentos cadastrados continuam sendo exibidos.");
+      setNearbyStatus("Busca OpenStreetMap indisponível ("+detail+"). Os estabelecimentos cadastrados continuam sendo exibidos.");
       finish();
     }):Promise.resolve().then(()=>{
       if(!active)return;
@@ -382,12 +382,12 @@ export default function DirectoryPage({ location, onLocationChange }: { location
     return items.filter(place=>{
       const matchesKind=kind==="all"||(kind==="restaurants"?place.establishment_type==="restaurant":kind==="markets"?place.establishment_type==="market":["bakery","health_store","food_supplier","other"].includes(place.establishment_type));
       const matchesTerm=!term||[place.name,place.address,place.neighborhood||"",place.city,typeLabel[place.establishment_type],glutenLabel[place.gluten_category],place.public_details||""].join(" ").toLocaleLowerCase("pt-BR").includes(term);
-      // A busca textual do Google pode devolver estabelecimentos genéricos.
+      // A busca externa pode devolver estabelecimentos genéricos.
       // Para locais externos, só mostrar na lista principal quando o próprio nome
       // declarar explicitamente uma especialidade sem glúten. Os demais ficam
       // acessíveis apenas no botão opcional de comércios comuns.
       // Exibir somente locais com indício específico de oferta sem glúten:
-      // cadastro com categoria relevante ou retorno de busca especializada do Google.
+      // cadastro com categoria relevante ou retorno de busca especializada externa.
       // A busca especializada é uma pista pública, não confirmação de ingredientes.
       const explicitGlutenName = /sem[\s-]*gl[uú]ten|gluten[\s-]*free|glutenfrei/i.test(place.name);
       const googleGlutenSearchMatch = place.external && (place.public_details||"").startsWith("Busca sem glúten:");
