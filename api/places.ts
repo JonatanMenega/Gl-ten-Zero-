@@ -6,7 +6,7 @@ type VercelResponse = { status(code:number): VercelResponse; json(body:unknown):
 
 async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:number,res:VercelResponse) {
   const radius=Math.min(radiusKm*1000,50000);
-  const query=`[out:json][timeout:6];(nwr(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food)$"];nwr(around:${radius},${latitude},${longitude})[shop=bakery];nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];);out center tags;`;
+  const query=`[out:json][timeout:4];(nwr(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food)$"];nwr(around:${radius},${latitude},${longitude})[shop=bakery];nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];);out center tags 100;`;
   const endpoints=[
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
@@ -20,7 +20,7 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
       const response=await fetch(url,{
         method:"GET",
         headers:{"Accept":"application/json","User-Agent":"GlutenZero/1.0 (community establishment directory)"},
-        signal:AbortSignal.timeout(9000)
+        signal:AbortSignal.timeout(2400)
       });
       if(!response.ok){lastError="Servidor de mapas respondeu HTTP "+response.status+".";continue;}
       const payload=await response.json() as {elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>};
