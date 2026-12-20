@@ -88,7 +88,15 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
 
     const nearbyResponse=await nearbyPromise;
     const nearbyData=await nearbyResponse.json() as {places?:any[];error?:{message?:string;status?:string}};
-    if(!nearbyResponse.ok) return res.status(nearbyResponse.status).json({error:nearbyData.error?.message||"O Google Places não conseguiu concluir a busca.",status:nearbyData.error?.status});
+    if(!nearbyResponse.ok) {
+      const googleError=nearbyData.error?.message||"O Google Places não conseguiu concluir a busca.";
+      try {
+        const fallback=await searchOpenStreetMap(latitude,longitude,radiusKm,res);
+        return fallback;
+      } catch {
+        return res.status(502).json({error:"Google Maps: "+googleError+" A busca alternativa também está indisponível."});
+      }
+    }
 
     // Aguarda a busca especializada, mas elimina a etapa lenta de dezenas de chamadas de fotos.
     const glutenResults=await glutenPromise;
@@ -126,6 +134,11 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
     res.setHeader("Cache-Control","private, no-store");
     return res.status(200).json({places:enrichedPlaces,glutenMatches,glutenSearchDiagnostics,source:"Google Maps Platform"});
   } catch(error) {
-    return res.status(502).json({error:error instanceof Error?error.message:"Falha ao consultar o Google Places."});
+    const googleError=error instanceof Error?error.message:"Falha ao consultar o Google Places.";
+    try {
+      return await searchOpenStreetMap(latitude,longitude,radiusKm,res);
+    } catch {
+      return res.status(502).json({error:"Google Maps: "+googleError+" A busca alternativa também está indisponível."});
+    }
   }
 }
