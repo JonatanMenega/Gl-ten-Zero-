@@ -7,12 +7,32 @@ type VercelResponse = { status(code:number): VercelResponse; json(body:unknown):
 async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:number,res:VercelResponse) {
   const radius=Math.min(radiusKm*1000,50000);
   const query=`[out:json][timeout:12];(nwr(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food)$"];nwr(around:${radius},${latitude},${longitude})[shop=bakery];nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];);out center tags;`;
-  const response=await fetch("https://overpass-api.de/api/interpreter",{
-    method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
-    body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(16000)
-  });
-  if(!response.ok) throw new Error("A busca comunitária de estabelecimentos está temporariamente indisponível.");
-  const data=await response.json() as {elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>};
+  const endpoints=[
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.nchc.org.tw/api/interpreter"
+  ];
+  let data:{elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>}|null=null;
+  let lastError="Os servidores comunitários de mapas não responderam.";
+  for(const endpoint of endpoints){
+    try{
+      const response=await fetch(endpoint,{
+        method:"POST",
+        headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","Accept":"application/json"},
+        body:"data="+encodeURIComponent(query),
+        signal:AbortSignal.timeout(12000)
+      });
+      if(!response.ok){lastError="Servidor de mapas respondeu HTTP "+response.status+".";continue;}
+      const payload=await response.json() as {elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>;
+      if(!Array.isArray(payload.elements)){lastError="Resposta inválida do servidor de mapas.";continue;}
+      data=payload;
+      break;
+    }catch(error){
+      lastError=error instanceof Error?error.message:"Falha de conexão com servidor de mapas.";
+    }
+  }
+  if(!data) throw new Error("Busca comunitária indisponível: "+lastError);
+
   const elements=data.elements||[];
   const places=elements.map(element=>{
     const tags=element.tags||{},lat=element.lat??element.center?.lat,lon=element.lon??element.center?.lon;
