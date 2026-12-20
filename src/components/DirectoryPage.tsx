@@ -84,13 +84,16 @@ function googleToPlace(place:GooglePlace, location:UserLocality):Establishment|n
 }
 async function searchNearbyGoogle(location:UserLocality,radiusKm:number):Promise<{places:Establishment[];glutenSearchStatus:string}> {
   const response=await fetch("/api/places",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({latitude:location.latitude,longitude:location.longitude,radiusKm}),signal:AbortSignal.timeout(30000)});
-  const data=await response.json() as {places?:GooglePlace[];glutenMatches?:Array<{placeId:string;searchTerms:string[]}>;glutenSearchDiagnostics?:Array<{query:string;ok:boolean;count:number;error?:string|null}>;error?:string};if(!response.ok)throw new Error(data.error||"O Google Maps não conseguiu concluir a busca.");
+  const data=await response.json() as {places?:GooglePlace[];glutenMatches?:Array<{placeId:string;searchTerms:string[]}>;glutenSearchDiagnostics?:Array<{query:string;ok:boolean;count:number;error?:string|null}>;source?:string;notice?:string;error?:string};if(!response.ok)throw new Error(data.error||"O Google Maps não conseguiu concluir a busca.");
   const matches=new Map((data.glutenMatches||[]).map(match=>[match.placeId,match.searchTerms]));
   const places=(data.places||[]).map(place=>googleToPlace({...place,glutenSearchTerms:matches.get(place.id)||[]},location)).filter((place):place is Establishment=>Boolean(place)).sort((a,b)=>{
     const aMatch=a.public_details?.startsWith("Busca sem glúten:")?0:1;
     const bMatch=b.public_details?.startsWith("Busca sem glúten:")?0:1;
     return aMatch-bMatch||(a.distance_km??999)-(b.distance_km??999);
   });
+  if(data.source==="OpenStreetMap") {
+    return {places,glutenSearchStatus:data.notice||"Busca comunitária de estabelecimentos. Confirme diretamente com cada local a disponibilidade de produtos sem glúten."};
+  }
   const diagnostics=data.glutenSearchDiagnostics||[];
   const successful=diagnostics.filter(item=>item.ok).length;
   const matchCount=(data.glutenMatches||[]).length;
