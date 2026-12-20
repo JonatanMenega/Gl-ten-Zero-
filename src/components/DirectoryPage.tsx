@@ -65,7 +65,7 @@ function trafficAttribution() {
 }
 type GooglePlace = {id:string;sourceName?:string;imageUrl?:string|null;imageSourceName?:string|null;imageSourceUrl?:string|null;displayName?:{text?:string};formattedAddress?:string;addressComponents?:Array<{longText?:string;shortText?:string;types?:string[]}>;location?:{latitude:number;longitude:number};types?:string[];nationalPhoneNumber?:string;websiteUri?:string;regularOpeningHours?:{weekdayDescriptions?:string[]};googleMapsUri?:string;photos?:Array<{name:string;authorAttributions?:Array<{displayName?:string;uri?:string}>}>;glutenSearchTerms?:string[]};
 const first = (...values:(string|null|undefined)[]) => values.find(v=>v && v.trim())?.trim() || "";
-function googleToPlace(place:GooglePlace, location:UserLocality):Establishment|null {
+function externalToPlace(place:GooglePlace, location:UserLocality):Establishment|null {
   const lat=place.location?.latitude,lon=place.location?.longitude;if(lat==null||lon==null)return null;
   const components=place.addressComponents||[];
   const component=(type:string)=>components.find(item=>item.types?.includes(type));
@@ -78,15 +78,15 @@ function googleToPlace(place:GooglePlace, location:UserLocality):Establishment|n
   const mapUrl=first(place.googleMapsUri,"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(name+" "+address));
   const glutenTerms=place.glutenSearchTerms||[];
   const glutenDetails=glutenTerms.length
-    ?"Este local apareceu em uma busca pública pelos termos: "+glutenTerms.join(", ")+". Isso é apenas uma indicação encontrada no Google, não confirma cardápio, ingredientes ou controle de contaminação cruzada. Entre em contato antes de consumir."
-    :"O Google Maps localizou este estabelecimento, mas não encontrou uma indicação específica de opções sem glúten. Consulte o local sobre ingredientes e prevenção de contaminação cruzada.";
-  return {id:"google-"+place.id,name,establishment_type:type,address,neighborhood,city,state,postal_code:component("postal_code")?.longText||null,phone:place.nationalPhoneNumber||null,whatsapp:null,website:place.websiteUri||null,opening_hours:place.regularOpeningHours?.weekdayDescriptions?.join(" · ")||null,gluten_category:"availability_unconfirmed",gluten_details:glutenDetails,source_name:first(place.sourceName,"Google Maps"),source_url:mapUrl,source_checked_at:new Date().toISOString().slice(0,10),latitude:lat,longitude:lon,image_url:place.imageUrl||null,image_source_url:place.imageSourceUrl||null,image_source_name:place.imageSourceName||null,public_details:(glutenTerms.length?"Busca sem glúten: "+glutenTerms.join(", ")+". ":"")+(types.length?"Categorias públicas: "+types.join(", "):null),distance_km:distanceBetween(location.latitude,location.longitude,lat,lon),external:true};
+    ?"Este local apareceu em uma busca pública por termos relacionados a opções sem glúten. Isso não confirma ingredientes ou controle de contaminação cruzada. Entre em contato antes de consumir."
+     :"Local encontrado no OpenStreetMap. Consulte o estabelecimento sobre ingredientes e prevenção de contaminação cruzada.";
+  return {id:"osm-"+place.id,name,establishment_type:type,address,neighborhood,city,state,postal_code:component("postal_code")?.longText||null,phone:place.nationalPhoneNumber||null,whatsapp:null,website:place.websiteUri||null,opening_hours:place.regularOpeningHours?.weekdayDescriptions?.join(" · ")||null,gluten_category:"availability_unconfirmed",gluten_details:glutenDetails,source_name:first(place.sourceName,"OpenStreetMap"),source_url:mapUrl,source_checked_at:new Date().toISOString().slice(0,10),latitude:lat,longitude:lon,image_url:place.imageUrl||null,image_source_url:place.imageSourceUrl||null,image_source_name:place.imageSourceName||null,public_details:(glutenTerms.length?"Busca sem glúten: "+glutenTerms.join(", ")+". ":"")+(types.length?"Categorias públicas: "+types.join(", "):null),distance_km:distanceBetween(location.latitude,location.longitude,lat,lon),external:true};
 }
-async function searchNearbyGoogle(location:UserLocality,radiusKm:number):Promise<{places:Establishment[];glutenSearchStatus:string}> {
+async function searchNearbyOpenStreetMap(location:UserLocality,radiusKm:number):Promise<{places:Establishment[];glutenSearchStatus:string}> {
   const response=await fetch("/api/places",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({latitude:location.latitude,longitude:location.longitude,radiusKm}),signal:AbortSignal.timeout(30000)});
-  const data=await response.json() as {places?:GooglePlace[];glutenMatches?:Array<{placeId:string;searchTerms:string[]}>;glutenSearchDiagnostics?:Array<{query:string;ok:boolean;count:number;error?:string|null}>;source?:string;notice?:string;error?:string};if(!response.ok)throw new Error(data.error||"O Google Maps não conseguiu concluir a busca.");
+  const data=await response.json() as {places?:GooglePlace[];glutenMatches?:Array<{placeId:string;searchTerms:string[]}>;glutenSearchDiagnostics?:Array<{query:string;ok:boolean;count:number;error?:string|null}>;source?:string;notice?:string;error?:string};if(!response.ok)throw new Error(data.error||"O OpenStreetMap não conseguiu concluir a busca.");
   const matches=new Map((data.glutenMatches||[]).map(match=>[match.placeId,match.searchTerms]));
-  const places=(data.places||[]).map(place=>googleToPlace({...place,glutenSearchTerms:matches.get(place.id)||[]},location)).filter((place):place is Establishment=>Boolean(place)).sort((a,b)=>{
+  const places=(data.places||[]).map(place=>externalToPlace({...place,glutenSearchTerms:matches.get(place.id)||[]},location)).filter((place):place is Establishment=>Boolean(place)).sort((a,b)=>{
     const aMatch=a.public_details?.startsWith("Busca sem glúten:")?0:1;
     const bMatch=b.public_details?.startsWith("Busca sem glúten:")?0:1;
     return aMatch-bMatch||(a.distance_km??999)-(b.distance_km??999);
@@ -100,7 +100,7 @@ async function searchNearbyGoogle(location:UserLocality,radiusKm:number):Promise
   const glutenSearchStatus=matchCount
     ? `${matchCount} locais encontrados por buscas específicas de opções sem glúten; ${successful}/${diagnostics.length} consultas concluídas.`
     : successful===diagnostics.length
-      ? "Nenhum local foi identificado pelas buscas específicas de opções sem glúten. O Google pode não ter esses dados cadastrados."
+      ? "Nenhum local foi identificado por buscas específicas de opções sem glúten. Confirme diretamente com cada estabelecimento."
       : `A busca especializada falhou parcialmente (${successful}/${diagnostics.length} consultas concluídas); os resultados podem estar incompletos.`;
   return {places,glutenSearchStatus};
 }
@@ -318,7 +318,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
         setLoading(false);
         setNearbyLoading(false);
         if(dbFailed&&mapsFailed)setError("Não foi possível carregar o diretório. Verifique sua conexão e tente novamente.");
-        else if(mapsFailed)setError("A busca automática no Google Maps falhou: "+(mapsErrorDetail||"motivo não informado")+". Os locais cadastrados continuam disponíveis.");
+        else if(mapsFailed)setError("A busca automática no OpenStreetMap falhou: "+(mapsErrorDetail||"motivo não informado")+". Os locais cadastrados continuam disponíveis.");
       }
     };
     const dbPromise=(async()=>{
@@ -350,7 +350,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       finish();
     });
     const hasCoordinates=Number.isFinite(currentLocation.latitude)&&Number.isFinite(currentLocation.longitude)&&(currentLocation.latitude!==0||currentLocation.longitude!==0);
-    const mapsPromise=hasCoordinates?searchNearbyGoogle(currentLocation,radiusKm).then(result=>{
+    const mapsPromise=hasCoordinates?searchNearbyOpenStreetMap(currentLocation,radiusKm).then(result=>{
       if(!active)return;
       mapsDone=true;
       setItems(mergePlaces(result.places));
@@ -473,7 +473,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
   },[search,visible,loading]);
 
   return <section className="directory-section" id="onde-encontrar">
-    <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Estabelecimentos comerciais</h2><p>Mercados, supermercados, lojas e outros estabelecimentos próximos. Os resultados do Google Maps são sugestões de locais comerciais; confirme diretamente com a loja se há produtos sem glúten e como são armazenados.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
+    <div className="directory-heading"><div><span className="section-kicker">DESCUBRA LUGARES NA SUA REGIÃO</span><h2>Estabelecimentos comerciais</h2><p>Mercados, supermercados, lojas e outros estabelecimentos próximos. Os resultados do OpenStreetMap são sugestões de locais comerciais; confirme diretamente com a loja se há produtos sem glúten e como são armazenados.</p></div><span className="directory-count"><MapPin size={15}/>{visible.length} locais na busca</span></div>
     <div className="directory-location-note"><MapPin size={15}/> {currentLocation.neighborhood?currentLocation.neighborhood+", ":""}{currentLocation.city||"Sua posição GPS"}{currentLocation.state?"/"+currentLocation.state:""} · Precisão GPS: ±{Math.round(currentLocation.accuracy)} m · {showOtherRegions?`Outras regiões: somente locais entre ${radiusKm} e 250 km, ordenados pela distância`:nearbyStatus}</div>
     <div className="directory-radius-control"><div><label htmlFor="directory-radius">Raio de busca</label><strong>{radiusKm} km</strong></div><input id="directory-radius" type="range" min="1" max="50" step="1" value={radiusKm} onChange={event=>setRadiusKm(Number(event.target.value))} aria-label="Raio de busca em quilômetros"/><div className="directory-radius-scale"><span>1 km</span><span>50 km</span></div><small>Escolha a distância e toque em buscar para atualizar os resultados.</small><button type="button" className="directory-search-button" onClick={()=>setSearchTrigger(value=>value+1)} disabled={refreshingLocation}>{(refreshingLocation||loading||nearbyLoading)?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>} {refreshingLocation?"Localizando…":(loading||nearbyLoading)?"Buscando…":"Buscar nesta região"}</button></div>
     <div className="directory-location-controls"><div className="directory-city-autocomplete"><label className="directory-city-search"><Search size={18}/><input value={cityQuery} onFocus={()=>{if(citySuggestions.length)setCityDropdownOpen(true);}} onChange={event=>{cityFieldEditing.current=true;setCityQuery(event.target.value);setPendingCity(null);setCityDropdownOpen(true);}} placeholder="Digite cidade e estado…" aria-label="Pesquisar cidade e estado"/><span>{citySearching?"Buscando…":"Cidade / UF"}</span></label>{cityDropdownOpen&&citySuggestions.length>0&&<div className="directory-city-suggestions" role="listbox" aria-label="Sugestões de cidades">{citySuggestions.map((city,index)=><button type="button" role="option" key={`${city.city}-${city.state}-${index}`} onClick={()=>chooseCity(city)}><MapPin size={16}/><span><strong>{city.city}</strong><small>{[city.state, "Brasil"].filter(Boolean).join(" · ")}</small></span></button>)}</div>}{cityDropdownOpen&&cityQuery.trim().length>=2&&!citySearching&&citySuggestions.length===0&&<div className="directory-city-empty">Nenhuma sugestão apareceu. Tente informar cidade e UF (ex.: Canoas, RS) ou confira sua conexão.</div>}</div><button type="button" className="directory-city-submit" onClick={()=>void searchSelectedCity()} disabled={citySubmitLoading} aria-label="Pesquisar na cidade informada">{citySubmitLoading?<LoaderCircle className="directory-spin" size={17}/>:<Search size={17}/>}<span>{citySubmitLoading?"Pesquisando…":"Pesquisar"}</span></button><button type="button" className="directory-refresh-location" onClick={()=>void refreshCurrentLocation()} disabled={refreshingLocation} aria-label="Usar minha localização atual" title="Usar minha localização atual">{refreshingLocation?<LoaderCircle className="directory-spin"/>:<LocateFixed size={19}/>}<span>{refreshingLocation?"Localizando…":"Minha localização"}</span></button></div>
@@ -510,6 +510,6 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       </article>)}
     </div>
 {selectedPlace&&<div className="modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setSelectedPlace(null);}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="establishment-detail-title"><button className="modal-close" type="button" onClick={()=>setSelectedPlace(null)} aria-label="Fechar">×</button><span className="section-kicker">DETALHES DO ESTABELECIMENTO</span><h2 id="establishment-detail-title">{selectedPlace.name}</h2><p className="modal-brand">{typeLabel[selectedPlace.establishment_type]} · {selectedPlace.city}/{selectedPlace.state}</p><p>{addressOf(selectedPlace)}</p>{selectedPlace.phone&&<a className="directory-primary" href={"tel:"+selectedPlace.phone.replace(/[^+\\d]/g,"")} onClick={()=>track(selectedPlace,"phone_click")}><Phone size={16}/> Ligar</a>}<div className="directory-actions"><a className="directory-primary" href={mapRoute(selectedPlace)} onClick={()=>track(selectedPlace,"route_click","google_maps")} target="_blank" rel="noreferrer"><Navigation size={16}/> Abrir rota</a><a className="directory-secondary" href={mapSearch(selectedPlace)} onClick={()=>track(selectedPlace,"map_click")} target="_blank" rel="noreferrer"><MapPin size={16}/> Ver no mapa</a></div></section></div>}
-    <p className="directory-disclaimer">Os dados são informações públicas do Google Maps e do cadastro do Glúten Zero. Fotos, telefone, horários e outros campos só aparecem quando foram publicados pela fonte; não é possível garantir que todos os estabelecimentos tenham esses dados. A presença no mapa não confirma opções sem glúten: ligue antes e confirme ingredientes e prevenção de contaminação cruzada. A rota abre no Google Maps com o destino do estabelecimento.</p>
+    <p className="directory-disclaimer">Os dados são informações públicas do OpenStreetMap e do cadastro do Glúten Zero. Fotos, telefone, horários e outros campos só aparecem quando foram publicados pela fonte; não é possível garantir que todos os estabelecimentos tenham esses dados. A presença no mapa não confirma opções sem glúten: ligue antes e confirme ingredientes e prevenção de contaminação cruzada. A rota e a localização abrem no OpenStreetMap.</p>
   </section>;
 }
