@@ -6,7 +6,9 @@ type VercelResponse = { status(code:number): VercelResponse; json(body:unknown):
 
 async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:number,res:VercelResponse) {
   const radius=Math.min(radiusKm*1000,50000);
-  const query=`[out:json][timeout:20];(node(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food|bakery)$"];way(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food|bakery)$"];relation(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food|bakery)$"];node(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];way(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];relation(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];);out center;`;
+  // Consulta ampla: inclui lojas comerciais mapeadas e estabelecimentos de alimentação.
+  // O filtro [name] evita trazer objetos sem identificação útil para o diretório.
+  const query=`[out:json][timeout:25];(nwr(around:${radius},${latitude},${longitude})[shop][name];nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"][name];);out center;`;
   const endpoints=[
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
@@ -16,23 +18,25 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
   ];
   type OverpassPayload = {elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>};
-  // Overpass costuma rejeitar POSTs originados de algumas plataformas serverless.
-  // GET com querystring é aceito por mais instâncias públicas e permite fallback real.
+  // Não aceitar o primeiro servidor que responde com lista vazia: isso mascarava
+  // falhas/replicação incompleta de instâncias Overpass e zerava cidades inteiras.
   const attempts=endpoints.map(async endpoint=>{
+    const host=endpoint.split("/")[2];
     const url=endpoint+"?data="+encodeURIComponent(query);
     const response=await fetch(url,{
       method:"GET",
       headers:{"Accept":"application/json","User-Agent":"GlutenZero/1.0 (public directory search)"},
-      signal:AbortSignal.timeout(9000)
+      signal:AbortSignal.timeout(12000)
     });
-    if(!response.ok) throw new Error(endpoint.split("/")[2]+" HTTP "+response.status);
+    if(!response.ok) throw new Error(host+" HTTP "+response.status);
     const raw=await response.text();
     const trimmed=raw.trim();
-    if(!trimmed.startsWith("{")) throw new Error(endpoint.split("/")[2]+" respondeu em formato não JSON.");
+    if(!trimmed.startsWith("{")) throw new Error(host+" respondeu em formato não JSON.");
     let payload:OverpassPayload;
     try { payload=JSON.parse(trimmed) as OverpassPayload; }
-    catch { throw new Error(endpoint.split("/")[2]+" devolveu JSON inválido."); }
-    if(!Array.isArray(payload.elements)) throw new Error(endpoint.split("/")[2]+" não retornou a lista de estabelecimentos.");
+    catch { throw new Error(host+" devolveu JSON inválido."); }
+    if(!Array.isArray(payload.elements)) throw new Error(host+" não retornou a lista de estabelecimentos.");
+    if(payload.elements.length===0) throw new Error(host+" respondeu sem resultados; tentando outra instância.");
     return payload;
   });
   let data:OverpassPayload;
@@ -40,8 +44,8 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
     data=await Promise.any(attempts);
   } catch(error) {
     const failures=error instanceof AggregateError?error.errors:[];
-    const details=failures.slice(0,3).map(item=>item instanceof Error?item.message:String(item)).join("; ");
-    throw new Error("Os servidores públicos do OpenStreetMap não responderam. "+(details||"Tente novamente em alguns instantes."));
+    const details=failures.slice(0,4).map(item=>item instanceof Error?item.message:String(item)).join("; ");
+    throw new Error("Nenhum servidor público do OpenStreetMap retornou estabelecimentos para esta região. "+(details||"Tente novamente em alguns instantes."));
   }
   const elements=data.elements||[];
   const places=elements.map(element=>{
