@@ -16,12 +16,14 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
   ];
   type OverpassPayload = {elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>};
+  // Overpass costuma rejeitar POSTs originados de algumas plataformas serverless.
+  // GET com querystring é aceito por mais instâncias públicas e permite fallback real.
   const attempts=endpoints.map(async endpoint=>{
-    const response=await fetch(endpoint,{
-      method:"POST",
-      headers:{"Accept":"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
-      body:new URLSearchParams({data:query}).toString(),
-      signal:AbortSignal.timeout(8000)
+    const url=endpoint+"?data="+encodeURIComponent(query);
+    const response=await fetch(url,{
+      method:"GET",
+      headers:{"Accept":"application/json","User-Agent":"GlutenZero/1.0 (public directory search)"},
+      signal:AbortSignal.timeout(9000)
     });
     if(!response.ok) throw new Error(endpoint.split("/")[2]+" HTTP "+response.status);
     const raw=await response.text();
@@ -36,8 +38,10 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
   let data:OverpassPayload;
   try {
     data=await Promise.any(attempts);
-  } catch {
-    throw new Error("Todos os servidores comunitários do OpenStreetMap estão indisponíveis no momento. Tente novamente em alguns instantes.");
+  } catch(error) {
+    const failures=error instanceof AggregateError?error.errors:[];
+    const details=failures.slice(0,3).map(item=>item instanceof Error?item.message:String(item)).join("; ");
+    throw new Error("Os servidores públicos do OpenStreetMap não responderam. "+(details||"Tente novamente em alguns instantes."));
   }
   const elements=data.elements||[];
   const places=elements.map(element=>{
