@@ -264,6 +264,8 @@ export default function DirectoryPage({ location, onLocationChange, dietPreferen
         selected={label:[city,a.state||"","Brasil"].filter(Boolean).join(", "),city,state:a.state||"",country:"Brasil",latitude,longitude,neighborhood:a.suburb||a.neighbourhood||null};
       }
       const next:UserLocality={latitude:selected.latitude,longitude:selected.longitude,accuracy:0,city:selected.city,state:selected.state||null,neighborhood:selected.neighborhood||null};
+      // Pesquisa por cidade precisa cobrir a área urbana e não apenas o centro.
+      setRadiusKm(30);
       setCurrentLocation(next);
       cityFieldEditing.current=false;
       setCityQuery(selected.label);
