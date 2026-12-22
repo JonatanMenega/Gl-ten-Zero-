@@ -58,12 +58,13 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
   type DietPreference = "gluten" | "lactose";
   const preferenceKey = "glutenlac:dietary-preferences";
   const [dietPreferences,setDietPreferences] = useState<DietPreference[]>(()=>storage.read<DietPreference[]>(preferenceKey,[]));
-  const [preferencesOpen,setPreferencesOpen] = useState(()=>storage.read<DietPreference[]>(preferenceKey,[]).length===0);
+  const [preferencesOpen,setPreferencesOpen] = useState(()=>!storage.read<boolean>("glutenlac:dietary-onboarding-complete",false));
   const [activeLocation,setActiveLocation]=useState<UserLocality>(location);
   const saveDietPreferences = (next:DietPreference[]) => {
     const clean = Array.from(new Set(next)).filter(value=>value==="gluten"||value==="lactose");
     setDietPreferences(clean);
     storage.write(preferenceKey,clean);
+    storage.write("glutenlac:dietary-onboarding-complete",true);
     setPreferencesOpen(false);
     if (supabase && !userId.startsWith("visitor-")) void supabase.from("profiles").upsert({id:userId,dietary_preferences:clean},{onConflict:"id"});
   };
@@ -264,7 +265,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
       {page==="pontos"&&<div className="page-sector"><RewardsPage userId={userId}/></div>}
       {page==="experiencias"&&<div className="page-sector sector-experiences"><CommunityExperiencePage userId={userId}/></div>}
       {page==="metricas"&&canViewMetrics&&<MetricsPage/>}{page==="metricas"&&!canViewMetrics&&<section className="safety-panel"><h2>Acesso restrito</h2><p>O painel de métricas é exclusivo da sessão autenticada do e-mail administrador principal.</p><button type="button" onClick={()=>navigate("inicio")}>Voltar ao início</button></section>}
-      {page==="como-funciona"&&<section className="safety-panel page-safety" id="como-funciona"><div className="safety-icon"><ShieldCheck size={24}/></div><div className="safety-copy"><h3>Como funciona o GlútenLac</h3><p>Encontre produtos, estabelecimentos e receitas com informações relacionadas à alimentação sem glúten. Confira sempre a origem dos dados e a embalagem.</p><ol><li><strong>Informe sua região:</strong> use o GPS ou escolha cidade e estado.</li><li><strong>Pesquise:</strong> encontre produtos, comércios e restaurantes com indicação de opções sem glúten.</li><li><strong>Compare:</strong> consulte preços quando houver registros verificados e vigentes.</li><li><strong>Salve:</strong> reúna produtos e receitas na lista Salvos.</li><li><strong>Contribua:</strong> envie produtos, ofertas, experiências e avaliações para revisão antes da publicação.</li><li><strong>Confirme:</strong> verifique rótulos, ingredientes, traços e procedimentos com o fabricante ou estabelecimento.</li></ol></div></section>}
+      {page==="como-funciona"&&<section className="safety-panel page-safety" id="como-funciona"><div className="safety-icon"><ShieldCheck size={24}/></div><div className="safety-copy"><h3>Como funciona o GlútenLac</h3><p>Encontre produtos, estabelecimentos e receitas com informações para alimentação sem glúten e sem lactose. Confira sempre a origem dos dados, ingredientes e alertas de alergênicos.</p><ol><li><strong>Informe sua região:</strong> use o GPS ou escolha cidade e estado.</li><li><strong>Pesquise:</strong> encontre produtos, comércios e restaurantes com indicação de opções sem glúten e/ou sem lactose.</li><li><strong>Compare:</strong> consulte preços quando houver registros verificados e vigentes.</li><li><strong>Salve:</strong> reúna produtos e receitas na lista Salvos.</li><li><strong>Contribua:</strong> envie produtos, ofertas, experiências e avaliações para revisão antes da publicação.</li><li><strong>Confirme:</strong> verifique rótulos, ingredientes, traços e procedimentos com o fabricante ou estabelecimento para as duas restrições.</li></ol></div></section>}
       {page==="admin"&&isAdmin&&<div className="admin-route"><AdminPage onAdminChange={setIsAdmin}/></div>}
     </main>
     <footer><a className="brand footer-brand" href="#inicio"><img className="brand-image" src="/brand-logo.svg" alt="GlútenLac" /></a><span>Informação clara. Escolhas conscientes.</span><span>© {new Date().getFullYear()} GlútenLac</span></footer>
