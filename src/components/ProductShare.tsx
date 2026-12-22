@@ -13,11 +13,11 @@ type Props = { product: ShareProduct; onClose: () => void };
 
 export default function ProductShare({ product, onClose }: Props) {
   const shareUrl = `${window.location.origin}/?sharedProduct=${encodeURIComponent(product.id)}&v=2`;
-  const message = `Olha este produto no Glúten Zero: ${product.name}${product.brand ? " — " + product.brand : ""}${product.quantity ? " (" + product.quantity + ")" : ""}. Confira as informações e conheça o aplicativo: ${shareUrl}`;
+  const message = `Olha este produto no GlútenLac: ${product.name}${product.brand ? " — " + product.brand : ""}${product.quantity ? " (" + product.quantity + ")" : ""}. Confira as informações e conheça o aplicativo: ${shareUrl}`;
 
   async function nativeShare() {
     if (navigator.share) {
-      try { await navigator.share({ title: `${product.name} | Glúten Zero`, text: message, url: shareUrl }); }
+      try { await navigator.share({ title: `${product.name} | GlútenLac`, text: message, url: shareUrl }); }
       catch (error) { if (error instanceof Error && error.name !== "AbortError") console.error("Falha ao compartilhar:", error); }
       return;
     }
@@ -36,7 +36,7 @@ export default function ProductShare({ product, onClose }: Props) {
         <div className="share-product-image">{product.image_url ? <img src={product.image_url} alt={product.name}/> : <span>{product.name.slice(0,1).toUpperCase()}</span>}</div>
         <div><strong>{product.name}</strong><span>{product.brand || "Marca não informada"}{product.quantity ? " · " + product.quantity : ""}</span><small>Consulte a página do produto para conferir a fonte e as informações sobre glúten.</small></div>
       </div>
-      <div className="share-promo-strip"><strong>Mais informação na hora de escolher.</strong><span>Compartilhe o produto e convide outras pessoas a conhecer o Glúten Zero.</span></div>
+      <div className="share-promo-strip"><strong>Mais informação na hora de escolher.</strong><span>Compartilhe o produto e convide outras pessoas a conhecer o GlútenLac.</span></div>
       <div className="share-channel-grid">
         <button type="button" onClick={() => openShare(`https://wa.me/?text=${encodeURIComponent(message)}`)}><MessageCircle/>WhatsApp</button>
         <button type="button" onClick={() => openShare(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`)}><Facebook/>Facebook</button>
