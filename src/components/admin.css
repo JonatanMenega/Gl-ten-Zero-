@@ -62,3 +62,32 @@
 .metrics-footnote{margin:16px 0 0;color:#7a877e;font-size:11px;line-height:1.6}
 @media(max-width:850px){.metrics-rankings{grid-template-columns:1fr}.metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.metrics-grid{gap:9px}.metric-card{padding:13px}.metric-card>strong{font-size:25px}.metric-label{font-size:11px}.metrics-panel{padding:15px}}
+
+.agent-supervisor-panel{margin:24px 0 30px;padding:22px;border:1px solid #dce8dd;border-radius:18px;background:#f9fcf9}
+.agent-supervisor-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.agent-supervisor-heading h2{display:flex;align-items:center;gap:9px;margin:5px 0;color:#1d4932;font-size:21px}
+.agent-supervisor-heading p{margin:5px 0;color:#6d7d72;font-size:13px}
+.agent-supervisor-heading button{display:flex;align-items:center;gap:7px;padding:10px 13px;border:1px solid #cbdccb;border-radius:10px;background:#fff;color:#28583b;font-weight:700}
+.agent-supervisor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.agent-supervisor-card{padding:16px;border:1px solid #e0e9e1;border-radius:14px;background:#fff;min-width:0}
+.agent-supervisor-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.agent-supervisor-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#eaf3eb;color:#286443}
+.agent-supervisor-card h3{margin:12px 0 5px;color:#244b34;font-size:15px}
+.agent-supervisor-card p{margin:0;color:#66756b;font-size:12px;line-height:1.55}
+.agent-supervisor-meta{display:grid;gap:5px;margin-top:12px;color:#79877d;font-size:11px}
+.agent-supervisor-meta span{display:flex;align-items:center;gap:5px}
+.agent-status{padding:5px 8px;border-radius:999px;font-size:10px;font-weight:800;background:#edf2ee;color:#617168}
+.agent-status-healthy{background:#e7f5eb;color:#236b3d}.agent-status-warning{background:#fff4dc;color:#94640a}.agent-status-failed{background:#fdebea;color:#a3332b}.agent-status-running{background:#e8f1ff;color:#315c9a}
+.agent-supervisor-section{margin-top:16px;padding:17px;border:1px solid #e0e9e1;border-radius:14px;background:#fff}
+.agent-supervisor-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.agent-supervisor-section-title h3{display:flex;align-items:center;gap:8px;margin:0;color:#244b34;font-size:15px}
+.agent-supervisor-section-title b,.agent-supervisor-section-title span{color:#6d7d72;font-size:11px}
+.agent-alert,.agent-learning-note{padding:12px 0;border-top:1px solid #edf1ed}
+.agent-alert-top{display:flex;align-items:center;flex-wrap:wrap;gap:9px;color:#64736a;font-size:11px}
+.agent-alert-top small{margin-left:auto;color:#87928a}
+.agent-alert-severity{padding:4px 7px;border-radius:6px;font-weight:800}.severity-critical{background:#fdebea;color:#a3332b}.severity-warning{background:#fff4dc;color:#94640a}.severity-info{background:#e8f1ff;color:#315c9a}
+.agent-alert h4{margin:8px 0 4px;color:#314b39;font-size:13px}.agent-alert p,.agent-learning-note p{margin:0;color:#68776d;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.agent-learning-note b{display:block;margin-bottom:5px;color:#315b3e;font-size:12px}.agent-learning-note small{display:block;margin-top:6px;color:#7a877e;font-size:11px;line-height:1.5}
+.agent-supervisor-error{display:flex;align-items:center;gap:8px;padding:12px;border-radius:10px;background:#fff2ed;color:#9a3b2d;font-size:12px}
+.agent-supervisor-footnote{display:flex;align-items:flex-start;gap:7px;margin:14px 0 0;color:#77857b;font-size:11px;line-height:1.55}
+@media(max-width:620px){.agent-supervisor-panel{padding:15px}.agent-supervisor-heading{align-items:flex-start}.agent-supervisor-heading h2{font-size:18px}.agent-supervisor-grid{grid-template-columns:1fr}.agent-alert-top small{margin-left:0}}
