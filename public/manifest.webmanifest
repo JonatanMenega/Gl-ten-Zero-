@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Glúten Zero",
-  "short_name": "Glúten Zero",
-  "description": "Encontre produtos, estabelecimentos, receitas e informações para escolhas sem glúten.",
+  "name": "GlútenLac",
+  "short_name": "GlútenLac",
+  "description": "Encontre produtos, estabelecimentos, receitas e informações para escolhas sem glúten e sem lactose.",
   "lang": "pt-BR",
   "start_url": "/?origem=pwa",
   "scope": "/",
