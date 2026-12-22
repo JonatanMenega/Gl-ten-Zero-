@@ -205,7 +205,7 @@ export default function AccessGate({ children }: Props) {
   if (visitor && location) return <>{children(visitorId, location)}</>;
   if (session && location) return <>{children(session.user.id, location)}</>;
   return <GateShell>
-    <div className="gate-logo"><span>GZ</span><strong>Glúten<span>Lac</span></strong></div>
+    <div className="gate-logo"><img src="/icon.svg" alt="" /><strong>Glúten<span>Lac</span></strong></div>
     <div className="gate-step"><span className="step-number">01</span><span>Localização</span><i/><span className={location ? "step-done" : ""}>02 Conta</span></div>
     {!location ? <>
       <div className="gate-icon"><MapPin size={27}/></div>
