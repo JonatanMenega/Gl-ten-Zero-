@@ -60,7 +60,7 @@ export default function ShareLanding() {
         <button className="share-install-cta" type="button" onClick={installApp}><Download size={18}/> Instalar o GlútenLac <ArrowRight size={17}/></button>
         {installMessage&&<p className="share-install-message" role="status">{installMessage}</p>}
         {product.source_url&&<a className="share-source-link" href={product.source_url} target="_blank" rel="noreferrer">Consultar fonte do produto</a>}
-      </div> : <div className="share-landing-product"><span className="section-kicker">GLÚTEN ZERO</span><h1>Descubra produtos com mais informação.</h1><p>O link do produto não está disponível, mas você pode conhecer o aplicativo.</p><button className="share-install-cta" type="button" onClick={installApp}><Download size={18}/> Instalar o GlútenLac <ArrowRight size={17}/></button>
+      </div> : <div className="share-landing-product"><span className="section-kicker">GLÚTENLAC</span><h1>Descubra produtos com mais informação.</h1><p>O link do produto não está disponível, mas você pode conhecer o aplicativo.</p><button className="share-install-cta" type="button" onClick={installApp}><Download size={18}/> Instalar o GlútenLac <ArrowRight size={17}/></button>
       {installMessage&&<p className="share-install-message" role="status">{installMessage}</p>}</div>}
     </section>
     <footer className="share-landing-footer">O GlútenLac não substitui a leitura do rótulo nem a confirmação do fabricante.</footer>
