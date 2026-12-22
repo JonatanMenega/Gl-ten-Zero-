@@ -53,7 +53,7 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
   const radius=Math.min(radiusKm*1000,50000);
   const query=[
     "[out:json][timeout:25];(",
-    `nwr(around:${radius},${latitude},${longitude})[shop][name];`,
+    `nwr(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food|bakery)$"][name];`,
     `nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"][name];`,
     `nwr(around:${radius},${latitude},${longitude})["diet:gluten_free"~"^(yes|only|limited|designated)$"][name];`,
     `nwr(around:${radius},${latitude},${longitude})["gluten_free"~"^(yes|only|limited|designated)$"][name];`,
@@ -73,7 +73,7 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
     const host=endpoint.split("/")[2];
     const response=await fetch(endpoint+"?data="+encodeURIComponent(query),{
       method:"GET",headers:{"Accept":"application/json","User-Agent":"GlutenLac/1.0 (public directory search)"},
-      signal:AbortSignal.timeout(12000)
+      signal:AbortSignal.timeout(20000)
     });
     if(!response.ok)throw new Error(host+" HTTP "+response.status);
     const raw=await response.text();
@@ -159,7 +159,9 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
   const merged=[...geoPlaces,...osmPlaces];
   const seen=new Set<string>();
   const places=merged.filter(place=>{
-    const key=place.location.latitude.toFixed(5)+","+place.location.longitude.toFixed(5);
+    // Preserva estabelecimentos diferentes no mesmo shopping ou prédio.
+    const normalizedName=place.displayName.text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g," ").trim();
+    const key=normalizedName+"|"+place.location.latitude.toFixed(4)+","+place.location.longitude.toFixed(4);
     if(seen.has(key))return false;
     seen.add(key);return true;
   }).slice(0,200);
