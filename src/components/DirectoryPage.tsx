@@ -404,7 +404,11 @@ export default function DirectoryPage({ location, onLocationChange }: { location
       // disponibilidade de opções sem glúten ainda não foi confirmada.
       // Essa informação é exibida como status no cartão, sem ocultar o local.
       const commercialFoodStore=["market","bakery","health_store","food_supplier"].includes(place.establishment_type);
-      const hasGlutenSignal=!place.external || explicitGlutenName || googleGlutenSearchMatch || commercialFoodStore;
+      // O diretório também precisa mostrar restaurantes comuns encontrados no mapa.
+      // A presença no mapa não significa que ofereçam comida sem glúten; o cartão
+      // mantém o aviso para o usuário confirmar ingredientes e contaminação cruzada.
+      const commercialRestaurant=place.establishment_type==="restaurant";
+      const hasGlutenSignal=!place.external || explicitGlutenName || googleGlutenSearchMatch || commercialFoodStore || commercialRestaurant;
       return matchesKind&&matchesTerm&&hasGlutenSignal;
     }).map(place=>{
       // Recalcular a distância sempre com a localização atual; não confiar no valor
