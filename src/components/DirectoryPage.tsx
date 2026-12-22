@@ -93,7 +93,7 @@ function externalToPlace(place:GooglePlace, location:UserLocality):Establishment
 }
 async function searchNearbyOpenStreetMap(location:UserLocality,radiusKm:number):Promise<{places:Establishment[];glutenSearchStatus:string}> {
   const params=new URLSearchParams({latitude:String(location.latitude),longitude:String(location.longitude),radiusKm:String(radiusKm)});const response=await fetch(`/api/places?${params.toString()}`,{method:"GET",headers:{Accept:"application/json"},signal:AbortSignal.timeout(30000)});
-  const data=await response.json() as {places?:GooglePlace[];glutenMatches?:Array<{placeId:string;searchTerms:string[]}>;glutenSearchDiagnostics?:Array<{query:string;ok:boolean;count:number;error?:string|null}>;source?:string;notice?:string;error?:string};if(!response.ok)throw new Error(data.error||"O OpenStreetMap não conseguiu concluir a busca.");
+  const raw=await response.text();let data:{places?:GooglePlace[];glutenMatches?:Array<{placeId:string;searchTerms:string[]}>;glutenSearchDiagnostics?:Array<{query:string;ok:boolean;count:number;error?:string|null}>;source?:string;notice?:string;error?:string};try{data=JSON.parse(raw) as typeof data;}catch{throw new Error("O serviço de mapas retornou uma resposta inválida. Tente novamente em instantes.");}if(!response.ok)throw new Error(data.error||"O OpenStreetMap não conseguiu concluir a busca.");
   const matches=new Map((data.glutenMatches||[]).map(match=>[match.placeId,match.searchTerms]));
   const places=(data.places||[]).map(place=>externalToPlace({...place,glutenSearchTerms:matches.get(place.id)||[]},location)).filter((place):place is Establishment=>Boolean(place)).sort((a,b)=>{
     const aMatch=a.public_details?.startsWith("Busca sem glúten:")?0:1;
