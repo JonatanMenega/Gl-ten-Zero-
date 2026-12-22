@@ -160,7 +160,7 @@ export default function AdminPage({ onAdminChange }: Props) {
         </button>
       </div>
       <AgentSupervisorPanel />
-      {message && <p className="admin-message" role="status">{message}</p>
+      {message && <p className="admin-message" role="status">{message}</p>}
       {loading && <p className="admin-empty">Carregando contribuições…</p>}
       {!loading && grouped.length === 0 && <div className="admin-empty">Nenhuma contribuição pendente. A fila está em dia.</div>}
       <div className="admin-list">
