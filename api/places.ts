@@ -6,7 +6,7 @@ type VercelResponse = { status(code:number): VercelResponse; json(body:unknown):
 
 async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:number,res:VercelResponse) {
   const radius=Math.min(radiusKm*1000,50000);
-  const query=`[out:json][timeout:3];(nwr(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food)$"];nwr(around:${radius},${latitude},${longitude})[shop=bakery];nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];);out center tags;`;
+  const query=`[out:json][timeout:8];(nwr(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food)$"];nwr(around:${radius},${latitude},${longitude})[shop=bakery];nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];);out center tags;`;
   const endpoints=[
     "https://overpass.private.coffee/api/interpreter",
     "https://overpass-api.de/api/interpreter",
@@ -20,11 +20,21 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
       const response=await fetch(url,{
         method:"GET",
         headers:{"Accept":"application/json","User-Agent":"GlutenZero/1.0 (community establishment directory)"},
-        signal:AbortSignal.timeout(2800)
+        signal:AbortSignal.timeout(10000)
       });
       if(!response.ok){lastError="Servidor de mapas respondeu HTTP "+response.status+".";continue;}
-      const payload=await response.json() as {elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>};
-      if(!Array.isArray(payload.elements)){lastError="Resposta inválida do servidor de mapas.";continue;}
+      const raw=await response.text();
+      // Overpass pode devolver XML/HTML em situações de sobrecarga ou erro,
+      // mesmo quando a consulta solicita JSON. Não tentar fazer JSON.parse às cegas.
+      const trimmed=raw.trim();
+      if(!trimmed.startsWith("{")){
+        lastError="Servidor de mapas devolveu uma resposta não JSON (HTTP "+response.status+").";
+        continue;
+      }
+      let payload:{elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>};
+      try{payload=JSON.parse(trimmed) as typeof payload;}
+      catch{lastError="Servidor de mapas devolveu JSON inválido.";continue;}
+      if(!Array.isArray(payload.elements)){lastError="Resposta JSON sem lista de estabelecimentos.";continue;}
       data=payload;
       break;
     }catch(error){
