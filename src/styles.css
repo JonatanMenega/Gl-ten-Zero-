@@ -924,3 +924,27 @@ body {
 
 .diet-preferences-trigger{border:1px solid #d6e6ee;background:#eff8fc;color:#176b91;border-radius:9px;padding:10px 13px;font-size:11px;font-weight:800;white-space:nowrap}.dietary-modal{max-width:520px}.dietary-options{display:grid;gap:12px;margin:22px 0}.dietary-options label{display:flex;align-items:center;gap:13px;border:1px solid #dfe8e0;border-radius:12px;padding:16px;cursor:pointer}.dietary-options input{width:20px;height:20px;accent-color:#176b4a}.dietary-options span{display:grid;gap:4px}.dietary-options strong{color:#264b38;font-size:14px}.dietary-options small{color:#718274;font-size:11px}.dietary-safety-note{font-size:11px;line-height:1.6;color:#8b6a30;background:#fff8e8;border:1px solid #f0e4c8;border-radius:9px;padding:12px}.diet-preferences-trigger:focus-visible{outline:3px solid #83b99a;outline-offset:3px}@media(max-width:760px){.diet-preferences-trigger{padding:8px 9px;font-size:10px}}
 .dietary-establishment-status{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}.dietary-establishment-status span{display:inline-flex;padding:5px 8px;border-radius:6px;background:#f2f7f4;color:#526d5b;font-size:10px;font-weight:700;border:1px solid #e0eae2}
+
+
+/* Menu móvel com rótulo explícito para facilitar a localização da navegação */
+@media (max-width: 760px) {
+  .topbar .mobile-menu {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    min-height: 40px !important;
+    padding: 9px 12px !important;
+    background: #073b20 !important;
+    color: #ffffff !important;
+    border: 2px solid #b8ed18 !important;
+    border-radius: 10px !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    position: relative !important;
+    z-index: 10001 !important;
+  }
+  .topbar .mobile-menu span { display: inline !important; }
+}
