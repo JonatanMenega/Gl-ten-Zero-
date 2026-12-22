@@ -12,27 +12,27 @@ export default function DownloadLanding() {
   const [message,setMessage]=useState("");
 
   useEffect(()=>{
-    const readPrompt=()=>setPrompt((window as Window & {__glutenlacInstallPrompt?:InstallPrompt}).__glutenlacInstallPrompt||null);
+    const readPrompt=()=>setPrompt((window as Window & {__gzInstallPrompt?:InstallPrompt}).__gzInstallPrompt||null);
     const onAvailable=()=>readPrompt();
     const onInstalled=()=>{setInstalled(true);setPrompt(null);setMessage("GlútenLac instalado com sucesso! Procure o ícone na tela inicial.");};
     readPrompt();
-    window.addEventListener("glutenlac:install-prompt-available",onAvailable);
-    window.addEventListener("glutenlac:app-installed",onInstalled);
+    window.addEventListener("gz:install-prompt-available",onAvailable);
+    window.addEventListener("gz:app-installed",onInstalled);
     window.addEventListener("appinstalled",onInstalled);
     return ()=>{
-      window.removeEventListener("glutenlac:install-prompt-available",onAvailable);
-      window.removeEventListener("glutenlac:app-installed",onInstalled);
+      window.removeEventListener("gz:install-prompt-available",onAvailable);
+      window.removeEventListener("gz:app-installed",onInstalled);
       window.removeEventListener("appinstalled",onInstalled);
     };
   },[]);
 
   async function install() {
-    const deferred=(window as Window & {__glutenlacInstallPrompt?:InstallPrompt}).__glutenlacInstallPrompt||prompt;
+    const deferred=(window as Window & {__gzInstallPrompt?:InstallPrompt}).__gzInstallPrompt||prompt;
     if(deferred) {
       try {
         await deferred.prompt();
         const choice=await deferred.userChoice;
-        (window as Window & {__glutenlacInstallPrompt?:InstallPrompt}).__glutenlacInstallPrompt=undefined;
+        (window as Window & {__gzInstallPrompt?:InstallPrompt}).__gzInstallPrompt=undefined;
         setPrompt(null);
         setMessage(choice.outcome==="accepted"?"Instalação aceita. Aguarde o GlútenLac aparecer na tela inicial.":"Instalação cancelada. Você pode tentar novamente quando o navegador oferecer a opção.");
       } catch {
