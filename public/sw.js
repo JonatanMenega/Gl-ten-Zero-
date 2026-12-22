@@ -1,11 +1,11 @@
-const CACHE_NAME = "gluten-zero-shell-v3";
+const CACHE_NAME = "glutenlac-shell-v4";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => cache.addAll(APP_SHELL))
-      .catch(error => console.error("Glúten Zero: falha ao preparar cache offline", error))
+      .catch(error => console.error("GlútenLac: falha ao preparar cache offline", error))
   );
   self.skipWaiting();
 });
@@ -36,7 +36,7 @@ self.addEventListener("fetch", event => {
         return response;
       } catch {
         return (await caches.match(request)) || (await caches.match("/")) ||
-          new Response("Glúten Zero está temporariamente indisponível offline.", {
+          new Response("GlútenLac está temporariamente indisponível offline.", {
             status: 503,
             headers: { "Content-Type": "text/plain; charset=utf-8" }
           });
