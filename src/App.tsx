@@ -258,7 +258,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
       </section>
 
       </>}
-      {page==="onde-encontrar"&&<div className="page-sector sector-places"><DirectoryPage location={activeLocation} onLocationChange={setActiveLocation}/></div>}
+      {page==="onde-encontrar"&&<div className="page-sector sector-places"><DirectoryPage location={activeLocation} onLocationChange={setActiveLocation} dietPreferences={dietPreferences}/></div>}
       {(page==="receitas"||page==="salvos")&&<div className="page-sector sector-recipes"><RecipesPage userId={userId} savedIds={savedRecipes} onlySaved={page==="salvos"} onSavedChange={setSavedRecipes}/></div>}
       {page==="contribuicoes"&&<div className="page-sector sector-community"><CommunityPage userId={userId}/></div>}
       {page==="avaliacoes"&&<div className="page-sector sector-reviews"><ReviewsPage userId={userId}/></div>}
