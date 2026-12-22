@@ -189,7 +189,7 @@ export default function AccessGate({ children }: Props) {
         if (data.session) {
           setSession(data.session);
           setVisitor(false);
-          setMessage("Conta criada e acesso liberado. Bem-vindo ao Glúten Zero!");
+          setMessage("Conta criada e acesso liberado. Bem-vindo ao GlútenLac!");
         } else {
           setMessage("O cadastro foi recebido, mas o Supabase não liberou uma sessão. Confira se a opção de confirmação de e-mail continua desativada no projeto e tente entrar.");
         }
@@ -205,7 +205,7 @@ export default function AccessGate({ children }: Props) {
   if (visitor && location) return <>{children(visitorId, location)}</>;
   if (session && location) return <>{children(session.user.id, location)}</>;
   return <GateShell>
-    <div className="gate-logo"><span>GZ</span><strong>glúten<span>zero</span></strong></div>
+    <div className="gate-logo"><span>GZ</span><strong>Glúten<span>Lac</span></strong></div>
     <div className="gate-step"><span className="step-number">01</span><span>Localização</span><i/><span className={location ? "step-done" : ""}>02 Conta</span></div>
     {!location ? <>
       <div className="gate-icon"><MapPin size={27}/></div>
@@ -245,5 +245,5 @@ export default function AccessGate({ children }: Props) {
 }
 
 function GateShell({ children }: { children: ReactNode }) {
-  return <main className="gate-page"><section className="gate-card">{children}</section><footer className="gate-footer">Glúten Zero · Informação clara. Escolhas conscientes.</footer></main>;
+  return <main className="gate-page"><section className="gate-card">{children}</section><footer className="gate-footer">GlútenLac · Seu guia sem glúten e sem lactose.</footer></main>;
 }
