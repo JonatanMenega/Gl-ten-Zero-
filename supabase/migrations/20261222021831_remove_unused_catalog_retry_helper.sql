@@ -1,0 +1,1 @@
+drop function if exists public.trigger_glutenlac_catalog_sync();
