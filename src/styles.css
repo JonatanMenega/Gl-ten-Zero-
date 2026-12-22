@@ -948,3 +948,33 @@ body {
   }
   .topbar .mobile-menu span { display: inline !important; }
 }
+
+
+/* Botão MENU sempre evidente no cabeçalho móvel */
+@media (max-width: 760px) {
+  .topbar { gap: 8px !important; }
+  .topbar .top-actions { gap: 5px !important; min-width: 0 !important; flex: 0 0 auto !important; }
+  .topbar .account-exit,
+  .topbar .diet-preferences-trigger { display: none !important; }
+  .topbar .mobile-menu {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    min-width: 82px !important;
+    min-height: 42px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    padding: 10px 13px !important;
+    border: 2px solid #d6f52b !important;
+    border-radius: 11px !important;
+    background: #f28a00 !important;
+    color: #ffffff !important;
+    font-size: 13px !important;
+    font-weight: 900 !important;
+    letter-spacing: .5px !important;
+    box-shadow: 0 3px 10px #001b0c55 !important;
+    position: relative !important;
+    z-index: 10001 !important;
+  }
+  .topbar .mobile-menu span { display: inline !important; }
+}
