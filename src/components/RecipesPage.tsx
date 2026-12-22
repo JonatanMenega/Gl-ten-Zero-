@@ -32,7 +32,7 @@ export default function RecipesPage({userId,savedIds,onSavedChange,onlySaved=fal
    try{localStorage.setItem(key,JSON.stringify([...current,...fresh]));setAdded(ids=>ids.includes(recipe.id)?ids:[...ids,recipe.id]);setNotice(fresh.length?fresh.length+" ingrediente(s) adicionado(s) à sua lista de compras.":"Os ingredientes desta receita já estão na sua lista.");}catch{setNotice("Não foi possível salvar a lista neste dispositivo.")}
  }
  return <section className="recipes-page" id="receitas">
-  <div className="recipes-hero"><div className="recipes-icon"><Utensils size={25}/></div><span className="section-kicker">COZINHE BEM, GASTE COM INTELIGÊNCIA</span><h2>Receitas sem glúten e sem lactose</h2><p>Ideias práticas com ingredientes simples, com filtros para suas restrições. Encontre um prato, confira os ingredientes e envie o que falta para sua lista de compras.</p></div>
+  <div className="recipes-hero"><div className="recipes-icon"><Utensils size={25}/></div><span className="section-kicker">COZINHE BEM, GASTE COM INTELIGÊNCIA</span><h2>Receitas com opções sem glúten e sem lactose</h2><p>Ideias práticas com ingredientes simples, com filtros para suas restrições. Encontre um prato, confira os ingredientes e envie o que falta para sua lista de compras.</p></div>
   <label className="recipes-search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar prato ou ingrediente..." aria-label="Buscar receitas por prato ou ingrediente"/></label>
   <div className="recipes-filters">{categories.map(c=><button type="button" key={c} className={category===c?"selected":""} onClick={()=>setCategory(c)}>{c}</button>)}</div>
   {notice&&<p className="recipes-notice" role="status">{notice}</p>}
