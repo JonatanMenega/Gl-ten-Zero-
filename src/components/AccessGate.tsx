@@ -8,12 +8,37 @@ import type { Session } from "@supabase/supabase-js";
 type Props = { children: (userId: string, location: UserLocality) => ReactNode };
 type CitySuggestion = { label:string; city:string; state:string; latitude:number; longitude:number; neighborhood:string|null };
 
+const SAVED_LOCATION_KEY = "gz:authorized-location";
+function readSavedLocation(): UserLocality | null {
+  try {
+    const raw = localStorage.getItem(SAVED_LOCATION_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as Partial<UserLocality>;
+    if (typeof value.latitude !== "number" || typeof value.longitude !== "number" ||
+        !Number.isFinite(value.latitude) || !Number.isFinite(value.longitude) ||
+        value.latitude < -90 || value.latitude > 90 || value.longitude < -180 || value.longitude > 180 ||
+        (value.latitude === 0 && value.longitude === 0)) return null;
+    return {
+      latitude: value.latitude, longitude: value.longitude,
+      accuracy: Number.isFinite(value.accuracy) ? Number(value.accuracy) : 0,
+      city: typeof value.city === "string" ? value.city : null,
+      state: typeof value.state === "string" ? value.state : null,
+      neighborhood: typeof value.neighborhood === "string" ? value.neighborhood : null,
+    };
+  } catch { return null; }
+}
+function saveLocation(location: UserLocality | null) {
+  if (!location || !Number.isFinite(location.latitude) || !Number.isFinite(location.longitude) ||
+      (location.latitude === 0 && location.longitude === 0)) return;
+  try { localStorage.setItem(SAVED_LOCATION_KEY, JSON.stringify(location)); } catch { /* storage unavailable */ }
+}
+
 export default function AccessGate({ children }: Props) {
   const [session, setSession] = useState<Session | null>(null);
   const [visitor, setVisitor] = useState(false);
   const [visitorId] = useState(() => { try { let id=localStorage.getItem("gz:visitor-id"); if(!id){id="visitor-"+crypto.randomUUID();localStorage.setItem("gz:visitor-id",id);} return id; } catch { return "visitor-session"; } });
   const [loading, setLoading] = useState(true);
-  const [location, setLocation] = useState<UserLocality | null>(null);
+  const [location, setLocation] = useState<UserLocality | null>(() => readSavedLocation());
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"signup" | "login">("signup");
@@ -29,15 +54,15 @@ export default function AccessGate({ children }: Props) {
   const [manualLocation, setManualLocation] = useState(false);
 
   useEffect(() => {
-    if (!supabase) { const params=new URLSearchParams(window.location.search); const register=params.has("cadastro"); const login=params.has("login"); if(register||login){setMode(login?"login":"signup");setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}else{setVisitor(true);setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});} setLoading(false); return; }
+    if (!supabase) { const params=new URLSearchParams(window.location.search); const register=params.has("cadastro"); const login=params.has("login"); if(register||login){setMode(login?"login":"signup");setLocation(current=>current||{latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}else{setVisitor(true);setLocation(current=>current||{latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});} setLoading(false); return; }
     let active = true;
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (active) { setSession(nextSession); if(nextSession) setVisitor(false); else if(!new URLSearchParams(window.location.search).has("cadastro")&&!new URLSearchParams(window.location.search).has("login")) { setVisitor(true); setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null}); } }
+      if (active) { setSession(nextSession); if(nextSession) { setVisitor(false); setLocation(current=>current||readSavedLocation()); } else if(!new URLSearchParams(window.location.search).has("cadastro")&&!new URLSearchParams(window.location.search).has("login")) { setVisitor(true); setLocation(current=>current||{latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null}); } }
     });
     supabase.auth.getSession()
       .then(({ data: sessionData, error: sessionError }) => {
         if (sessionError) throw sessionError;
-        if (active) { setSession(sessionData.session); const params=new URLSearchParams(window.location.search); const register=params.has("cadastro"); const login=params.has("login"); if(register||login){setMode(login?"login":"signup");setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}else if(!sessionData.session){setVisitor(true);setLocation({latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});} }
+        if (active) { setSession(sessionData.session); const params=new URLSearchParams(window.location.search); const register=params.has("cadastro"); const login=params.has("login"); if(register||login){setMode(login?"login":"signup");setLocation(current=>current||{latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});}else if(sessionData.session){setLocation(current=>current||readSavedLocation());}else{setVisitor(true);setLocation(current=>current||{latitude:0,longitude:0,accuracy:0,city:null,state:null,neighborhood:null});} }
       })
       .catch((sessionError: unknown) => {
         if (active) setError(sessionError instanceof Error
@@ -52,6 +77,8 @@ export default function AccessGate({ children }: Props) {
       data.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => { saveLocation(location); }, [location]);
 
   useEffect(() => {
     if (!supabase || !session || !location || (location.accuracy===0&&!location.city)) return;
