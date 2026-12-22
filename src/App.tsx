@@ -59,6 +59,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
   const preferenceKey = "glutenlac:dietary-preferences";
   const [dietPreferences,setDietPreferences] = useState<DietPreference[]>(()=>storage.read<DietPreference[]>(preferenceKey,[]));
   const [preferencesOpen,setPreferencesOpen] = useState(()=>!storage.read<boolean>("glutenlac:dietary-onboarding-complete",false));
+  useEffect(()=>{if(!supabase||userId.startsWith("visitor-")||storage.read<boolean>("glutenlac:dietary-onboarding-complete",false))return;let active=true;void supabase.from("profiles").select("dietary_preferences").eq("id",userId).maybeSingle().then(({data})=>{if(!active||!data?.dietary_preferences?.length)return;const saved=(data.dietary_preferences as string[]).filter((x):x is DietPreference=>x==="gluten"||x==="lactose");if(saved.length){setDietPreferences(saved);storage.write(preferenceKey,saved);storage.write("glutenlac:dietary-onboarding-complete",true);setPreferencesOpen(false);}});return()=>{active=false;};},[userId]);
   const [activeLocation,setActiveLocation]=useState<UserLocality>(location);
   const saveDietPreferences = (next:DietPreference[]) => {
     const clean = Array.from(new Set(next)).filter(value=>value==="gluten"||value==="lactose");
