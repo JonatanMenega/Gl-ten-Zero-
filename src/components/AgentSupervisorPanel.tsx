@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, AlertTriangle, Bot, CheckCircle2, Clock3, RefreshCw, ShieldAlert, Sparkles } from "lucide-react";
+import { AlertTriangle, Bot, CheckCircle2, Clock3, RefreshCw, ShieldAlert, Sparkles } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 type Agent = { agent_key:string; display_name:string; mission:string; enabled:boolean; run_interval_minutes:number; last_run_at:string|null; last_status:string; updated_at:string };
