@@ -123,7 +123,7 @@ async function searchGeoapify(latitude:number,longitude:number,radiusKm:number,k
       websiteUri:String(p.website||contact.website||raw.website||"")||undefined,
       regularOpeningHours:p.opening_hours?{weekdayDescriptions:[String(p.opening_hours)]}:undefined,
       glutenSearchTerms:["Geoapify: filtro gluten_free (dados públicos OpenStreetMap)"]
-    } satisfies Place;
+    } as Place;
   }).filter((p):p is Place=>Boolean(p));
 }
 
