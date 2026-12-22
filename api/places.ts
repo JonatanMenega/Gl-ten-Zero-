@@ -7,7 +7,7 @@ type Place = {
   location:{latitude:number;longitude:number}; types:string[]; googleMapsUri:string;
   addressComponents:Array<{longText:string;shortText?:string;types:string[]}>;
   nationalPhoneNumber?:string; websiteUri?:string;
-  regularOpeningHours?:{weekdayDescriptions:string[]}; glutenSearchTerms?:string[];
+  regularOpeningHours?:{weekdayDescriptions:string[]}; glutenSearchTerms?:string[]; lactoseSearchTerms?:string[];
 };
 type OverpassPayload = {elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>};
 
@@ -30,6 +30,8 @@ function toPlace(element:NonNullable<OverpassPayload["elements"]>[number]):Place
   const address=[street,tags["addr:suburb"],tags["addr:city"],tags["addr:state"]].filter(Boolean).join(", ");
   const glutenValue=(tags["diet:gluten_free"]||tags.gluten_free||"").toLowerCase();
   const glutenSearchTerms=["yes","only","limited","designated"].includes(glutenValue)?["OpenStreetMap: "+(tags["diet:gluten_free"]?"diet:gluten_free":"gluten_free")+"="+glutenValue]:undefined;
+  const lactoseValue=(tags["diet:lactose_free"]||tags.lactose_free||"").toLowerCase();
+  const lactoseSearchTerms=["yes","only","limited","designated"].includes(lactoseValue)?["OpenStreetMap: "+(tags["diet:lactose_free"]?"diet:lactose_free":"lactose_free")+"="+lactoseValue]:undefined;
   return {
     id:"osm-"+element.type+"-"+element.id,sourceName:"OpenStreetMap",displayName:{text:name},
     formattedAddress:address||[tags["addr:city"],tags["addr:state"]].filter(Boolean).join(", ")||"Endereço não informado",
@@ -53,7 +55,7 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
     nwr(around:${radius},${latitude},${longitude})[shop][name];
     nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"][name];
     nwr(around:${radius},${latitude},${longitude})["diet:gluten_free"~"^(yes|only|limited|designated)$"][name];
-    nwr(around:${radius},${latitude},${longitude})["gluten_free"~"^(yes|only|limited|designated)$"][name];
+    nwr(around:${radius},${latitude},${longitude})["gluten_free"~"^(yes|only|limited|designated)$"][name];\n    nwr(around:${radius},${latitude},${longitude})["diet:lactose_free"~"^(yes|only|limited|designated)$"][name];\n    nwr(around:${radius},${latitude},${longitude})["lactose_free"~"^(yes|only|limited|designated)$"][name];
   );out center;`;
   const endpoints=[
     "https://overpass-api.de/api/interpreter",
@@ -66,7 +68,7 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
   const attempts=endpoints.map(async endpoint=>{
     const host=endpoint.split("/")[2];
     const response=await fetch(endpoint+"?data="+encodeURIComponent(query),{
-      method:"GET",headers:{"Accept":"application/json","User-Agent":"GlutenZero/1.0 (public directory search)"},
+      method:"GET",headers:{"Accept":"application/json","User-Agent":"GlutenLac/1.0 (public directory search)"},
       signal:AbortSignal.timeout(12000)
     });
     if(!response.ok)throw new Error(host+" HTTP "+response.status);
@@ -145,7 +147,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
   }else{
     diagnostics.push({query:"Geoapify — chave ainda não configurada",ok:false,count:0,error:"Configure GEOAPIFY_API_KEY nas variáveis de ambiente da Vercel para ativar a busca especializada."});
   }
-  try{osmPlaces=await searchOpenStreetMap(latitude,longitude,radiusKm);diagnostics.push({query:"OpenStreetMap — diretório geral e tags sem glúten",ok:true,count:osmPlaces.length});}
+  try{osmPlaces=await searchOpenStreetMap(latitude,longitude,radiusKm);diagnostics.push({query:"OpenStreetMap — diretório geral e tags sem glúten e sem lactose",ok:true,count:osmPlaces.length});}
   catch(error){diagnostics.push({query:"OpenStreetMap — diretório geral e tags sem glúten",ok:false,count:0,error:error instanceof Error?error.message:String(error)});}
   const merged=[...geoPlaces,...osmPlaces];
   const seen=new Set<string>();
@@ -162,10 +164,10 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
   const glutenMatches=places.filter(place=>place.glutenSearchTerms?.length).map(place=>({placeId:place.id,searchTerms:place.glutenSearchTerms||[]}));
   res.setHeader("Cache-Control","private, no-store");
   return res.status(200).json({
-    places,glutenMatches,glutenSearchDiagnostics:diagnostics,
+    places,glutenMatches,lactoseMatches:places.filter(place=>place.lactoseSearchTerms?.length).map(place=>({placeId:place.id,searchTerms:place.lactoseSearchTerms||[]})),glutenSearchDiagnostics:diagnostics,
     source:geoKey?"Geoapify + OpenStreetMap":"OpenStreetMap",
     notice:geoKey
-      ?"Busca combinada em dados públicos do Geoapify/OpenStreetMap, priorizando locais com marcação gluten_free. A marcação não garante preparo seguro contra contaminação cruzada."
+      ?"Busca combinada em dados públicos do Geoapify/OpenStreetMap, priorizando locais com marcações gluten_free/lactose_free. A marcação não garante preparo seguro contra contaminação cruzada."
       :"Busca no OpenStreetMap. A busca especializada Geoapify será ativada quando GEOAPIFY_API_KEY for configurada. Confirme diretamente ingredientes e prevenção de contaminação cruzada."
   });
 }
