@@ -8,9 +8,12 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
   const radius=Math.min(radiusKm*1000,50000);
   const query=`[out:json][timeout:20];(node(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food|bakery)$"];way(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food|bakery)$"];relation(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food|bakery)$"];node(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];way(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];relation(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];);out center;`;
   const endpoints=[
-    "https://overpass.private.coffee/api/interpreter",
     "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter"
+    "https://overpass.private.coffee/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.nchc.org.tw/api/interpreter",
+    "https://overpass.osm.ch/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
   ];
   let data:{elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>}|null=null;
   let lastError="Os servidores comunitários de mapas não responderam.";
@@ -30,8 +33,10 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
         continue;
       }
       if(!trimmed.startsWith("{")){
-        const detail=trimmed.replace(/<[^>]*>/g," ").replace(/\\s+/g," ").slice(0,180);
-        lastError="Resposta não JSON do servidor de mapas: "+(detail||"formato inesperado") ;
+        const remark=trimmed.match(/<remark[^>]*>([\\s\\S]*?)<\\/remark>/i)?.[1];
+        const title=trimmed.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1];
+        const detail=(remark||title||trimmed.replace(/<[^>]*>/g," ")).replace(/\\s+/g," ").trim().slice(0,240);
+        lastError="Servidor "+endpoint.split("/")[2]+" retornou XML/HTML"+(detail?": "+detail:" sem dados JSON.");
         continue;
       }
       let payload:{elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>};
