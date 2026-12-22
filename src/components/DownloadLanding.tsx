@@ -54,7 +54,7 @@ export default function DownloadLanding() {
   return <main className="download-landing">
     <header className="download-header"><a href="/" className="download-back"><ArrowLeft size={17}/> Voltar ao GlútenLac</a><img src="/brand-logo.svg" alt="GlútenLac"/></header>
     <section className="download-card">
-      <span className="section-kicker">LEVE O GLÚTEN ZERO COM VOCÊ</span>
+      <span className="section-kicker">LEVE O GLÚTENLAC COM VOCÊ</span>
       <h1>Instale o aplicativo no seu celular.</h1>
       <p className="download-lead">O GlútenLac funciona como aplicativo instalado (PWA) e também continua disponível pela web.</p>
       <button className="download-main-button" type="button" onClick={()=>void install()} disabled={installed}>
