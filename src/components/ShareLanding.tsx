@@ -43,11 +43,11 @@ export default function ShareLanding() {
   const slides = [
     { kicker:"PRODUTO COMPARTILHADO", title:product?.name || "Descubra produtos com mais informação", body:product ? `${product.brand || "Marca não informada"}${product.quantity ? " · " + product.quantity : ""}` : "Veja informações, fontes e opções para comparar." },
     { kicker:"INFORMAÇÃO TRANSPARENTE", title:"Escolhas mais conscientes", body:product ? evidenceText(product.gluten_evidence) : "Consulte detalhes dos produtos e confira sempre o rótulo." },
-    { kicker:"CONHEÇA O APLICATIVO", title:"Glúten Zero", body:"Encontre produtos, acompanhe preços e compartilhe descobertas com a comunidade." }
+    { kicker:"CONHEÇA O APLICATIVO", title:"GlútenLac", body:"Encontre produtos, acompanhe preços e compartilhe descobertas com a comunidade." }
   ];
 
   return <main className="share-landing">
-    <header className="share-landing-header"><img src="/brand-logo.svg" alt="Glúten Zero"/><span>Informação clara. Escolhas conscientes.</span></header>
+    <header className="share-landing-header"><img src="/brand-logo.svg" alt="GlútenLac"/><span>Informação clara. Escolhas conscientes.</span></header>
     <section className="share-landing-card">
       {loading ? <p>Carregando produto…</p> : product ? <div className="share-landing-product">
         <div className="share-landing-image">{product.image_url ? <img src={product.image_url} alt={product.name}/> : <span>{product.name.slice(0,1).toUpperCase()}</span>}</div>
@@ -57,12 +57,12 @@ export default function ShareLanding() {
         {slide===1&&<div className="share-landing-evidence"><ShieldCheck size={17}/>{evidenceText(product.gluten_evidence)}. Confira sempre a embalagem e as informações do fabricante.</div>}
         {slide===2&&<div className="share-landing-benefits"><span>Produtos e marcas</span><span>Fontes e informações</span><span>Ofertas e preços</span></div>}
         <div className="share-carousel-controls"><button type="button" onClick={()=>setSlide(s=>(s+2)%3)} aria-label="Slide anterior"><ChevronLeft/></button><div>{slides.map((_,i)=><button key={i} className={slide===i?"active":""} type="button" onClick={()=>setSlide(i)} aria-label={`Ir para slide ${i+1}`}/>)}</div><button type="button" onClick={()=>setSlide(s=>(s+1)%3)} aria-label="Próximo slide"><ChevronRight/></button></div>
-        <button className="share-install-cta" type="button" onClick={installApp}><Download size={18}/> Instalar o Glúten Zero <ArrowRight size={17}/></button>
+        <button className="share-install-cta" type="button" onClick={installApp}><Download size={18}/> Instalar o GlútenLac <ArrowRight size={17}/></button>
         {installMessage&&<p className="share-install-message" role="status">{installMessage}</p>}
         {product.source_url&&<a className="share-source-link" href={product.source_url} target="_blank" rel="noreferrer">Consultar fonte do produto</a>}
-      </div> : <div className="share-landing-product"><span className="section-kicker">GLÚTEN ZERO</span><h1>Descubra produtos com mais informação.</h1><p>O link do produto não está disponível, mas você pode conhecer o aplicativo.</p><button className="share-install-cta" type="button" onClick={installApp}><Download size={18}/> Instalar o Glúten Zero <ArrowRight size={17}/></button>
+      </div> : <div className="share-landing-product"><span className="section-kicker">GLÚTEN ZERO</span><h1>Descubra produtos com mais informação.</h1><p>O link do produto não está disponível, mas você pode conhecer o aplicativo.</p><button className="share-install-cta" type="button" onClick={installApp}><Download size={18}/> Instalar o GlútenLac <ArrowRight size={17}/></button>
       {installMessage&&<p className="share-install-message" role="status">{installMessage}</p>}</div>}
     </section>
-    <footer className="share-landing-footer">O Glúten Zero não substitui a leitura do rótulo nem a confirmação do fabricante.</footer>
+    <footer className="share-landing-footer">O GlútenLac não substitui a leitura do rótulo nem a confirmação do fabricante.</footer>
   </main>;
 }
