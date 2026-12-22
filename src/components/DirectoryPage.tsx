@@ -19,6 +19,9 @@ type Establishment = {
   opening_hours: string | null;
   gluten_category: "dedicated_gluten_free" | "controlled_cross_contact" | "gluten_free_options" | "availability_unconfirmed" | "shared_kitchen";
   gluten_details: string | null;
+  lactose_category?: "not_confirmed" | "no_lactose_options" | "lactose_free_options" | "both_confirmed";
+  gluten_cross_contact_control?: "unknown" | "controlled" | "not_controlled";
+  lactose_cross_contact_control?: "unknown" | "controlled" | "not_controlled";
   source_name: string;
   source_url: string;
   source_checked_at: string;
@@ -116,7 +119,7 @@ async function searchNearbyOpenStreetMap(location:UserLocality,radiusKm:number):
 
 type CitySuggestion = { label:string; city:string; state:string; country:string; latitude:number; longitude:number; neighborhood?:string|null };
 
-export default function DirectoryPage({ location, onLocationChange }: { location: UserLocality; onLocationChange?: (location:UserLocality)=>void }) {
+export default function DirectoryPage({ location, onLocationChange, dietPreferences = [] }: { location: UserLocality; onLocationChange?: (location:UserLocality)=>void; dietPreferences?: ("gluten"|"lactose")[] }) {
   const [currentLocation,setCurrentLocation]=useState<UserLocality>(location);
   const [refreshingLocation,setRefreshingLocation]=useState(false);
   const [locationReady,setLocationReady]=useState(false);
@@ -508,7 +511,7 @@ export default function DirectoryPage({ location, onLocationChange }: { location
         <div className="directory-card-top"><span className="directory-type">{typeLabel[place.establishment_type]}</span><span className="directory-pin"><MapPin size={15}/>{place.neighborhood?place.neighborhood+" · ":""}{place.city}/{place.state}</span></div>
         <h3><button type="button" className="directory-title-button" onClick={()=>{track(place,"establishment_click");setSelectedPlace(place);}}>{place.name}</button></h3>
         <div className={"gluten-status gluten-"+place.gluten_category}>{place.gluten_category==="dedicated_gluten_free"?<ShieldCheck size={16}/>:<Wheat size={16}/>}<span>{glutenLabel[place.gluten_category]}</span></div>
-        {place.gluten_details&&<p className="directory-details">{place.gluten_details}</p>}
+        {place.gluten_details&&<p className="directory-details">{place.gluten_details}</p>}<div className="dietary-establishment-status">{dietPreferences.includes("gluten")&&<span>Glúten: {place.gluten_category==="dedicated_gluten_free"||place.gluten_category==="controlled_cross_contact"?"Informação cadastrada — confirme os controles":"Não confirmado"}</span>}{dietPreferences.includes("lactose")&&<span>Lactose: {place.lactose_category==="lactose_free_options"||place.lactose_category==="both_confirmed"?"Opções cadastradas — confirme com o local":"Não confirmado"}</span>}</div>
         {place.public_details&&<p className="directory-details">{place.public_details}</p>}
         <div className="directory-meta">
           <a href={mapSearch(place)} onClick={()=>track(place,"map_click")} target="_blank" rel="noreferrer"><MapPin size={16}/><span>{addressOf(place)}</span></a>
