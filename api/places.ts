@@ -51,12 +51,16 @@ function toPlace(element:NonNullable<OverpassPayload["elements"]>[number]):Place
 
 async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:number):Promise<Place[]> {
   const radius=Math.min(radiusKm*1000,50000);
-  const query=`[out:json][timeout:25];(
-    nwr(around:${radius},${latitude},${longitude})[shop][name];
-    nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"][name];
-    nwr(around:${radius},${latitude},${longitude})["diet:gluten_free"~"^(yes|only|limited|designated)$"][name];
-    nwr(around:${radius},${latitude},${longitude})["gluten_free"~"^(yes|only|limited|designated)$"][name];\n    nwr(around:${radius},${latitude},${longitude})["diet:lactose_free"~"^(yes|only|limited|designated)$"][name];\n    nwr(around:${radius},${latitude},${longitude})["lactose_free"~"^(yes|only|limited|designated)$"][name];
-  );out center;`;
+  const query=[
+    "[out:json][timeout:25];(",
+    `nwr(around:${radius},${latitude},${longitude})[shop][name];`,
+    `nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"][name];`,
+    `nwr(around:${radius},${latitude},${longitude})["diet:gluten_free"~"^(yes|only|limited|designated)$"][name];`,
+    `nwr(around:${radius},${latitude},${longitude})["gluten_free"~"^(yes|only|limited|designated)$"][name];`,
+    `nwr(around:${radius},${latitude},${longitude})["diet:lactose_free"~"^(yes|only|limited|designated)$"][name];`,
+    `nwr(around:${radius},${latitude},${longitude})["lactose_free"~"^(yes|only|limited|designated)$"][name];`,
+    ");out center;"
+  ].join("\n");
   const endpoints=[
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
@@ -76,15 +80,18 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
     if(!raw.trim().startsWith("{"))throw new Error(host+" respondeu em formato não JSON.");
     const payload=JSON.parse(raw) as OverpassPayload;
     if(!Array.isArray(payload.elements)||payload.elements.length===0)throw new Error(host+" respondeu sem resultados.");
-    return payload.elements.map(toPlace).filter((p):p is Place=>Boolean(p));
+    const places=payload.elements.map(toPlace).filter((p):p is Place=>Boolean(p));
+    if(!places.length)throw new Error(host+" respondeu sem estabelecimentos nomeados.");
+    return places;
   });
   return await Promise.any(attempts);
 }
 
 async function searchGeoapify(latitude:number,longitude:number,radiusKm:number,key:string):Promise<Place[]> {
   const url=new URL("https://api.geoapify.com/v2/places");
+  // Buscar o diretório geral; filtrar por gluten_free aqui ocultava restaurantes
+  // sem essa tag, mesmo quando o usuário queria apenas descobrir estabelecimentos.
   url.searchParams.set("categories","catering,commercial");
-  url.searchParams.set("conditions","gluten_free");
   url.searchParams.set("filter",`circle:${longitude},${latitude},${Math.min(radiusKm*1000,50000)}`);
   url.searchParams.set("bias",`proximity:${longitude},${latitude}`);
   url.searchParams.set("limit","200");
