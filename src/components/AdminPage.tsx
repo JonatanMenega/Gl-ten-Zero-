@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Clock3, Image as ImageIcon, MessageSquareText, ShieldCheck, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import AgentSupervisorPanel from "./AgentSupervisorPanel";
 import "./admin.css";
 
 type QueueItem = {
@@ -158,7 +159,8 @@ export default function AdminPage({ onAdminChange }: Props) {
           <Clock3 size={16}/> {loading ? "Atualizando…" : "Atualizar fila"}
         </button>
       </div>
-      {message && <p className="admin-message" role="status">{message}</p>}
+      <AgentSupervisorPanel />
+      {message && <p className="admin-message" role="status">{message}</p>
       {loading && <p className="admin-empty">Carregando contribuições…</p>}
       {!loading && grouped.length === 0 && <div className="admin-empty">Nenhuma contribuição pendente. A fila está em dia.</div>}
       <div className="admin-list">
