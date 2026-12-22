@@ -50,7 +50,16 @@ const distanceBetween = (a:number,b:number,c:number,d:number) => {
 };
 const addressOf = (p:Establishment) => [p.address,p.neighborhood,p.city,p.state,p.postal_code,"Brasil"].filter(Boolean).join(", ");
 const mapSearch = (p:Establishment) => p.latitude!=null&&p.longitude!=null ? "https://www.openstreetmap.org/?mlat="+p.latitude+"&mlon="+p.longitude+"#map=18/"+p.latitude+"/"+p.longitude : "https://www.openstreetmap.org/search?query="+encodeURIComponent(p.name+", "+addressOf(p));
-const mapRoute = (p:Establishment, origin?:Pick<UserLocality,"latitude"|"longitude">) => p.latitude!=null&&p.longitude!=null&&origin ? "https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route="+origin.latitude+"%2C"+origin.longitude+"%3B"+p.latitude+"%2C"+p.longitude : "https://www.openstreetmap.org/search?query="+encodeURIComponent(p.name+", "+addressOf(p));
+const mapRoute = (p:Establishment, origin?:Pick<UserLocality,"latitude"|"longitude">) => {
+  // Google Maps Directions aceita endereço textual como destino; não depende
+  // de geocodificação prévia nem de chave da API para abrir a navegação.
+  const destination=p.latitude!=null&&p.longitude!=null
+    ? `${p.latitude},${p.longitude}`
+    : addressOf(p)||p.name;
+  const params=new URLSearchParams({api:"1",destination,travelmode:"driving"});
+  if(origin)params.set("origin",`${origin.latitude},${origin.longitude}`);
+  return "https://www.google.com/maps/dir/?"+params.toString();
+};
 const wazeRoute = (p:Establishment) => "https://waze.com/ul?"+(p.latitude!=null&&p.longitude!=null ? "ll="+p.latitude+"%2C"+p.longitude+"&navigate=yes" : "q="+encodeURIComponent(addressOf(p))+"&navigate=yes");
 function trafficAttribution() {
   const params=new URLSearchParams(window.location.search);
