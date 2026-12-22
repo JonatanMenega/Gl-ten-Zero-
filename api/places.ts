@@ -15,42 +15,30 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
     "https://overpass.osm.ch/api/interpreter",
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
   ];
-  let data:{elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>}|null=null;
-  let lastError="Os servidores comunitários de mapas não responderam.";
-  for(const endpoint of endpoints){
-    try{
-      // POST evita URLs de consulta longas e é o método recomendado pelo Overpass.
-      const response=await fetch(endpoint,{
-        method:"POST",
-        headers:{"Accept":"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","User-Agent":"GlutenZero/1.0 (community establishment directory)"},
-        body:new URLSearchParams({data:query}).toString(),
-        signal:AbortSignal.timeout(25000)
-      });
-      const raw=await response.text();
-      const trimmed=raw.trim();
-      if(!response.ok){
-        lastError="Servidor de mapas respondeu HTTP "+response.status+".";
-        continue;
-      }
-      if(!trimmed.startsWith("{")){
-        const remark=trimmed.match(/<remark[^>]*>([\\s\\S]*?)<\\/remark>/i)?.[1];
-        const title=trimmed.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1];
-        const detail=(remark||title||trimmed.replace(/<[^>]*>/g," ")).replace(/\\s+/g," ").trim().slice(0,240);
-        lastError="Servidor "+endpoint.split("/")[2]+" retornou XML/HTML"+(detail?": "+detail:" sem dados JSON.");
-        continue;
-      }
-      let payload:{elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>};
-      try{payload=JSON.parse(trimmed) as typeof payload;}
-      catch{lastError="Servidor de mapas devolveu JSON inválido.";continue;}
-      if(!Array.isArray(payload.elements)){lastError="Resposta JSON sem lista de estabelecimentos.";continue;}
-      data=payload;
-      break;
-    }catch(error){
-      lastError=error instanceof Error?error.message:"Falha de conexão com servidor de mapas.";
-    }
+  type OverpassPayload = {elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>};
+  const attempts=endpoints.map(async endpoint=>{
+    const response=await fetch(endpoint,{
+      method:"POST",
+      headers:{"Accept":"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
+      body:new URLSearchParams({data:query}).toString(),
+      signal:AbortSignal.timeout(8000)
+    });
+    if(!response.ok) throw new Error(endpoint.split("/")[2]+" HTTP "+response.status);
+    const raw=await response.text();
+    const trimmed=raw.trim();
+    if(!trimmed.startsWith("{")) throw new Error(endpoint.split("/")[2]+" respondeu em formato não JSON.");
+    let payload:OverpassPayload;
+    try { payload=JSON.parse(trimmed) as OverpassPayload; }
+    catch { throw new Error(endpoint.split("/")[2]+" devolveu JSON inválido."); }
+    if(!Array.isArray(payload.elements)) throw new Error(endpoint.split("/")[2]+" não retornou a lista de estabelecimentos.");
+    return payload;
+  });
+  let data:OverpassPayload;
+  try {
+    data=await Promise.any(attempts);
+  } catch {
+    throw new Error("Todos os servidores comunitários do OpenStreetMap estão indisponíveis no momento. Tente novamente em alguns instantes.");
   }
-  if(!data) throw new Error("Busca comunitária indisponível: "+lastError);
-
   const elements=data.elements||[];
   const places=elements.map(element=>{
     const tags=element.tags||{},lat=element.lat??element.center?.lat,lon=element.lon??element.center?.lon;
