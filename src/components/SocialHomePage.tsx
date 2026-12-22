@@ -61,7 +61,7 @@ export default function SocialHomePage({isAdmin=false}:{isAdmin?:boolean}){
   }
  }
  return <section className="social-home">
-  <section className="gz-reference-hero" aria-label="Encontre seu mundo sem glúten">
+  <section className="gz-reference-hero" aria-label="Encontre seu mundo sem glúten e sem lactose">
    <div className="gz-hero-brand"><img src="/brand-logo.svg" alt="GlútenLac"/><p>Sem glúten. Sem lactose. Mais possibilidades.</p></div>
    <div className="gz-hero-message"><span>ENCONTRE SEU</span><h1>MUNDO</h1><strong>SEM GLÚTEN E SEM LACTOSE</strong><i aria-hidden="true"/></div>
    <div className="gz-hero-food" role="img" aria-label="Pães, massas, frutas e alimentos sem glúten"/>
