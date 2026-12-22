@@ -210,7 +210,7 @@ function MarketplaceApp({userId,location}:{userId:string;location:UserLocality})
       <div className="top-actions">
         <a className="download-app-nav" href="/?baixar=1" aria-label="Baixar aplicativo"><Download size={16}/><span>Baixar app</span></a>
         <button className={onlySaved?"saved-button active":"saved-button"} type="button" onClick={()=>{setOnlySaved(true);setCategory("Todos");navigate("salvos");}} aria-pressed={page==="salvos"}><Bookmark size={16}/><span>Salvos</span><b>{saved.length+savedRecipes.length}</b></button>
-        <button className="account-exit" type="button" onClick={()=>{void supabase?.auth.signOut();}} aria-label="Sair da conta" title="Sair da conta"><LogOut size={16}/></button><button className="diet-preferences-trigger" type="button" onClick={()=>setPreferencesOpen(true)}>Restrições</button><button className="mobile-menu" type="button" aria-label={mobileMenu?"Fechar menu":"Abrir menu"} aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X size={18}/>:<Menu size={18}/>}<span>Menu</span></button>
+        <button className="account-exit" type="button" onClick={()=>{void supabase?.auth.signOut();}} aria-label="Sair da conta" title="Sair da conta"><LogOut size={16}/></button><button className="diet-preferences-trigger" type="button" onClick={()=>setPreferencesOpen(true)}>Restrições</button><button className="mobile-menu" type="button" aria-label={mobileMenu?"Fechar menu":"Abrir menu"} aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X size={18}/>:<Menu size={18}/>}<span>MENU</span></button>
       </div>
     </header>
 
