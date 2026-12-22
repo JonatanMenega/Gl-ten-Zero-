@@ -43,9 +43,9 @@ async function registerConfirmedInstallation(source: "appinstalled_event" | "sta
       p_platform: getInstallPlatform(),
       p_source: source,
     });
-    if (error) console.warn("Glúten Zero: não foi possível registrar a instalação confirmada.", error.message);
+    if (error) console.warn("GlútenLac: não foi possível registrar a instalação confirmada.", error.message);
   } catch (error) {
-    console.warn("Glúten Zero: falha ao registrar instalação.", error);
+    console.warn("GlútenLac: falha ao registrar instalação.", error);
   }
 }
 
@@ -82,11 +82,11 @@ if (typeof window !== "undefined") {
       const installed = window.matchMedia("(display-mode: standalone)").matches ||
         (navigator as Navigator & { standalone?: boolean }).standalone === true;
       if (installed) {
-        window.alert("O Glúten Zero já está instalado neste dispositivo.");
+        window.alert("O GlútenLac já está instalado neste dispositivo.");
       } else if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
         window.alert("Para instalar no iPhone, abra este site no Safari e use Compartilhar > Adicionar à Tela de Início. O iOS não permite que sites iniciem a instalação diretamente.");
       } else {
-        window.alert("A instalação direta não está disponível neste navegador agora. Abra o Glúten Zero no Chrome ou Edge atualizado e tente novamente.");
+        window.alert("A instalação direta não está disponível neste navegador agora. Abra o GlútenLac no Chrome ou Edge atualizado e tente novamente.");
       }
       return;
     }
@@ -100,7 +100,7 @@ if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("gz:install-accepted"));
         }
       } catch (error) {
-        console.warn("Glúten Zero: não foi possível abrir a instalação.", error);
+        console.warn("GlútenLac: não foi possível abrir a instalação.", error);
         window.alert("O navegador não conseguiu iniciar a instalação. Tente novamente.");
       }
     })();
