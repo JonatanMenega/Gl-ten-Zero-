@@ -6,7 +6,7 @@ type VercelResponse = { status(code:number): VercelResponse; json(body:unknown):
 
 async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:number,res:VercelResponse) {
   const radius=Math.min(radiusKm*1000,50000);
-  const query=`[out:json][timeout:8];(nwr(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food)$"];nwr(around:${radius},${latitude},${longitude})[shop=bakery];nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];);out center tags;`;
+  const query=`[out:json][timeout:20];(node(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food|bakery)$"];way(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food|bakery)$"];relation(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food|bakery)$"];node(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];way(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];relation(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"];);out center;`;
   const endpoints=[
     "https://overpass.private.coffee/api/interpreter",
     "https://overpass-api.de/api/interpreter",
@@ -16,19 +16,22 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
   let lastError="Os servidores comunitários de mapas não responderam.";
   for(const endpoint of endpoints){
     try{
-      const url=endpoint+"?data="+encodeURIComponent(query);
-      const response=await fetch(url,{
-        method:"GET",
-        headers:{"Accept":"application/json","User-Agent":"GlutenZero/1.0 (community establishment directory)"},
-        signal:AbortSignal.timeout(10000)
+      // POST evita URLs de consulta longas e é o método recomendado pelo Overpass.
+      const response=await fetch(endpoint,{
+        method:"POST",
+        headers:{"Accept":"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","User-Agent":"GlutenZero/1.0 (community establishment directory)"},
+        body:new URLSearchParams({data:query}).toString(),
+        signal:AbortSignal.timeout(25000)
       });
-      if(!response.ok){lastError="Servidor de mapas respondeu HTTP "+response.status+".";continue;}
       const raw=await response.text();
-      // Overpass pode devolver XML/HTML em situações de sobrecarga ou erro,
-      // mesmo quando a consulta solicita JSON. Não tentar fazer JSON.parse às cegas.
       const trimmed=raw.trim();
+      if(!response.ok){
+        lastError="Servidor de mapas respondeu HTTP "+response.status+".";
+        continue;
+      }
       if(!trimmed.startsWith("{")){
-        lastError="Servidor de mapas devolveu uma resposta não JSON (HTTP "+response.status+").";
+        const detail=trimmed.replace(/<[^>]*>/g," ").replace(/\\s+/g," ").slice(0,180);
+        lastError="Resposta não JSON do servidor de mapas: "+(detail||"formato inesperado") ;
         continue;
       }
       let payload:{elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>};
