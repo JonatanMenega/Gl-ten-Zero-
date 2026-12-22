@@ -43,7 +43,7 @@ export default function ShareLanding() {
   const slides = [
     { kicker:"PRODUTO COMPARTILHADO", title:product?.name || "Descubra produtos com mais informação", body:product ? `${product.brand || "Marca não informada"}${product.quantity ? " · " + product.quantity : ""}` : "Veja informações, fontes e opções para comparar." },
     { kicker:"INFORMAÇÃO TRANSPARENTE", title:"Escolhas mais conscientes", body:product ? evidenceText(product.gluten_evidence) : "Consulte detalhes dos produtos e confira sempre o rótulo." },
-    { kicker:"CONHEÇA O APLICATIVO", title:"GlútenLac", body:"Encontre produtos, acompanhe preços e compartilhe descobertas com a comunidade." }
+    { kicker:"CONHEÇA O APLICATIVO", title:"GlútenLac", body:"Encontre produtos e estabelecimentos com informações sobre opções sem glúten e sem lactose." }
   ];
 
   return <main className="share-landing">
