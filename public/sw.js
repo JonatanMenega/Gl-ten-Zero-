@@ -1,5 +1,5 @@
-const CACHE_NAME = "glutenlac-shell-v5";
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icon.svg"];
+const CACHE_NAME = "glutenlac-shell-v6";
+const APP_SHELL = ["/", "/manifest.webmanifest", "/glutenlac-logo.webp"];
 
 self.addEventListener("install", event => {
   event.waitUntil(

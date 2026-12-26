@@ -47,7 +47,7 @@ export default function ShareLanding() {
   ];
 
   return <main className="share-landing">
-    <header className="share-landing-header"><img src="/brand-logo.svg" alt="GlútenLac"/><span>Informação clara. Escolhas conscientes.</span></header>
+    <header className="share-landing-header"><img src="/glutenlac-logo.webp" alt="GlútenLac"/><span>Informação clara. Escolhas conscientes.</span></header>
     <section className="share-landing-card">
       {loading ? <p>Carregando produto…</p> : product ? <div className="share-landing-product">
         <div className="share-landing-image">{product.image_url ? <img src={product.image_url} alt={product.name}/> : <span>{product.name.slice(0,1).toUpperCase()}</span>}</div>

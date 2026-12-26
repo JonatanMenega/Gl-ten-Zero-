@@ -82,7 +82,7 @@ main{padding:0 7.2%}.hero{min-height:375px;margin-top:34px;border-radius:22px;ba
   .modal-brand,.modal-meta span,.modal-disclaimer{font-size:12px}
 }
 
-.brand-image{display:block;width:154px;height:auto;max-height:48px;object-fit:contain}.footer-brand .brand-image{width:128px;max-height:40px}@media(max-width:620px){.brand-image{width:138px;max-height:43px}}
+.brand-image{display:block;width:72px;height:72px;max-height:none;object-fit:contain}.footer-brand .brand-image{width:64px;height:64px;max-height:none}@media(max-width:620px){.brand-image{width:64px;height:64px;max-height:none}}
 
 
 /* Mobile-first readability pass: keep product data comfortable to scan */
@@ -125,7 +125,7 @@ main{padding:0 7.2%}.hero{min-height:375px;margin-top:34px;border-radius:22px;ba
 .share-footnote{font-size:11px;line-height:1.6;color:#7a887c;margin:14px 0 0}
 .share-landing{min-height:100vh;background:linear-gradient(160deg,#f3f7ef,#e6efe3);padding:24px 18px 32px;color:#294635}
 .share-landing-header{max-width:720px;margin:0 auto 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.share-landing-header img{width:160px;max-height:50px;object-fit:contain}
+.share-landing-header img{width:72px;height:72px;max-height:none;object-fit:contain}
 .share-landing-header span{font-size:12px;color:#718073}
 .share-landing-card{max-width:540px;margin:0 auto;background:#fff;border:1px solid #e3ebdf;border-radius:20px;overflow:hidden;box-shadow:0 18px 55px #284d3414}
 .share-landing-product{padding:26px;display:flex;flex-direction:column;align-items:flex-start}
@@ -158,7 +158,7 @@ button.share-install-cta{border:0;cursor:pointer;font-family:Manrope,sans-serif}
 .hero-download-button:hover{background:#10583c}
 .download-landing{min-height:100vh;background:linear-gradient(155deg,#f2f7ef,#e5efe2);padding:22px 18px 30px;color:#294635}
 .download-header{max-width:900px;margin:0 auto 24px;display:flex;justify-content:space-between;align-items:center;gap:15px}
-.download-header img{width:150px;max-height:48px;object-fit:contain}
+.download-header img{width:72px;height:72px;max-height:none;object-fit:contain}
 .download-back{display:inline-flex;align-items:center;gap:7px;color:#477653;text-decoration:none;font-size:13px;font-weight:700}
 .download-card{max-width:760px;margin:0 auto;background:#fff;border:1px solid #e3ebdf;border-radius:20px;padding:clamp(22px,5vw,42px);box-shadow:0 18px 55px #284d3414}
 .download-card h1{font:800 clamp(28px,5vw,42px)/1.12 Manrope,sans-serif;letter-spacing:-1.4px;color:#214b35;margin:12px 0}
@@ -795,7 +795,7 @@ body {
 .gz-reference-hero:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,#002a13d9 0%,#003216a8 47%,#062e12a8 100%)}
 .gz-reference-hero:after{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:45px;height:220px;background-image:url("https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1800&q=85");background-size:cover;background-position:center 48%;opacity:.9;mask-image:linear-gradient(transparent,#000 24%,#000 88%,transparent)}
 .gz-hero-brand{grid-column:1;grid-row:1;align-self:start;z-index:2}
-.gz-hero-brand img{display:block;width:min(100%,380px);height:auto;max-height:145px;object-fit:contain;object-position:left center}
+.gz-hero-brand img{display:block;width:min(100%,160px);height:auto;max-height:160px;object-fit:contain;object-position:left center}
 .gz-hero-brand p{margin:0 0 18px 18px;color:#fff;font-family:Georgia,serif;font-style:italic;font-size:clamp(18px,2vw,27px);font-weight:700}
 .gz-hero-message{grid-column:2;grid-row:1;align-self:start;z-index:2;text-align:center;font-family:Arial,sans-serif;line-height:.9;padding-top:8px}
 .gz-hero-message span{font-size:clamp(25px,3.4vw,46px);font-weight:900;letter-spacing:1px}
@@ -814,7 +814,7 @@ body {
 .gz-phone:before{content:"";position:absolute;inset:8px;border-radius:29px;background:#f7f7f2;z-index:-1}
 .gz-phone-notch{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:102px;height:20px;background:#080b09;border-radius:0 0 14px 14px}
 .gz-phone-head{height:70px;margin:-23px -5px 9px;padding:19px 10px 8px;background:#063b20;border-radius:28px 28px 0 0;display:flex;align-items:center;justify-content:space-between}
-.gz-phone-head img{width:125px;height:45px;object-fit:contain}
+.gz-phone-head img{width:48px;height:48px;object-fit:contain}
 .gz-phone-head span{color:white;font-size:22px}
 .gz-phone-search{display:block;background:white;border:1px solid #ddd;border-radius:13px;padding:10px 8px;margin-bottom:10px;font-size:10px;color:#536052;box-shadow:0 2px 4px #0001}
 .gz-phone-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
