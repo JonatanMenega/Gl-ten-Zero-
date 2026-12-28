@@ -305,7 +305,7 @@ export default function App() {
       try {
         const { error } = await client.rpc("track_analytics_event", {
           p_event_name: "page_view", p_page_name: pageName, p_session_id: sessionId,
-          p_source: inferredSource, p_referrer_host: referrerHost,
+          p_source: inferredSource, p_referrer_host: referrerHost, p_user_agent: navigator.userAgent,
         });
         if (error) console.warn("Falha ao registrar visualização:", error.message);
       } catch (error) { console.warn("Não foi possível registrar a visita:", error); }
