@@ -42,7 +42,13 @@ declare
   v_external_id text := nullif(left(trim(coalesce(p_external_place_id,'')),200),'');
   v_term text := nullif(left(trim(coalesce(p_search_term,'')),120),'');
   v_channel text := nullif(left(trim(coalesce(p_channel,'')),40),'');
+  v_user_id uuid := (select auth.uid());
+  v_user_agent text := lower(coalesce((nullif(current_setting('request.headers', true),'')::jsonb ->> 'user-agent'), ''));
 begin
+  -- Exclude activity from the primary administrator and automated crawlers.
+  if v_user_id is not null and private.is_primary_metrics_admin() then return; end if;
+  if v_user_agent ~* '(gptbot|chatgpt-user|oai-searchbot|openai|claudebot|anthropic-ai|google-extended|googlebot|bingbot|duckduckbot|yandexbot|baiduspider|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|pinterestbot|ahrefsbot|semrushbot|mj12bot|uptimerobot|pingdom|pagespeed|lighthouse|headlesschrome)' then return; end if;
+
   if p_event_name not in ('search_result','establishment_click','phone_click','map_click','route_click','favorite_add','favorite_remove') then
     raise exception 'Evento inválido' using errcode='22023';
   end if;
