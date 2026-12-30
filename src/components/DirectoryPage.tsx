@@ -81,9 +81,11 @@ function externalToPlace(place:GooglePlace, location:UserLocality):Establishment
   const lat=place.location?.latitude,lon=place.location?.longitude;if(lat==null||lon==null)return null;
   const components=place.addressComponents||[];
   const component=(type:string)=>components.find(item=>item.types?.includes(type));
-  const city=first(component("locality")?.longText,component("administrative_area_level_2")?.longText,location.city);
-  const state=first(component("administrative_area_level_1")?.shortText,location.state);
-  const neighborhood=first(component("sublocality")?.longText,component("sublocality_level_1")?.longText,component("neighborhood")?.longText,location.neighborhood)||null;
+  // Nunca preencher o endereço de um estabelecimento com a cidade/bairro
+  // de quem está pesquisando: isso misturava localidades em cartões diferentes.
+  const city=first(component("locality")?.longText,component("administrative_area_level_2")?.longText);
+  const state=first(component("administrative_area_level_1")?.shortText);
+  const neighborhood=first(component("sublocality")?.longText,component("sublocality_level_1")?.longText,component("neighborhood")?.longText)||null;
   const types=place.types||[];
   const type:Establishment["establishment_type"]=types.some(t=>["restaurant","cafe","meal_takeaway","meal_delivery"].includes(t))?"restaurant":types.includes("bakery")?"bakery":types.some(t=>["supermarket","grocery_store","convenience_store"].includes(t))?"market":types.includes("food_store")?"food_supplier":"other";
   const name=first(place.displayName?.text,"Estabelecimento sem nome"),address=first(place.formattedAddress,"Endereço não informado");
