@@ -7,7 +7,7 @@ type Place = {
   location:{latitude:number;longitude:number}; types:string[]; googleMapsUri:string;
   addressComponents:Array<{longText:string;shortText?:string;types:string[]}>;
   nationalPhoneNumber?:string; websiteUri?:string;
-  regularOpeningHours?:{weekdayDescriptions:string[]}; glutenSearchTerms?:string[]; lactoseSearchTerms?:string[];
+  regularOpeningHours?:{weekdayDescriptions:string[]}; glutenSearchTerms?:string[]; lactoseSearchTerms?:string[]; lactoseSearchTerms?:string[];
 };
 type OverpassPayload = {elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>};
 
@@ -28,10 +28,12 @@ function toPlace(element:NonNullable<OverpassPayload["elements"]>[number]):Place
   const osmType=element.type==="node"?"node":element.type==="way"?"way":"relation";
   const street=[tags["addr:street"],tags["addr:housenumber"]].filter(Boolean).join(", ");
   const address=[street,tags["addr:suburb"],tags["addr:city"],tags["addr:state"]].filter(Boolean).join(", ");
+  const acceptedDietValues=["yes","only","limited","designated"];
   const glutenValue=(tags["diet:gluten_free"]||tags.gluten_free||"").toLowerCase();
-  const glutenSearchTerms=["yes","only","limited","designated"].includes(glutenValue)?["OpenStreetMap: "+(tags["diet:gluten_free"]?"diet:gluten_free":"gluten_free")+"="+glutenValue]:undefined;
+  const glutenSearchTerms=acceptedDietValues.includes(glutenValue)?["OpenStreetMap: "+(tags["diet:gluten_free"]?"diet:gluten_free":"gluten_free")+"="+glutenValue]:undefined;
   const lactoseValue=(tags["diet:lactose_free"]||tags.lactose_free||"").toLowerCase();
-  const lactoseSearchTerms=["yes","only","limited","designated"].includes(lactoseValue)?["OpenStreetMap: "+(tags["diet:lactose_free"]?"diet:lactose_free":"lactose_free")+"="+lactoseValue]:undefined;
+  const lactoseSearchTerms=acceptedDietValues.includes(lactoseValue)?["OpenStreetMap: "+(tags["diet:lactose_free"]?"diet:lactose_free":"lactose_free")+"="+lactoseValue]:undefined;
+  if(!glutenSearchTerms?.length&&!lactoseSearchTerms?.length)return null;
   return {
     id:"osm-"+element.type+"-"+element.id,sourceName:"OpenStreetMap",displayName:{text:name},
     formattedAddress:address||[tags["addr:city"],tags["addr:state"]].filter(Boolean).join(", ")||"Endereço não informado",
@@ -53,8 +55,6 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
   const radius=Math.min(radiusKm*1000,50000);
   const query=[
     "[out:json][timeout:25];(",
-    `nwr(around:${radius},${latitude},${longitude})[shop~"^(supermarket|convenience|grocery|health_food|bakery)$"][name];`,
-    `nwr(around:${radius},${latitude},${longitude})[amenity~"^(restaurant|cafe|fast_food)$"][name];`,
     `nwr(around:${radius},${latitude},${longitude})["diet:gluten_free"~"^(yes|only|limited|designated)$"][name];`,
     `nwr(around:${radius},${latitude},${longitude})["gluten_free"~"^(yes|only|limited|designated)$"][name];`,
     `nwr(around:${radius},${latitude},${longitude})["diet:lactose_free"~"^(yes|only|limited|designated)$"][name];`,
@@ -121,6 +121,12 @@ async function searchGeoapify(latitude:number,longitude:number,radiusKm:number,k
     const osmId=raw.osm_id||raw.id;
     const sourceUrl=datasource?.url||(osmId?"https://www.openstreetmap.org/"+osmType+"/"+osmId:"https://www.openstreetmap.org/search?query="+encodeURIComponent(name));
     const contact=(p.contact&&typeof p.contact==="object"?p.contact as Record<string,string>:{});
+    const acceptedDietValues=["yes","only","limited","designated"];
+    const glutenValue=String(raw["diet:gluten_free"]||raw.gluten_free||"").toLowerCase();
+    const lactoseValue=String(raw["diet:lactose_free"]||raw.lactose_free||"").toLowerCase();
+    const glutenSearchTerms=acceptedDietValues.includes(glutenValue)?["Geoapify/OpenStreetMap: "+(raw["diet:gluten_free"]?"diet:gluten_free":"gluten_free")+"="+glutenValue]:undefined;
+    const lactoseSearchTerms=acceptedDietValues.includes(lactoseValue)?["Geoapify/OpenStreetMap: "+(raw["diet:lactose_free"]?"diet:lactose_free":"lactose_free")+"="+lactoseValue]:undefined;
+    if(!glutenSearchTerms?.length&&!lactoseSearchTerms?.length)return null;
     return {
       id,sourceName:"Geoapify / OpenStreetMap",displayName:{text:name},
       formattedAddress:String(p.formatted||p.address_line1||"Endereço não informado"),
@@ -129,7 +135,7 @@ async function searchGeoapify(latitude:number,longitude:number,radiusKm:number,k
       nationalPhoneNumber:String(p.phone||contact.phone||raw.phone||"")||undefined,
       websiteUri:String(p.website||contact.website||raw.website||"")||undefined,
       regularOpeningHours:p.opening_hours?{weekdayDescriptions:[String(p.opening_hours)]}:undefined,
-      glutenSearchTerms:["Geoapify: filtro gluten_free (dados públicos OpenStreetMap)"]
+      glutenSearchTerms,lactoseSearchTerms
     } as Place;
   }).filter((p):p is Place=>Boolean(p));
 }
@@ -165,10 +171,10 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
     if(seen.has(key))return false;
     seen.add(key);return true;
   }).slice(0,200);
-  if(!places.length){
+  if(!places.length&&diagnostics.every(item=>!item.ok)){
     const detail=diagnostics.map(item=>item.error).filter(Boolean).join("; ");
     res.setHeader("Cache-Control","private, no-store");
-    return res.status(502).json({error:"Nenhuma fonte externa retornou estabelecimentos para esta região. "+detail,places:[],glutenMatches:[],glutenSearchDiagnostics:diagnostics});
+    return res.status(502).json({error:"Não foi possível consultar as fontes públicas nesta região. "+detail,places:[],glutenMatches:[],lactoseMatches:[],glutenSearchDiagnostics:diagnostics});
   }
   const glutenMatches=places.filter(place=>place.glutenSearchTerms?.length).map(place=>({placeId:place.id,searchTerms:place.glutenSearchTerms||[]}));
   res.setHeader("Cache-Control","private, no-store");
