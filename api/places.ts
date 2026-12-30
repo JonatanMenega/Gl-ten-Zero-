@@ -47,7 +47,7 @@ function toPlace(element:NonNullable<OverpassPayload["elements"]>[number]):Place
     nationalPhoneNumber:tags.phone||tags["contact:phone"]||undefined,
     websiteUri:tags.website||tags["contact:website"]||undefined,
     regularOpeningHours:tags.opening_hours?{weekdayDescriptions:[tags.opening_hours]}:undefined,
-    glutenSearchTerms
+    glutenSearchTerms,lactoseSearchTerms
   };
 }
 
