@@ -7,7 +7,7 @@ type Place = {
   location:{latitude:number;longitude:number}; types:string[]; googleMapsUri:string;
   addressComponents:Array<{longText:string;shortText?:string;types:string[]}>;
   nationalPhoneNumber?:string; websiteUri?:string;
-  regularOpeningHours?:{weekdayDescriptions:string[]}; glutenSearchTerms?:string[]; lactoseSearchTerms?:string[]; lactoseSearchTerms?:string[];
+  regularOpeningHours?:{weekdayDescriptions:string[]}; glutenSearchTerms?:string[]; lactoseSearchTerms?:string[];
 };
 type OverpassPayload = {elements?:Array<{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}>};
 
@@ -30,9 +30,11 @@ function toPlace(element:NonNullable<OverpassPayload["elements"]>[number]):Place
   const address=[street,tags["addr:suburb"],tags["addr:city"],tags["addr:state"]].filter(Boolean).join(", ");
   const acceptedDietValues=["yes","only","limited","designated"];
   const glutenValue=(tags["diet:gluten_free"]||tags.gluten_free||"").toLowerCase();
-  const glutenSearchTerms=acceptedDietValues.includes(glutenValue)?["OpenStreetMap: "+(tags["diet:gluten_free"]?"diet:gluten_free":"gluten_free")+"="+glutenValue]:undefined;
   const lactoseValue=(tags["diet:lactose_free"]||tags.lactose_free||"").toLowerCase();
-  const lactoseSearchTerms=acceptedDietValues.includes(lactoseValue)?["OpenStreetMap: "+(tags["diet:lactose_free"]?"diet:lactose_free":"lactose_free")+"="+lactoseValue]:undefined;
+  const glutenClaim=/(sem[ -]?gl[uú]ten|gluten[ -]?free|glutenfrei)/i.test([name,tags.description,tags.note,tags.brand,tags.operator].filter(Boolean).join(" "));
+  const lactoseClaim=/(sem lactose|zero lactose|lactose[ -]?free|sem l[áa]cteos|sem latic[ií]nios)/i.test([name,tags.description,tags.note,tags.brand,tags.operator].filter(Boolean).join(" "));
+  const glutenSearchTerms=acceptedDietValues.includes(glutenValue)?["OpenStreetMap: "+(tags["diet:gluten_free"]?"diet:gluten_free":"gluten_free")+"="+glutenValue]:glutenClaim?["OpenStreetMap: anúncio público no nome/descrição"]:undefined;
+  const lactoseSearchTerms=acceptedDietValues.includes(lactoseValue)?["OpenStreetMap: "+(tags["diet:lactose_free"]?"diet:lactose_free":"lactose_free")+"="+lactoseValue]:lactoseClaim?["OpenStreetMap: anúncio público no nome/descrição"]:undefined;
   if(!glutenSearchTerms?.length&&!lactoseSearchTerms?.length)return null;
   return {
     id:"osm-"+element.type+"-"+element.id,sourceName:"OpenStreetMap",displayName:{text:name},
@@ -59,6 +61,11 @@ async function searchOpenStreetMap(latitude:number,longitude:number,radiusKm:num
     `nwr(around:${radius},${latitude},${longitude})["gluten_free"~"^(yes|only|limited|designated)$"][name];`,
     `nwr(around:${radius},${latitude},${longitude})["diet:lactose_free"~"^(yes|only|limited|designated)$"][name];`,
     `nwr(around:${radius},${latitude},${longitude})["lactose_free"~"^(yes|only|limited|designated)$"][name];`,
+    `nwr(around:${radius},${latitude},${longitude})[name~"(?i)(sem[ -]?gluten|gluten[ -]?free|glutenfrei|sem lactose|zero lactose|lactose[ -]?free|sem l[áa]cteos)"];`,
+    `nwr(around:${radius},${latitude},${longitude})[description~"(?i)(sem[ -]?gluten|gluten[ -]?free|glutenfrei|sem lactose|zero lactose|lactose[ -]?free|sem l[áa]cteos)"];`,
+    `nwr(around:${radius},${latitude},${longitude})[note~"(?i)(sem[ -]?gluten|gluten[ -]?free|glutenfrei|sem lactose|zero lactose|lactose[ -]?free|sem l[áa]cteos)"];`,
+    `nwr(around:${radius},${latitude},${longitude})[brand~"(?i)(sem[ -]?gluten|gluten[ -]?free|glutenfrei|sem lactose|zero lactose|lactose[ -]?free)"];`,
+    `nwr(around:${radius},${latitude},${longitude})[operator~"(?i)(sem[ -]?gluten|gluten[ -]?free|glutenfrei|sem lactose|zero lactose|lactose[ -]?free)"];`,
     ");out center;"
   ].join("\n");
   const endpoints=[
@@ -124,8 +131,10 @@ async function searchGeoapify(latitude:number,longitude:number,radiusKm:number,k
     const acceptedDietValues=["yes","only","limited","designated"];
     const glutenValue=String(raw["diet:gluten_free"]||raw.gluten_free||"").toLowerCase();
     const lactoseValue=String(raw["diet:lactose_free"]||raw.lactose_free||"").toLowerCase();
-    const glutenSearchTerms=acceptedDietValues.includes(glutenValue)?["Geoapify/OpenStreetMap: "+(raw["diet:gluten_free"]?"diet:gluten_free":"gluten_free")+"="+glutenValue]:undefined;
-    const lactoseSearchTerms=acceptedDietValues.includes(lactoseValue)?["Geoapify/OpenStreetMap: "+(raw["diet:lactose_free"]?"diet:lactose_free":"lactose_free")+"="+lactoseValue]:undefined;
+    const glutenClaim=/(sem[ -]?gl[uú]ten|gluten[ -]?free|glutenfrei)/i.test([name,raw.description,raw.note,raw.brand,raw.operator].filter(Boolean).join(" "));
+    const lactoseClaim=/(sem lactose|zero lactose|lactose[ -]?free|sem l[áa]cteos|sem latic[ií]nios)/i.test([name,raw.description,raw.note,raw.brand,raw.operator].filter(Boolean).join(" "));
+    const glutenSearchTerms=acceptedDietValues.includes(glutenValue)?["Geoapify/OpenStreetMap: "+(raw["diet:gluten_free"]?"diet:gluten_free":"gluten_free")+"="+glutenValue]:glutenClaim?["Geoapify/OpenStreetMap: anúncio público no nome/descrição"]:undefined;
+    const lactoseSearchTerms=acceptedDietValues.includes(lactoseValue)?["Geoapify/OpenStreetMap: "+(raw["diet:lactose_free"]?"diet:lactose_free":"lactose_free")+"="+lactoseValue]:lactoseClaim?["Geoapify/OpenStreetMap: anúncio público no nome/descrição"]:undefined;
     if(!glutenSearchTerms?.length&&!lactoseSearchTerms?.length)return null;
     return {
       id,sourceName:"Geoapify / OpenStreetMap",displayName:{text:name},
