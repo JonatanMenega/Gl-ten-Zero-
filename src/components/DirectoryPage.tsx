@@ -318,9 +318,12 @@ export default function DirectoryPage({ location, onLocationChange, dietPreferen
     let mapsFailed=false;
     let mapsErrorDetail="";
     const mergePlaces=(nearby:Establishment[])=>{
+      // Registros antigos/incompletos podem conter nome ou cidade nulos.
+      // A comparação precisa ser tolerante para não derrubar a tela ao mesclar resultados.
+      const normalized=(value:unknown)=>String(value??"").trim().toLocaleLowerCase("pt-BR");
       const deduped=nearby.filter(ext=>!saved.some(p=>
-        (p.latitude!=null&&p.longitude!=null&&Math.abs(Number(p.latitude)-Number(ext.latitude))<0.00015&&Math.abs(Number(p.longitude)-Number(ext.longitude))<0.00015) ||
-        (p.name.trim().toLocaleLowerCase("pt-BR")===ext.name.trim().toLocaleLowerCase("pt-BR") && p.city.trim().toLocaleLowerCase("pt-BR")===ext.city.trim().toLocaleLowerCase("pt-BR"))
+        (p.latitude!=null&&p.longitude!=null&&ext.latitude!=null&&ext.longitude!=null&&Math.abs(Number(p.latitude)-Number(ext.latitude))<0.00015&&Math.abs(Number(p.longitude)-Number(ext.longitude))<0.00015) ||
+        (normalized(p.name)===normalized(ext.name) && normalized(p.city)===normalized(ext.city))
       ));
       return [...saved,...deduped];
     };
